@@ -810,12 +810,22 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
   // perturbation below rebuilds it.
   vec2 _terrainDetailNormalResult;
 
+  // Screen-space derivatives of world XZ, taken once at the top of the fragment.
+  // The detail arrays are sampled with textureGrad from these because the
+  // fetches sit in branches, where implicit mip derivatives are undefined.
+  vec2 _terrainDx;
+  vec2 _terrainDy;
+  // The 3x3 block of terrain ids _computeTerrainBlend read, and the cell it was
+  // centred on, kept so _waterCoverage needn't fetch them again.
+  float _terrainIds[9];
+  vec2 _terrainIdsCell = vec2(-1.0);
+
   float _decodeTerrainId(vec4 encoded) {
       return floor(encoded.r * 255.0 + 0.5);
   }
   vec4 _sampleTypeProps(float typeIndex) {
       float u = (typeIndex + 0.5) / terrainTypeCount;
-      return texture2D(terrainPropertySampler, vec2(u, 0.5));
+      return texture2D(terrainPropertySampler, vec2(u, 0.5)); // nearest, no mips: safe in a branch
   }
   // Per-type detail tiling (x = world units per tile) and texture opacity (y),
   // generated from the terrain type table.
@@ -825,7 +835,7 @@ __TERRAIN_DETAIL_PARAMS__
   // World-space tiling, so detail stays the same size no matter how big the
   // track is. Layer index is the terrain id; array layers avoid the wrap seams
   // an atlas would have at tile boundaries.
-  // NOTE: texture(), not texture2D() like the samplers above. Babylon rewrites
+  // NOTE: textureGrad(), not a texture2D() spelling like the samplers above. Babylon rewrites
   // texture2D( -> texture( when it migrates this shader to ESSL3 for WebGL2,
   // which is why the ES1 spelling works elsewhere in here — but there is no
   // texture2D overload taking a sampler2DArray to spell in the first place, so
@@ -859,10 +869,13 @@ __TERRAIN_DETAIL_VARIANTS__
       vec4 params = _detailParams(typeIndex);
       vec2 uv = worldXZ / params.x;
       vec3 v = _detailVariant(typeIndex, _variantNoise(uv / terrainDetailVariantScale, typeIndex));
-      vec3 rgb = mix(
-          texture(terrainDetailSampler, vec3(uv, v.x)).rgb,
-          texture(terrainDetailSampler, vec3(uv, v.y)).rgb,
-          v.z);
+      vec2 dx = _terrainDx / params.x;
+      vec2 dy = _terrainDy / params.x;
+      // Most fragments sit wholly inside one variant's band, so fetch only the
+      // layers the mix actually uses.
+      vec3 rgb = vec3(0.0);
+      if (v.z < 1.0) rgb += textureGrad(terrainDetailSampler, vec3(uv, v.x), dx, dy).rgb * (1.0 - v.z);
+      if (v.z > 0.0) rgb += textureGrad(terrainDetailSampler, vec3(uv, v.y), dx, dy).rgb * v.z;
       return vec4(rgb, params.y);
   }
   // Tangent-space slope from the type's normal map, tiled in world XZ. Because
@@ -873,7 +886,8 @@ __TERRAIN_DETAIL_VARIANTS__
   // is the sign to flip.
   vec2 _sampleDetailNormal(float typeIndex, vec2 worldXZ) {
       vec4 params = _detailParams(typeIndex);
-      vec3 n = texture(terrainDetailNormalSampler, vec3(worldXZ / params.z, typeIndex)).xyz * 2.0 - 1.0;
+      if (params.w <= 0.0) return vec2(0.0);
+      vec3 n = textureGrad(terrainDetailNormalSampler, vec3(worldXZ / params.z, typeIndex), _terrainDx / params.z, _terrainDy / params.z).xyz * 2.0 - 1.0;
       return vec2(n.x, -n.y) * params.w;
   }
     // Smoothed 0–1 share of water cells around this fragment, with the same
@@ -885,6 +899,9 @@ __TERRAIN_DETAIL_VARIANTS__
       float n  = terrainCellCount;
       float nm = n - 1.0;
       vec2 cell = floor(coord);
+      // Same block the type blend read, unless a wake wobbled the lookup into
+      // another cell (or a forced type skipped the blend).
+      bool reuse = cell == _terrainIdsCell;
       float accum = 0.0;
       float totalW = 0.0;
       const float sigma = 0.65;
@@ -894,7 +911,9 @@ __TERRAIN_DETAIL_VARIANTS__
           vec2 nc = clamp(cell + vec2(float(dx), float(dy)), vec2(0.0), vec2(nm));
           vec2 delta = nc + 0.5 - coord;
           float w = exp(-dot(delta, delta) * invTwoSigma2);
-          float nId = _decodeTerrainId(texture2D(terrainIdSampler, (nc + 0.5) / n));
+          float nId = reuse
+            ? _terrainIds[(dy + 1) * 3 + dx + 1]
+            : _decodeTerrainId(texture2D(terrainIdSampler, (nc + 0.5) / n));
           accum += (abs(nId - ${_terrainTypeList.indexOf(TERRAIN_TYPES.WATER).toFixed(1)}) < 0.5 ? 1.0 : 0.0) * w;
           totalW += w;
         }
@@ -905,6 +924,9 @@ __TERRAIN_DETAIL_VARIANTS__
     // fragment position (in cell space) to each neighbour cell center.
     // This keeps blending continuous inside each tile instead of a constant
     // value per tile.
+    // Everything sampled per neighbour depends only on its terrain TYPE, so each
+    // distinct type is sampled once with its cells' weights summed: one set of
+    // fetches inside a uniform area, two or three along a border, not nine.
   vec4 _computeTerrainBlend(vec2 tUV, vec2 worldXZ) {
       if (terrainForcedTypeIndex >= 0.0) {
         _terrainDetailResult = _sampleDetail(terrainForcedTypeIndex, worldXZ);
@@ -915,27 +937,40 @@ __TERRAIN_DETAIL_VARIANTS__
       float nm = n - 1.0;
       vec2 coord = clamp(tUV * n, vec2(0.001), vec2(nm + 0.999));
       vec2 cell  = floor(coord);
-      vec4  accum  = vec4(0.0);
-      vec4  detail = vec4(0.0);
-      vec2  detailNormal = vec2(0.0);
+      float weights[9];
       float totalW = 0.0;
       const float sigma = 0.75;
       const float invTwoSigma2 = 1.0 / (2.0 * sigma * sigma);
       for (int dy = -1; dy <= 1; dy++) {
-          for (int dx = -1; dx <= 1; dx++) {
-              vec2  nc   = clamp(cell + vec2(float(dx), float(dy)), vec2(0.0), vec2(nm));
-            vec2 center = nc + 0.5;
-            vec2 delta = center - coord;
-            float dist2 = dot(delta, delta);
-            float w = exp(-dist2 * invTwoSigma2);
-              float nId  = _decodeTerrainId(texture2D(terrainIdSampler, (nc + 0.5) / n));
-              accum  += _sampleTypeProps(nId) * w;
-              // Detail rides the same weights as the colour blend, so a type
-              // boundary crossfades texture and tint together.
-              detail += _sampleDetail(nId, worldXZ) * w;
-              detailNormal += _sampleDetailNormal(nId, worldXZ) * w;
-              totalW += w;
+        for (int dx = -1; dx <= 1; dx++) {
+          int k = (dy + 1) * 3 + dx + 1;
+          vec2 nc = clamp(cell + vec2(float(dx), float(dy)), vec2(0.0), vec2(nm));
+          vec2 delta = nc + 0.5 - coord;
+          weights[k] = exp(-dot(delta, delta) * invTwoSigma2);
+          _terrainIds[k] = _decodeTerrainId(texture2D(terrainIdSampler, (nc + 0.5) / n));
+          totalW += weights[k];
+        }
+      }
+      _terrainIdsCell = cell;
+
+      vec4 accum = vec4(0.0);
+      vec4 detail = vec4(0.0);
+      vec2 detailNormal = vec2(0.0);
+      for (int i = 0; i < 9; i++) {
+        if (weights[i] < 0.0) continue; // already counted with an earlier cell
+        float id = _terrainIds[i];
+        float w = weights[i];
+        for (int j = i + 1; j < 9; j++) {
+          if (_terrainIds[j] == id) {
+            w += weights[j];
+            weights[j] = -1.0;
           }
+        }
+        // Detail rides the same weights as the colour blend, so a type boundary
+        // crossfades texture and tint together.
+        accum += _sampleTypeProps(id) * w;
+        detail += _sampleDetail(id, worldXZ) * w;
+        detailNormal += _sampleDetailNormal(id, worldXZ) * w;
       }
       _terrainDetailResult = detail / totalW;
       _terrainDetailNormalResult = detailNormal / totalW;
@@ -946,6 +981,8 @@ __TERRAIN_DETAIL_VARIANTS__
 // terrain UV from world position: maps [-halfSize, +halfSize] → [0, 1]
 // Uses vPositionW (always available in StandardMaterial fragment shader).
 const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
+  _terrainDx = dFdx(vPositionW.xz);
+  _terrainDy = dFdy(vPositionW.xz);
   // Tunnel mouths: drop the ground inside a tunnel bore, between its floor and
   // its roof. Inside the hill the terrain is above the roof, so this only ever
   // removes the ground across each portal — the mesh's smear of the cut's
@@ -976,12 +1013,11 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
       vec2(0.0)
     );
     float _outsideT = smoothstep(0.0, 1.0, clamp(length(_outside) / terrainOutsideFade, 0.0, 1.0));
-    // Sampled unconditionally: a branch here would put a texture fetch in
-    // non-uniform control flow, where implicit mip derivatives are undefined.
-    // terrainForcedTypeIndex is a compile-time constant, so the outer test folds.
-    _terrainBlendResult = mix(_terrainBlendResult, _sampleTypeProps(terrainOutsideTypeIndex), _outsideT);
-    _terrainDetailResult = mix(_terrainDetailResult, _sampleDetail(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
-    _terrainDetailNormalResult = mix(_terrainDetailNormalResult, _sampleDetailNormal(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
+    if (_outsideT > 0.0) {
+      _terrainBlendResult = mix(_terrainBlendResult, _sampleTypeProps(terrainOutsideTypeIndex), _outsideT);
+      _terrainDetailResult = mix(_terrainDetailResult, _sampleDetail(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
+      _terrainDetailNormalResult = mix(_terrainDetailNormalResult, _sampleDetailNormal(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
+    }
   }
   // Lakebed shimmer: the wake field's gradient at this fragment offsets where
   // the water-tint overlay is sampled, so the visible lakebed wobbles wherever
