@@ -4,7 +4,7 @@
 // clients (plus one with a bad token), drives them, and checks the lifecycle:
 // ready → welcome → countdown → 20 Hz snapshots with acks → results over the
 // socket and a result + input log over IPC → clean exit. Player B goes quiet
-// after 3 s to exercise last-input extrapolation.
+// after 3 s to exercise releasing a silent player's controls.
 
 import { fork } from 'node:child_process';
 import { dirname, join } from 'node:path';
@@ -153,7 +153,7 @@ const moved = (id) => {
   return d;
 };
 check('player A drove', moved('a') > 20, `(${moved('a').toFixed(1)} m)`);
-check('quiet player B kept driving (extrapolated)', moved('b') > 20, `(${moved('b').toFixed(1)} m)`);
+check('quiet player B coasts to a stop', moved('b') < moved('a') / 2, `(${moved('b').toFixed(1)} m)`);
 check('results sent', a.results?.rows?.length === 3 && a.results.reason === 'time limit', `(${a.results?.reason})`);
 const result = ipc.find((m) => m.type === 'result');
 check('IPC: heartbeats', ipc.filter((m) => m.type === 'heartbeat').length >= 3);

@@ -89,6 +89,10 @@ export class InputManager {
     // Rebinding keys from the pause menu mid-race takes effect immediately.
     this.boundControlsChanged = () => { this.drivingCodes = resolveDrivingCodes(); };
 
+    // Alt-tabbing away swallows the keyup, so let go of everything on blur.
+    this.boundBlur = () => { for (const key of Object.keys(this.input)) this.input[key] = false; };
+
+    window.addEventListener("blur", this.boundBlur);
     window.addEventListener("keydown", this.boundKeyDown);
     window.addEventListener("keyup", this.boundKeyUp);
     window.addEventListener("offroad:controls-settings-changed", this.boundControlsChanged);
@@ -96,6 +100,7 @@ export class InputManager {
 
   dispose() {
     this._disposed = true;
+    window.removeEventListener("blur", this.boundBlur);
     window.removeEventListener("keydown", this.boundKeyDown);
     window.removeEventListener("keyup", this.boundKeyUp);
     window.removeEventListener("offroad:controls-settings-changed", this.boundControlsChanged);
@@ -108,6 +113,15 @@ export class InputManager {
     if (e.code === this.drivingCodes.back) this.input.back = true;
     if (e.code === this.drivingCodes.left) this.input.left = true;
     if (e.code === this.drivingCodes.right) this.input.right = true;
+
+    // Zoom keeps stepping while held; every other action fires once per press.
+    if (e.code === this.drivingCodes.zoomIn) {
+      this.cameraController.zoomIn();
+    }
+    if (e.code === this.drivingCodes.zoomOut) {
+      this.cameraController.zoomOut();
+    }
+    if (e.repeat) return;
     
     // Nitro boost
     if (e.code === this.drivingCodes.boost) {
@@ -151,14 +165,6 @@ export class InputManager {
       if (this.onTogglePhotoModeCallback) {
         this.onTogglePhotoModeCallback();
       }
-    }
-
-    // Zoom controls
-    if (e.code === this.drivingCodes.zoomIn) {
-      this.cameraController.zoomIn();
-    }
-    if (e.code === this.drivingCodes.zoomOut) {
-      this.cameraController.zoomOut();
     }
   }
 

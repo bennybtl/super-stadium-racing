@@ -289,16 +289,34 @@ export class RaceSimulation {
   }
 
   /** Grace since the first finish ran out: every truck still racing is
-   *  finished without a time, in truck-array order. */
+   *  finished without a time, furthest along first. */
   _handleDNF() {
     this.trucks
       .filter(td => !td.gameState.raceFinished)
+      .sort((a, b) => this._compareProgress(a, b))
       .forEach(td => {
         td.gameState.finishRace(null); // mark finished without a time
         this.finishOrder.push(td);
         console.debug(`[RaceSimulation] DNF: ${td.name}`);
       });
     this._end();
+  }
+
+  /** Sort order for trucks still racing: laps, then checkpoints this lap, then
+   *  distance to the next gate (as RacePositionLabels ranks them live). */
+  _compareProgress(a, b) {
+    return b.gameState.lapCount - a.gameState.lapCount
+      || b.gameState.checkpointCount - a.gameState.checkpointCount
+      || this._distSqToNextGate(a) - this._distSqToNextGate(b);
+  }
+
+  _distSqToNextGate(td) {
+    const next = (td.gameState.lastCheckpointPassed % Math.max(1, this.maxCheckpointNumber)) + 1;
+    const gate = this.checkpointManager.checkpointMeshes
+      .find(cp => cp.feature.checkpointNumber === next)?.feature;
+    if (!gate) return 0;
+    const pos = td.truck.mesh.position;
+    return (pos.x - gate.centerX) ** 2 + (pos.z - gate.centerZ) ** 2;
   }
 
   _end() {

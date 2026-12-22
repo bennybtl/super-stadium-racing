@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { PlayerInputs, sanitizeFrame, toTruckInput, WINDOW_AHEAD } from '../server/lobby/inputs.js';
+import { PlayerInputs, sanitizeFrame, toTruckInput, WINDOW_AHEAD, MAX_HOLD_TICKS } from '../server/lobby/inputs.js';
 
 describe('lobby input ingest', () => {
   it('normalises untrusted frames', () => {
@@ -29,6 +29,18 @@ describe('lobby input ingest', () => {
     expect(p.take(0)).toMatchObject({ extrapolated: false, frame: { g: 1, s: -1 } });
     expect(p.take(1)).toMatchObject({ extrapolated: true, frame: { g: 1, s: -1 } });
     expect(p.lastProcessedTick).toBe(0);
+  });
+
+  it('releases the controls of a player who has gone silent', () => {
+    const p = new PlayerInputs();
+    p.offer({ t: 0, g: 1, s: -1, b: true }, 0);
+    p.take(0);
+    for (let t = 1; t <= MAX_HOLD_TICKS; t++) expect(p.take(t).frame).toMatchObject({ g: 1, s: -1 });
+    const t = MAX_HOLD_TICKS + 1;
+    expect(p.take(t).frame).toMatchObject({ g: 0, s: 0 });
+    // Back again, boost still held: driving resumes, no second boost.
+    p.offer({ t: t + 1, g: 1, b: true }, t + 1);
+    expect(p.take(t + 1)).toMatchObject({ extrapolated: false, boostPressed: false, frame: { g: 1 } });
   });
 
   it('fires boost and respawn on the rising edge only', () => {

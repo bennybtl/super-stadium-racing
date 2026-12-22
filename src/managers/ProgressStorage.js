@@ -10,6 +10,7 @@
 // Remix Championship, for the last pack in the chain).
 
 import { PACK_PROGRESSION, DEFAULT_UNLOCKED_TRUCKS, DEFAULT_ACTIVE_PACK, REMIX_PACK_ID } from '../config/progression.js';
+import { setItemEvictingCosmetics } from '../utils/storage.js';
 
 const STORAGE_KEY = 'player_progress';
 export const PROGRESS_SCHEMA_VERSION = 1;
@@ -49,7 +50,7 @@ export function loadPlayerProgress() {
 }
 
 export function savePlayerProgress(state) {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  setItemEvictingCosmetics(STORAGE_KEY, JSON.stringify(state));
   return state;
 }
 

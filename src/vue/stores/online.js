@@ -58,7 +58,6 @@ export const useOnlineStore = defineStore('online', () => {
   const membership = ref(null);
   const lobby = ref(null); // last polled view
   let pollTimer = null;
-  let launched = false;
 
   const isHost = computed(() => !!lobby.value && lobby.value.hostId === lobby.value.you);
 
@@ -102,9 +101,8 @@ export const useOnlineStore = defineStore('online', () => {
   async function enter(result) {
     if (!result) return false;
     membership.value = { code: result.code, playerId: result.playerId, secret: result.secret };
-    launched = false;
     await poll();
-    startPolling();
+    if (membership.value) startPolling(); // the first poll may already have left
     return true;
   }
 
@@ -141,17 +139,22 @@ export const useOnlineStore = defineStore('online', () => {
   async function poll() {
     const m = membership.value;
     if (!m) return;
+    // A reply that lands after this player left the lobby (or launched its race
+    // from an overlapping poll) is stale and must not act again.
+    const stale = () => membership.value !== m;
     try {
-      lobby.value = await lobbyApi.view(m.code, m.secret);
+      const view = await lobbyApi.view(m.code, m.secret);
+      if (stale()) return;
+      lobby.value = view;
     } catch (err) {
+      if (stale()) return;
       error.value = err?.status === 404 || err?.status === 401 ? 'The lobby closed.' : describe(err);
       if (err?.status === 404 || err?.status === 401) reset();
       return;
     }
     const v = lobby.value;
     if (v.status === 'failed') error.value = `The race couldn't run: ${v.failure ?? 'unknown error'}`;
-    if (v.status === 'racing' && v.race && !launched) {
-      launched = true;
+    if (v.status === 'racing' && v.race) {
       reset(); // the race has its own token now; the lobby closes after it
       useMenuStore().startOnlineRace({
         race: v.race,
@@ -196,7 +199,6 @@ export const useOnlineStore = defineStore('online', () => {
     stopPolling();
     membership.value = null;
     lobby.value = null;
-    launched = false;
   }
 
   async function leaveLobby() {

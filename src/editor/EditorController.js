@@ -38,6 +38,11 @@ import { getTrackJson, setTrackJson } from '../managers/TrackStore.js';
 /**
  * EditorController - Handles track editing mode
  */
+// Plain track settings that travel in undo snapshots as they are.
+const SNAPSHOT_SETTINGS = [
+  'packId', 'hidden', 'dirtChunks', 'grassBlades', 'oobDeadSpace', 'allowReverse', 'stadiumLighting',
+];
+
 export class EditorController {
   constructor(camera, scene) {
     this.camera = camera;
@@ -268,8 +273,9 @@ export class EditorController {
 
   /**
   * Save the current editable track state as an undo snapshot.
+   * Call it BEFORE changing the track — undo restores exactly this state.
    * Pass debounce=true for continuous operations (slider drags, WASD movement)
-   * so we don't flood the stack — a snapshot is only committed after 400ms of silence.
+   * so we don't flood the stack — calls less than 400ms apart share one snapshot.
    */
   saveSnapshot(debounce = false) {
     this._history.save(debounce);
@@ -286,7 +292,19 @@ export class EditorController {
       borderWall: resolveBorderWall(this.currentTrack),
       features: this.currentTrack.features,
       wear: this.currentTrack.wear ?? null,
+      ...Object.fromEntries(SNAPSHOT_SETTINGS.map((key) => [key, this.currentTrack[key]])),
     });
+  }
+
+  /** Put a snapshot's track settings back, refreshing only the visuals of the
+   *  ones that changed. */
+  _restoreSnapshotSettings(parsed) {
+    const track = this.currentTrack;
+    const changed = SNAPSHOT_SETTINGS.filter((key) => key in parsed && parsed[key] !== track[key]);
+    for (const key of changed) track[key] = parsed[key];
+    if (changed.includes('dirtChunks')) this._refreshDirtChunks();
+    if (changed.includes('grassBlades')) this._refreshGrassBlades();
+    if (changed.includes('stadiumLighting')) this._refreshStadiumLighting();
   }
 
   // ── Reorder Features panel ────────────────────────────────────────────────
@@ -701,6 +719,7 @@ export class EditorController {
         ...DEFAULT_TERRAIN_WEAR_CONFIG,
         ...(parsed.wear ?? {}),
       };
+      this._restoreSnapshotSettings(parsed);
     }
       // JSON.parse gives each feature a fresh terrainType object copy. The terrain
       // bake keys TERRAIN_TYPE_INDEX by object identity, so a copy misses the map
@@ -1957,6 +1976,10 @@ export class EditorController {
     this.saveSnapshot(true);
     this.currentTrack.stadiumLighting = !!enabled;
     this._syncTrackSettingsPanel();
+    this._refreshStadiumLighting();
+  }
+
+  _refreshStadiumLighting() {
     this.trackLightEditor.setNight(this._nightPreview);
     window.dispatchEvent(new CustomEvent('offroad:display-settings-changed', {
       detail: loadDisplaySettings(),

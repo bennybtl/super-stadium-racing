@@ -445,6 +445,7 @@ export class RaceMode extends DriveMode {
     r.wallManager.rebuild();
     r.obstacleManager.rebuild();
     r.pickupManager.clearAll();
+    r.moneyCollected = {}; // coins count only for the race they're finished in
     // wall/obstacle rebuild disposed and recreated the collider meshes, so the
     // collision manager must drop its cached (now-disposed) collider list —
     // stale bounds otherwise phantom-collide and pin trucks in place after reset.

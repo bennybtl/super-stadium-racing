@@ -393,9 +393,9 @@ export class StartPositionEditor {
       poleIndex: 0,
       ...DEFAULT_START_GRID,
     };
+    e.saveSnapshot();
     e.currentTrack.features.push(feature);
     const marker = this.createVisual(feature);
-    e.saveSnapshot();
     e.deselectAll();
     this.select(marker);
   }
@@ -415,15 +415,15 @@ export class StartPositionEditor {
 
   // ── Property changes ───────────────────────────────────────────────────────
 
-  /** Redraw + resync the panel after any layout change. */
-  _applyChange(debounced = true) {
+  /** Redraw + resync the panel after any layout change. Callers save the undo
+   *  snapshot themselves, before touching the feature. */
+  _applyChange() {
     this._buildSlots(this._selected);
     // A layout change can move whatever the next drag grabs — a mode switch
     // flips it between the pad and the marker, a rotation walks the pads — so
     // the drag origin is re-read rather than left pointing at the old spot.
     this.editor._rawDragPos = { ...this._dragOrigin(this._selected) };
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(debounced);
   }
 
   /**
@@ -441,7 +441,7 @@ export class StartPositionEditor {
     this.editor.saveSnapshot();
     feature.mode = mode;
     if (mode === 'custom') this._ensurePositions(feature);
-    this._applyChange(false);
+    this._applyChange();
   }
 
   /** Re-seed the hand-placed slots from the current grid settings. */
@@ -449,7 +449,7 @@ export class StartPositionEditor {
     if (!this._selected || this._selected.feature.mode !== 'custom') return;
     this.editor.saveSnapshot();
     this._ensurePositions(this._selected.feature, { reset: true });
-    this._applyChange(false);
+    this._applyChange();
   }
 
   /** Make the selected pad the one the field's leader starts on. */
@@ -457,11 +457,12 @@ export class StartPositionEditor {
     if (!this._selected || this._selectedSlot < 0) return;
     this.editor.saveSnapshot();
     this._selected.feature.poleIndex = this._selectedSlot;
-    this._applyChange(false);
+    this._applyChange();
   }
 
   _setGridProp(prop, val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature[prop] = val;
     this._applyChange();
   }
@@ -476,6 +477,7 @@ export class StartPositionEditor {
    */
   changeRotation(degrees) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     const { feature } = this._selected;
     const next  = degrees * (Math.PI / 180);
     const delta = next - feature.heading;
@@ -498,6 +500,7 @@ export class StartPositionEditor {
   /** Turn just the selected pad (custom mode only). */
   changeSlotRotation(degrees) {
     if (!this._isSlotDrag()) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.positions[this._selectedSlot].heading = degrees * (Math.PI / 180);
     this._applyChange();
   }

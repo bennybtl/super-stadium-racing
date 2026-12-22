@@ -195,7 +195,8 @@ wss.on('connection', (ws) => {
     if (player?.socket === ws) {
       player.socket = null;
       log(`${player.id} disconnected`);
-      // Their truck keeps its last input (reconnect is out of scope for now).
+      // Their truck coasts to a stop (inputs.js releases a silent player's
+      // controls); a reconnect with the same token takes it back over.
       if (phase !== 'waiting' && players.every((p) => !p.socket)) endRace('abandoned');
     }
   });

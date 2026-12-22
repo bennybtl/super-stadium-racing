@@ -648,89 +648,89 @@ export class ActionZoneEditor {
 
   changeRadius(val) {
     if (!this._selected || this._selected.feature.shape !== 'circle') return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.radius = val;
     this._selected.cyl.scaling.x = val;
     this._selected.cyl.scaling.z = val;
     // Cans sit at the zone edge, so a resize walks them in or out with it.
     this._syncLaunchers(this._selected);
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   /** Turn the mortar cans about the zone centre (Q/E in the editor). */
   rotate(angle) {
     if (!this._selected || this._selected.feature.zoneType !== 'fireworks') return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.heading = (this._selected.feature.heading ?? 0) + angle;
     this._syncLaunchers(this._selected);
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeHeading(degrees) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.heading = (degrees * Math.PI) / 180;
     this._syncLaunchers(this._selected);
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeZoneType(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot();
     this._selected.feature.zoneType = val;
     this._normaliseFeature(this._selected.feature); // seed type-specific defaults
     this._syncLaunchers(this._selected);            // cans appear/vanish with the type
     this._applyZoneVisualState(this._selected, true);
     this._showProperties(this._selected);
-    this.editor.saveSnapshot();
   }
 
   changeBoostStrength(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.boostStrength = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeBoostDuration(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.boostDuration = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeSlowStrength(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.slowStrength = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeFireworkCount(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.fireworkCount = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeFireworkHeight(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.fireworkHeight = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   changeFireworkColor(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot();
     this._selected.feature.fireworkColor = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot();
   }
 
   changeFireworkDuration(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.feature.fireworkDuration = val;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot(true);
   }
 
   /**
@@ -742,11 +742,11 @@ export class ActionZoneEditor {
     if (!this._selected) return;
     const feature = this._selected.feature;
     if (feature.fireworkMode === val) return;
+    this.editor.saveSnapshot();
 
     feature.fireworkMode = val;
     feature.fireworkHeight = val === 'shell' ? 25 : 10;
     this._showProperties(this._selected);
-    this.editor.saveSnapshot();
   }
 
   changeShape(val) {

@@ -72,31 +72,61 @@ describe("EditorHistory", () => {
     expect(h.redoDepth).toBe(0);
   });
 
+  it("undo skips an entry whose edit changed nothing", () => {
+    const { h, doc } = makeHistory();
+    h.save(); doc.state = "b";
+    h.save(); // then no change
+    h.undo();
+    expect(doc.state).toBe("a");
+  });
+
   describe("debounce", () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
-    it("coalesces a burst into one commit after the silence window", () => {
+    it("undoes a whole burst back to the state before it", () => {
       const { h, doc } = makeHistory({ debounceMs: 400 });
-      doc.state = "1"; h.save(true);
-      doc.state = "2"; h.save(true);
-      doc.state = "3"; h.save(true);
-      expect(h.undoDepth).toBe(0); // nothing committed yet
-      vi.advanceTimersByTime(400);
+      h.save(true); doc.state = "1";
+      h.save(true); doc.state = "2";
+      h.save(true); doc.state = "3";
       expect(h.undoDepth).toBe(1);
-      h.undo();
-      expect(doc.state).toBe("3"); // the last value in the burst
-    });
-
-    it("an immediate save() cancels a pending debounced one", () => {
-      const { h, doc } = makeHistory({ debounceMs: 400 });
-      doc.state = "1"; h.save(true);
-      doc.state = "2"; h.save(false);
       vi.advanceTimersByTime(400);
-      expect(h.undoDepth).toBe(1); // only the immediate one
+      h.undo();
+      expect(doc.state).toBe("a");
+      h.redo();
+      expect(doc.state).toBe("3");
     });
 
-    it("reset() cancels a pending debounced commit", () => {
+    it("starts a new entry once the burst has gone quiet", () => {
+      const { h, doc } = makeHistory({ debounceMs: 400 });
+      h.save(true); doc.state = "1";
+      vi.advanceTimersByTime(400);
+      h.save(true); doc.state = "2";
+      h.undo();
+      expect(doc.state).toBe("1");
+      h.undo();
+      expect(doc.state).toBe("a");
+    });
+
+    it("undo inside the silence window keeps redo", () => {
+      const { h, doc } = makeHistory({ debounceMs: 400 });
+      h.save(true); doc.state = "1";
+      h.undo();
+      vi.advanceTimersByTime(400);
+      expect(h.redoDepth).toBe(1);
+    });
+
+    it("an immediate save() during a burst gets its own entry", () => {
+      const { h, doc } = makeHistory({ debounceMs: 400 });
+      h.save(true); doc.state = "1";
+      h.save(false); doc.state = "2";
+      h.undo();
+      expect(doc.state).toBe("1");
+      h.undo();
+      expect(doc.state).toBe("a");
+    });
+
+    it("reset() drops an open burst", () => {
       const { h, doc } = makeHistory({ debounceMs: 400 });
       doc.state = "1"; h.save(true);
       h.reset();

@@ -100,10 +100,17 @@ const SURFACE_LOOSE_MIN_GRIP = 0.15;
 export class Controls {
   constructor(state) {
     this.state = state;
-    this.brakingToStop = false; // Track if we're holding brake at stop
-    this.lastBackInput = false;  // Track back button state
     this._forward = new Vector3();
     this._surfaceFwd = new Vector3();
+    this.reset();
+  }
+
+  /** Forget the eased inputs and collision lockouts, as for a truck just placed. */
+  reset() {
+    this.state.noDriveTimer = 0;
+    this.state.noSteerTimer = 0;
+    this.brakingToStop = false; // Track if we're holding brake at stop
+    this.lastBackInput = false;  // Track back button state
     this._yawRate = 0; // last applied heading change rate (rad/s), carried when airborne
     this._steerAmount = 0; // eased steering position, -1 (left) .. 1 (right)
     this._throttleBreak = 0; // smoothed power-oversteer break, 0..MAX_THROTTLE_BREAK

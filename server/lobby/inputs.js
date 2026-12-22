@@ -14,8 +14,9 @@
  *     is dropped — the server never rewinds, so a late input can't change
  *     anything (the plan's "- 8" slack only matters with rewind, which it
  *     rules out);
- *   - a tick with no frame repeats the last applied one — a player who stops
- *     sending keeps driving, never pauses the race;
+ *   - a tick with no frame repeats the last applied one, covering brief loss;
+ *     after MAX_HOLD_TICKS of silence (disconnected, tab hidden) the controls
+ *     are released and the truck coasts — it never pauses the race;
  *   - boost and respawn are *held* flags; the race acts on their rising edge,
  *     so a repeated or extrapolated frame can't fire them twice.
  */
@@ -25,6 +26,9 @@ import { NEUTRAL_FRAME, toTruckInput } from '../../src/sim/input-frame.js';
 // Inputs may arrive up to this many ticks early (clients stamp ahead by their
 // latency; the slack absorbs jitter).
 export const WINDOW_AHEAD = 8;
+
+// How long a silent player's last input is held before it's released (0.5 s).
+export const MAX_HOLD_TICKS = 30;
 
 // The frame → truck-controls mapping is shared with predicting clients.
 export { NEUTRAL_FRAME, toTruckInput };
@@ -44,6 +48,7 @@ export class PlayerInputs {
   constructor() {
     this._pending = new Map(); // tick → frame
     this._last = NEUTRAL_FRAME;
+    this._missed = 0; // ticks in a row without a real frame
     /** Last tick for which a real (not extrapolated) frame was applied; -1 = none. */
     this.lastProcessedTick = -1;
     this.rejected = { malformed: 0, stale: 0, future: 0, duplicate: 0 };
@@ -70,7 +75,7 @@ export class PlayerInputs {
 
   /**
    * The frame to apply at `tick`: the one received for it, else the last
-   * applied one. Also reports the boost/respawn rising edges.
+   * applied one (steer and throttle released once it's stale). Also reports the boost/respawn rising edges.
    */
   take(tick) {
     const real = this._pending.get(tick);
@@ -78,8 +83,14 @@ export class PlayerInputs {
     for (const t of this._pending.keys()) if (t <= tick) this._pending.delete(t);
 
     const prev = this._last;
-    const frame = real ?? prev;
-    if (real) this.lastProcessedTick = tick;
+    let frame = real ?? prev;
+    if (real) {
+      this.lastProcessedTick = tick;
+      this._missed = 0;
+    } else if (++this._missed > MAX_HOLD_TICKS && (prev.s !== 0 || prev.g !== 0)) {
+      // The held flags stay, so a button still down on return isn't a new press.
+      frame = { ...prev, s: 0, g: 0 };
+    }
     this._last = frame;
     return {
       frame,

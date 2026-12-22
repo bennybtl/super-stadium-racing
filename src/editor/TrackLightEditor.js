@@ -164,9 +164,9 @@ export class TrackLightEditor {
       z: camTarget.z,
       ...TRACK_LIGHT_DEFAULTS,
     };
+    e.saveSnapshot();
     e.currentTrack.features.push(feature);
     const light = this.createVisual(feature);
-    e.saveSnapshot();
     e.deselectAll();
     this.select(light);
     e.hideAddMenu();
@@ -206,32 +206,32 @@ export class TrackLightEditor {
 
   changeHeight(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setHeight(val);
     this._positionHandle(this._selected);
     this.editor._editorStore.trackLight.height = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeSpread(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setSpread(val);
     this.editor._editorStore.trackLight.spread = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeTilt(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setTilt(val);
     this.editor._editorStore.trackLight.tilt = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeRotation(degrees) {
     if (!this._selected) return;
     const deg = ((degrees % 360) + 360) % 360;
+    this.editor.saveSnapshot(true);
     this._selected.setRotation(deg);
     this.editor._editorStore.trackLight.rotation = deg;
-    this.editor.saveSnapshot(true);
   }
 
   /** Q/E nudge while selected — rotStep is in radians (see EditorController). */
@@ -243,15 +243,15 @@ export class TrackLightEditor {
 
   changeIntensity(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setIntensity(val);
     this.editor._editorStore.trackLight.intensity = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeColor(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setColor(val);
     this.editor._editorStore.trackLight.color = val;
-    this.editor.saveSnapshot(true);
   }
 }

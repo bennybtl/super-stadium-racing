@@ -53,7 +53,7 @@ export class EditorMode extends BaseMode {
       steepSlopeColliderManager,
       decalManager,
       driveSurfaceManager,
-    } = await buildScene(engine, trackLoader, trackKey);
+    } = await buildScene(engine, trackLoader, trackKey, { editable: true });
 
     // Dispose runtime ObstacleManager stacks – the ObstacleEditor creates
     // its own pickable gizmo cylinders. The real Obstacle objects have
@@ -375,7 +375,9 @@ export class EditorMode extends BaseMode {
       await menuManager.onEditorSave();
       const testKey = '__quicktest__';
       trackLoader.tracks.set(testKey, currentTrack);
-      this.controller.goToTest({ trackKey: testKey, returnToEditor: trackKey });
+      // Return to the key it was saved under: a new track was opened as 'new',
+      // and a renamed one no longer exists under the key it was opened with.
+      this.controller.goToTest({ trackKey: testKey, returnToEditor: menuManager.selectedTrack });
     };
 
     rebuild.editorScene = () => {

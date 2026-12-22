@@ -111,6 +111,21 @@ describe('RaceSimulation', () => {
     expect(ai.truck.updateSim.mock.calls[0][0]).toBe(NO_INPUT);
   });
 
+  it('orders DNFs by laps, then checkpoints, then distance to the next gate', () => {
+    const progress = { player: [0, 2, 0], a: [1, 0, 0], b: [1, 1, 50], c: [1, 1, 10] };
+    const trucks = Object.entries(progress).map(([id, [laps, gates, x]]) => {
+      return Object.assign(makeTruckData(id, id === 'player'), { laps, gates, x });
+    });
+    const { sim, checkpoints } = makeSim(trucks);
+    for (const td of trucks) {
+      Object.assign(td.gameState, { lapCount: td.laps, checkpointCount: td.gates, lastCheckpointPassed: td.gates });
+      td.truck.mesh.position.x = td.x;
+    }
+    checkpoints.checkpointMeshes.push({ feature: { checkpointNumber: 2, centerX: 0, centerZ: 0 } });
+    sim._handleDNF();
+    expect(sim.finishOrder.map(td => td.id)).toEqual(['c', 'b', 'a', 'player']);
+  });
+
   it('DNFs the rest of the field when the grace after the first finish runs out', () => {
     const player = makeTruckData('player', true);
     const ai = makeTruckData('ai1');

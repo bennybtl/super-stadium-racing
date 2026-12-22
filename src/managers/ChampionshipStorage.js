@@ -51,6 +51,7 @@ export function createChampionship({ initials, calendar, drivers, settings = {} 
       isPlayer: !!d.isPlayer,
       vehicleKey: d.vehicleKey ?? null,
       colorKey: d.colorKey ?? null,
+      skill: d.skill ?? null, // AI skill preset; null for the player
       points: 0,
       money: 0,
       winnings: 0,

@@ -25,6 +25,12 @@ describe("awardRace", () => {
 });
 
 describe("createChampionship", () => {
+  it("keeps each AI driver's skill for the whole cup", () => {
+    const drivers = [roster[0], { ...roster[1], skill: "good" }, { ...roster[2], skill: "bad" }];
+    const cup = createChampionship({ initials: "A", calendar: ["t1"], drivers });
+    expect(cup.drivers.map((d) => d.skill)).toEqual([null, "good", "bad"]);
+  });
+
   it("seeds every driver to stock and uppercases/clips initials", () => {
     const cup = createChampionship({
       initials: "abcdef",

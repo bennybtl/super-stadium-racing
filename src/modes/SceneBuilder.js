@@ -128,6 +128,10 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
     if (!currentTrack) {
       console.warn(`Track ${trackKey} not found, creating empty track`);
       currentTrack = new Track(trackKey);
+    } else if (opts.editable) {
+      // A built-in track is one object shared by every mode; the editor works on
+      // a copy so unsaved edits don't show up in races.
+      currentTrack = Track.fromJSON(currentTrack.toJSON());
     }
   }
 

@@ -5,6 +5,9 @@ const SKIN = 0.03;
 const DEFAULT_FRICTION = 0.92;
 const FRICTION_REF_FPS = 60; // friction metadata is authored as a per-60fps-frame retain factor
 const BOUNCE_COEFFICIENT = 1.5; // > 1.0 creates bounce on perpendicular collisions
+// Slowest into-the-surface speed (m/s) that bounces and locks the controls;
+// below it, nudging or resting against a wall just stops the truck.
+const BOUNCE_MIN_SPEED = 3;
 const BOUNCE_ANGLE_THRESHOLD = Math.cos(30 * Math.PI / 180); // ~0.866 for ±30 degrees
 
 /**
@@ -354,7 +357,7 @@ export class StaticBodyCollisionManager {
 
     // Check if collision is head-on (within ±30 degrees of perpendicular)
     const velMagnitude = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
-    const isHeadOn = allowBounce && velMagnitude > 0 && Math.abs(velDot) / velMagnitude >= BOUNCE_ANGLE_THRESHOLD;
+    const isHeadOn = allowBounce && -velDot >= BOUNCE_MIN_SPEED && Math.abs(velDot) / velMagnitude >= BOUNCE_ANGLE_THRESHOLD;
 
     // Apply bounce coefficient only on head-on collisions, otherwise use 1.0 (no bounce)
     const bounceCoeff = isHeadOn ? BOUNCE_COEFFICIENT : 1.0;

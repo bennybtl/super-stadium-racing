@@ -160,9 +160,9 @@ export class TrackSignEditor {
       heightOffset: 0,
       width: 10,
     };
+    e.saveSnapshot();
     e.currentTrack.features.push(feature);
     const sign = this.createVisual(feature);
-    e.saveSnapshot();
     e.deselectAll();
     this.select(sign);
     e.hideAddMenu();
@@ -197,53 +197,53 @@ export class TrackSignEditor {
 
   changeName(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setName(val);
     this.editor._editorStore.trackSign.name = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeContentType(val) {
     if (!this._selected) return;
     const next = val === 'brand' ? 'brand' : 'text';
+    this.editor.saveSnapshot(true);
     this._selected.setContentType(next);
     this.editor._editorStore.trackSign.contentType = next;
-    this.editor.saveSnapshot(true);
   }
 
   changeBrandImage(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setBrandImage(val);
     this.editor._editorStore.trackSign.brandImage = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeLogoScale(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setLogoScale(val);
     this.editor._editorStore.trackSign.logoScale = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeBackground(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setBackground(val);
     this.editor._editorStore.trackSign.background = val;
-    this.editor.saveSnapshot(true);
   }
 
   changePrimaryColor(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setPrimaryColor(val);
     this.editor._editorStore.trackSign.primaryColor = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeScale(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setScale(val);
     this._positionHandle(this._selected);
     this.editor._editorStore.trackSign.scale = val;
-    this.editor.saveSnapshot(true);
   }
 
   /**
@@ -257,24 +257,24 @@ export class TrackSignEditor {
   changeHeightOffset(val) {
     if (!this._selected) return;
     const g = this._groundY(this._selected.feature.x, this._selected.feature.z);
+    this.editor.saveSnapshot(true);
     this._selected.setHeightOffset(val, g);
     this._positionHandle(this._selected);
     this.editor._editorStore.trackSign.heightOffset = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeWidth(val) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setWidth(val);
     this.editor._editorStore.trackSign.width = val;
-    this.editor.saveSnapshot(true);
   }
 
   changeRotation(degrees) {
     if (!this._selected) return;
+    this.editor.saveSnapshot(true);
     this._selected.setRotation(degrees * (Math.PI / 180));
     this.editor._editorStore.trackSign.rotation = degrees;
-    this.editor.saveSnapshot(true);
   }
 
   rotate(rotStep) {
