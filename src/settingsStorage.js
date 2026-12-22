@@ -53,7 +53,6 @@ export const DEFAULT_AUDIO_SETTINGS = {
 
 export const DEFAULT_DISPLAY_SETTINGS = {
   shadow: 'medium',
-  lights: 4,
   checkpointArrow: true,
   aiTruckShadows: true,
   treeDetail: 'high',
@@ -118,13 +117,10 @@ function normalizeAudioSettings(candidate) {
 
 function normalizeDisplaySettings(candidate) {
   const shadow = candidate?.shadow;
-  const lights = Number(candidate?.lights);
   const validShadow = shadow === 'off' || shadow === 'low' || shadow === 'medium' || shadow === 'high';
-  const validLights = lights === 1 || lights === 2 || lights === 4;
 
   return {
     shadow: validShadow ? shadow : DEFAULT_DISPLAY_SETTINGS.shadow,
-    lights: validLights ? lights : DEFAULT_DISPLAY_SETTINGS.lights,
     checkpointArrow: candidate?.checkpointArrow === undefined
       ? DEFAULT_DISPLAY_SETTINGS.checkpointArrow
       : Boolean(candidate.checkpointArrow),

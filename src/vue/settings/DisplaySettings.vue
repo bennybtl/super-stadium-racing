@@ -13,14 +13,6 @@
         </select>
       </div>
       <div class="flex items-center gap-6">
-        <div class="grow min-w-[140px] text-right text-xl font-bold italic uppercase text-white pr-4">Stadium Lights</div>
-        <select v-model.number="lights" class="w-[180px] shrink-0 px-6 py-2 rounded-md border border-[#333] bg-[#222] text-white text-lg font-bold uppercase italic tracking-wider outline-none transition-colors focus:border-[#ffd400]">
-          <option :value="1">1</option>
-          <option :value="2">2</option>
-          <option :value="4">4</option>
-        </select>
-      </div>
-      <div class="flex items-center gap-6">
         <div class="grow min-w-[140px] text-right text-xl font-bold italic uppercase text-white pr-4">Checkpoint Arrow</div>
         <select v-model="checkpointArrow" class="w-[180px] shrink-0 px-6 py-2 rounded-md border border-[#333] bg-[#222] text-white text-lg font-bold uppercase italic tracking-wider outline-none transition-colors focus:border-[#ffd400]">
           <option :value="true">On</option>
@@ -63,15 +55,13 @@ defineProps({
 
 const displaySettings = loadDisplaySettings();
 const shadow = ref(displaySettings.shadow);
-const lights = ref(displaySettings.lights);
 const checkpointArrow = ref(displaySettings.checkpointArrow);
 const aiTruckShadows = ref(displaySettings.aiTruckShadows);
 const treeDetail = ref(displaySettings.treeDetail);
 
-watch([shadow, lights, checkpointArrow, aiTruckShadows, treeDetail], () => {
+watch([shadow, checkpointArrow, aiTruckShadows, treeDetail], () => {
   saveDisplaySettings({
     shadow: shadow.value,
-    lights: lights.value,
     checkpointArrow: checkpointArrow.value,
     aiTruckShadows: aiTruckShadows.value,
     treeDetail: treeDetail.value,

@@ -176,6 +176,14 @@ export class ParticleEffects {
     ];
     this.nitroParticles = this._buildEmitter("nitro", EMITTER_SPECS.nitro);
 
+    this._systems = [
+      this.driftParticles, this.landingDustParticles, ...this.roosterParticles,
+      ...this.splashParticles, ...this.mudSplashParticles, ...this.deepSplashParticles,
+      this.nitroParticles,
+    ];
+    /** Systems stopped by _stopIdleSystems. */
+    this._idle = new Set();
+
     this._currentTerrainName = null;
     this._wasInDeepWater = false;
     this._deepSplashPulseTimer = 0;
@@ -300,6 +308,23 @@ export class ParticleEffects {
 
     this.nitroParticles.emitRate = Math.round(600 * this._qualityScale);
     this._nitroTimer = 0.35;
+  }
+
+  /**
+   * Stop systems with nothing to emit and restart them when they do: a started
+   * but empty system still re-uploads its whole vertex buffer every frame. Live
+   * particles finish after a stop. Waits for isReady() so the shader is
+   * compiled up front rather than on the first splash.
+   */
+  _stopIdleSystems() {
+    for (const ps of this._systems) {
+      if (ps.emitRate > 0) {
+        if (this._idle.delete(ps)) ps.start();
+      } else if (!this._idle.has(ps) && ps.isReady()) {
+        ps.stop();
+        this._idle.add(ps);
+      }
+    }
   }
 
   update(state, speed, groundedness = 1, deltaTime = 0.016, currentTerrain = null, effectScaleOverride = 1) {
@@ -480,5 +505,7 @@ export class ParticleEffects {
       }
     }
     this._wasBoostActive = boosting;
+
+    this._stopIdleSystems();
   }
 }

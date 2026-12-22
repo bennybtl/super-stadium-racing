@@ -27,6 +27,8 @@ export class ShadowCasterGroup {
     this._casters = new Map();
     /** last configure() payload, re-applied to new generators. */
     this._quality = {};
+    /** Mode-set refresh rate (see setRefreshRate); outranks configure()'s. */
+    this._refreshOverride = null;
     /** Extra always-on generators added at runtime (e.g. night track lights),
      *  kept outside the front-N `_activeCount` model. light -> ShadowGenerator. */
     this._extra = new Map();
@@ -177,7 +179,7 @@ export class ShadowCasterGroup {
     if (q.filteringQuality !== undefined) gen.filteringQuality = q.filteringQuality;
     if (refreshRate !== undefined) {
       const map = gen.getShadowMap?.();
-      if (map) map.refreshRate = refreshRate;
+      if (map) map.refreshRate = this._refreshOverride ?? refreshRate;
     }
   }
 
@@ -213,8 +215,13 @@ export class ShadowCasterGroup {
     if (gen) this._applyBias(gen);
   }
 
-  /** Set the shadow-map refresh rate on the active generators (RaceMode/MenuMode). */
+  /**
+   * Set the shadow-map refresh rate on the active generators (RaceMode/MenuMode).
+   * Sticks for the scene's life: a later configure(), e.g. from a display
+   * settings change mid-race, doesn't reset it.
+   */
   setRefreshRate(rate) {
+    this._refreshOverride = rate;
     this._quality.refreshRate = rate;
     for (const g of this.activeGenerators) {
       const map = g.getShadowMap?.();
