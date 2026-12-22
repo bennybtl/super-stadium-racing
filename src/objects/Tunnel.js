@@ -107,6 +107,10 @@ export class Tunnel {
         if (s1 - s0 <= 0.05) return;
         const blockFrames = framesBetween(s0, s1);
         this._addMesh(`tunnel_headwall_${key}_${i}`, sweepSection(blockFrames, outer, facade), headwall, scene);
+        // Its top carries a truck coming off the hill over the mouth, which would
+        // otherwise fall through the roof.
+        this._addDriveSurface(`tunnel_headwall_top_${key}_${i}`, floorTopVertexData(blockFrames, reach, top),
+          { kind: "deck", level: 0 }, scene, driveSurfaceManager);
         // The faces beside the mouth, as far out as the headwall reaches.
         for (const side of [1, -1]) {
           this._addCollider(`tunnel_headwall_collider_${key}_${i}_${side}`, blockFrames[0], blockFrames[blockFrames.length - 1],
@@ -141,12 +145,18 @@ export class Tunnel {
     this._meshes.push(this._hint);
 
     // The drivable floor: the slab's top across the bore.
-    this._driveMesh = new Mesh(`tunnel_drive_${key}`, scene);
-    floorTopVertexData(frames, profile.halfWidth, TUNNEL_FLOOR_LIFT).applyToMesh(this._driveMesh);
-    this._driveMesh.isVisible = false;
-    this._driveMesh.isPickable = false;
-    this._meshes.push(this._driveMesh);
-    driveSurfaceManager?.register(this._driveMesh, { kind: "tunnel", level: -1 });
+    this._addDriveSurface(`tunnel_drive_${key}`, floorTopVertexData(frames, profile.halfWidth, TUNNEL_FLOOR_LIFT),
+      { kind: "tunnel", level: -1 }, scene, driveSurfaceManager);
+  }
+
+  /** An invisible mesh trucks drive on, registered as a surface layer. */
+  _addDriveSurface(name, vertexData, layer, scene, driveSurfaceManager) {
+    const mesh = new Mesh(name, scene);
+    vertexData.applyToMesh(mesh);
+    mesh.isVisible = false;
+    mesh.isPickable = false;
+    this._meshes.push(mesh);
+    driveSurfaceManager?.register(mesh, layer);
   }
 
   /** Show the wall hint at `strength` (0 hides it, 1 is full opacity). */
@@ -160,18 +170,20 @@ export class Tunnel {
    * An invisible box collider for trucks between frames `a` and `b`: centred
    * `u` across (left +), `width` wide, from `v0` to `v1` over the floor (the
    * lower floor of the two ends to the higher), with a little overlap along
-   * its length so consecutive boxes leave no seam.
+   * its length so consecutive boxes leave no seam. Its length is measured at
+   * `u`, not on the centreline: the outside of a bend is longer.
    */
   _addCollider(name, a, b, u, width, v0, v1, scene) {
-    const dx = b.x - a.x, dz = b.z - a.z;
+    const ax = a.x + a.nx * u, az = a.z + a.nz * u;
+    const bx = b.x + b.nx * u, bz = b.z + b.nz * u;
+    const dx = bx - ax, dz = bz - az;
     const length = Math.hypot(dx, dz);
     if (length < 0.05 || width <= 0) return;
-    const nx = (a.nx + b.nx) / 2, nz = (a.nz + b.nz) / 2;
     const bottom = Math.min(a.y, b.y) + v0, topY = Math.max(a.y, b.y) + v1;
     const box = MeshBuilder.CreateBox(name, { width: length + 0.2, height: topY - bottom, depth: width }, scene);
     // Babylon's rotation.y turns local +X to (cos θ, −sin θ) in XZ.
     box.rotation.y = Math.atan2(-dz, dx);
-    box.position.set((a.x + b.x) / 2 + nx * u, (bottom + topY) / 2, (a.z + b.z) / 2 + nz * u);
+    box.position.set((ax + bx) / 2, (bottom + topY) / 2, (az + bz) / 2);
     box.isVisible = false;
     box.isPickable = false;
     box.metadata = { truckCollider: true };

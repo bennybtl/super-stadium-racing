@@ -320,12 +320,17 @@ export class TerrainPhysics {
   /**
    * Keep a truck on a tunnel floor under the roof: its top no higher than the
    * roof above its centre, and no upward speed once it gets there — jumping
-   * into the roof should land as a thud. Call after the position integrates.
+   * into the roof should land as a thud. Call after the position integrates,
+   * with where the truck was before: one that was over the roof (coming off the
+   * hill above a mouth) stays over it.
    */
-  clampToTunnelRoof(mesh) {
+  clampToTunnelRoof(mesh, prevX, prevY, prevZ) {
     if (this.floorSurface?.kind !== "tunnel") return;
     const ceilingY = this._terrainQuery?.tunnelBoreAt?.(mesh.position.x, mesh.position.z)?.ceilingY;
     if (ceilingY == null) return;
+    // The roof arches, so compare against its height where the truck was.
+    const prevCeilingY = this._terrainQuery.tunnelBoreAt(prevX, prevZ)?.ceilingY ?? ceilingY;
+    if (prevY >= prevCeilingY) return;
     const maxY = ceilingY - this.halfHeight;
     if (mesh.position.y <= maxY) return;
     mesh.position.y = maxY;
@@ -458,7 +463,10 @@ export class TerrainPhysics {
     const interval = ROUGHNESS.bumpInterval / roughness;
     if (this._bumpAccumulator < interval) return;
 
-    this._bumpAccumulator -= interval;
+    // Drop any backlog: coming off smooth ground (a long interval) onto rough (a
+    // short one) would otherwise fire a kick every step until it drained, and
+    // launch the truck.
+    this._bumpAccumulator %= interval;
     // Vertical impulse only — the body's heave spring reads this as acceleration
     // and turns bumps into coherent bounce. (Roll jitter used to be injected into
     // terrainRoll here, but that shook the chassis/wheels incoherently and fought

@@ -322,6 +322,27 @@ SCENARIOS.push(
   },
 );
 
+// Largest single-step drop along a path (m): falling at 20 m/s is 0.33.
+const maxDrop = (r) => r.path.reduce((m, p, i) => (i ? Math.max(m, r.path[i - 1].y - p.y) : 0), 0);
+
+SCENARIOS.push(
+  ...[8, 16, 25].map((v) => ({
+    name: `tunnel: off the hill over the mouth at ${v} m/s falls outside, not through the roof`,
+    features: [hill, tunnel],
+    seconds: 3,
+    setup: (t) => { t.mesh.position.set(14, 12 + t.halfHeight, 0); t.state.velocity.x = v; },
+    expect: (r) => maxDrop(r) < 0.5 && r.x > 24,
+  })),
+  ...[2, 5, 8].map((v) => ({
+    name: `steep hill: coming off the top at an angle at ${v} m/s isn't thrown sideways`,
+    features: [diamond],
+    seconds: 3,
+    start: { x: 11, z: -7, heading: (3 * Math.PI) / 4 + 1.2 },
+    setup: (t) => { t.state.velocity.x = v * Math.sin(t.state.heading); t.state.velocity.z = v * Math.cos(t.state.heading); },
+    expect: (r) => r.maxPush < 0.3 && offFace(r) > 2,
+  })),
+);
+
 let failures = 0;
 for (const s of SCENARIOS) {
   const r = driveAt(s.features, s.seconds, { start: s.start, setup: s.setup });
@@ -348,6 +369,26 @@ for (const s of SCENARIOS) {
   for (const [name, ok, y] of checks) {
     if (ok) console.log(`ok    ${name}`);
     else { failures++; console.log(`FAIL  ${name}\n        y=${y.toFixed(2)}`); }
+  }
+}
+
+// A tight bend's wall boxes meet end to end on both sides, the longer outside
+// one included.
+{
+  const points = [{ x: -52, z: 0 }, { x: 0, z: 0, radius: 10 }, { x: 0, z: 52 }];
+  const { dsm } = makeWorld([{ ...hill, depth: 40 }, { ...tunnel, width: 13, points }]);
+  const walls = dsm.scene.meshes.filter((m) => m.name.startsWith('tunnel_wall_collider_'));
+  for (const side of ['1', '-1']) {
+    const boxes = walls.filter((m) => m.name.endsWith(`_${side}`));
+    const end = (m, s) => Vector3.TransformCoordinates(new Vector3(s * m.getBoundingInfo().boundingBox.extendSize.x, 0, 0), m.getWorldMatrix());
+    let gap = -Infinity;
+    for (let i = 1; i < boxes.length; i++) {
+      const from = end(boxes[i - 1], 1);
+      gap = Math.max(gap, Vector3.Dot(end(boxes[i], -1).subtract(from), from.subtract(end(boxes[i - 1], -1)).normalize()));
+    }
+    const name = `tunnel: no gaps in a bend's wall (side ${side})`;
+    if (boxes.length > 10 && gap <= 0.01) console.log(`ok    ${name}`);
+    else { failures++; console.log(`FAIL  ${name}\n        ${boxes.length} boxes, widest gap ${gap.toFixed(2)} m`); }
   }
 }
 

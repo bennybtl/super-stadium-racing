@@ -698,10 +698,11 @@ export class Truck {
 
     // Movement - apply full 3D velocity (Y integration now handled here, not in TerrainPhysics)
     profile('truck.integrate', () => {
+      const { x: prevX, y: prevY, z: prevZ } = this.mesh.position;
       this.mesh.position.x += this.state.velocity.x * deltaTime;
       this.mesh.position.y += this.state.velocity.y * deltaTime;
       this.mesh.position.z += this.state.velocity.z * deltaTime;
-      this.terrainPhysics.clampToTunnelRoof(this.mesh);
+      this.terrainPhysics.clampToTunnelRoof(this.mesh, prevX, prevY, prevZ);
     });
 
     // Update rotation — pivot yaw about the front axle so the rear swings out.

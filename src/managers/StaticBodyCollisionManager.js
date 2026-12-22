@@ -452,7 +452,13 @@ export class StaticBodyCollisionManager {
       dz = lnz * prevSide;
     }
 
-    const reach = c.halfThick + this._truckSupportXZ(truck, dx, dz);
+    let reach = c.halfThick + this._truckSupportXZ(truck, dx, dz);
+    // A truck let through a one-way wall from behind (off a cliff top) comes out
+    // overlapping it. Only stop it going back in: pushing it clear would throw it
+    // up to its own half-length sideways in one step.
+    if (c.blockFrom) {
+      reach = Math.min(reach, Math.max(0, (prevPos.x - cx) * dx + (prevPos.z - cz) * dz));
+    }
     const penLateral = crossed ? reach + d : reach - d;
     if (penLateral <= 0) return;
 
