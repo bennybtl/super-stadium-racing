@@ -1,6 +1,8 @@
 {
   "id": "baja",
   "name": "Baja",
+  "description": "Steady all-rounder. Predictable, and heavy enough to shove rivals aside.",
+  "mass": 1.25,
   "engineAudio": "v8",
   "modelFile": "baja.obj",
   "defaultColor": [0.8, 0.2, 0.1],
@@ -22,12 +24,17 @@
   },
   "suspensionTravel": 1.4,
   "params": {
-    "maxSpeed": 30,
-    "acceleration": 22,
-    "turnSpeed": 3.7
+    "maxSpeed": 32,
+    "acceleration": 23.5,
+    "turnSpeed": 4.0,
+    "grip": 0.24,
+    "weightTransfer": 1.2,
+    "braking": 1.1,
+    "springStrength": 180,
+    "damping": 5
   },
   "handling": {
-    "lateralBias": 0.28,
-    "driftEnter": 0.5
+    "lateralBias": 0.05,
+    "driftEnter": 0.45
   }
 }

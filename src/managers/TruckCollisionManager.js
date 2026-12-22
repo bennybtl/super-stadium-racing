@@ -16,6 +16,16 @@ const VERTICAL_SKIN = 0.03;
 const MAX_VERTICAL_SPRING_IMPULSE = 3.5;
 
 /**
+ * Truck A's share (0..1) of a contact's velocity change and push-apart; B takes
+ * the rest. The heavier truck moves less; equal masses split it evenly.
+ */
+function shareOfA(tA, tB) {
+  const mA = tA.mass ?? 1;
+  const mB = tB.mass ?? 1;
+  return mB / (mA + mB);
+}
+
+/**
  * TruckCollisionManager
  *
  * Handles truck-to-truck collision detection and response using the same
@@ -84,11 +94,13 @@ export class TruckCollisionManager {
         const relVelN = (velA.x - velB.x) * nx + (velA.z - velB.z) * nz;
         if (relVelN >= 0) continue; // already separating
 
-        // Cancel the approaching component from each truck equally
-        velA.x -= nx * relVelN * 0.5;
-        velA.z -= nz * relVelN * 0.5;
-        velB.x += nx * relVelN * 0.5;
-        velB.z += nz * relVelN * 0.5;
+        // Cancel the approaching component, split by mass
+        const a = shareOfA(tA, tB);
+        const b = 1 - a;
+        velA.x -= nx * relVelN * a;
+        velA.z -= nz * relVelN * a;
+        velB.x += nx * relVelN * b;
+        velB.z += nz * relVelN * b;
       }
     }
   }
@@ -172,12 +184,14 @@ export class TruckCollisionManager {
   _resolveHorizontal(tA, tB, posA, posB, overlap) {
     const { overlapXZ, nx, nz } = overlap;
 
-    // ── Position correction: push both trucks apart by half the overlap ──
-    const halfOverlap = overlapXZ * 0.5;
-    posA.x += nx * halfOverlap;
-    posA.z += nz * halfOverlap;
-    posB.x -= nx * halfOverlap;
-    posB.z -= nz * halfOverlap;
+    const a = shareOfA(tA, tB);
+    const b = 1 - a;
+
+    // ── Position correction: push the trucks apart, the lighter one further ──
+    posA.x += nx * overlapXZ * a;
+    posA.z += nz * overlapXZ * a;
+    posB.x -= nx * overlapXZ * b;
+    posB.z -= nz * overlapXZ * b;
 
     // ── Impulse ───────────────────────────────────────────────────────────
     const velA = tA.state.velocity;
@@ -186,20 +200,22 @@ export class TruckCollisionManager {
     const relVelN = (velA.x - velB.x) * nx + (velA.z - velB.z) * nz;
     if (relVelN >= 0) return; // already separating after position fix
 
-    // Equal-mass impulse with restitution
-    const impulse = -(1 + RESTITUTION) * relVelN * 0.5;
-    velA.x += nx * impulse;
-    velA.z += nz * impulse;
-    velB.x -= nx * impulse;
-    velB.z -= nz * impulse;
+    // Impulse with restitution, split by mass
+    const impulse = -(1 + RESTITUTION) * relVelN;
+    velA.x += nx * impulse * a;
+    velA.z += nz * impulse * a;
+    velB.x -= nx * impulse * b;
+    velB.z -= nz * impulse * b;
 
     // Bleed off a fraction of tangential speed (simulates friction at contact)
     const tx = -nz, tz = nx; // tangent perpendicular to normal
     const relVelT = (velA.x - velB.x) * tx + (velA.z - velB.z) * tz;
-    velA.x -= tx * relVelT * FRICTION;
-    velA.z -= tz * relVelT * FRICTION;
-    velB.x += tx * relVelT * FRICTION;
-    velB.z += tz * relVelT * FRICTION;
+    // (×2 keeps FRICTION's meaning: an even split bleeds FRICTION from each.)
+    const bleed = 2 * FRICTION * relVelT;
+    velA.x -= tx * bleed * a;
+    velA.z -= tz * bleed * a;
+    velB.x += tx * bleed * b;
+    velB.z += tz * bleed * b;
   }
 
   /**

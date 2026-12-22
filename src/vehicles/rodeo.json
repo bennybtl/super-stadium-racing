@@ -1,6 +1,8 @@
 {
   "id": "rodeo",
   "name": "Rodeo",
+  "description": "Agile and playful. Sharpest turn-in, with easy-to-catch slides.",
+  "mass": 0.9,
   "engineAudio": "bac",
   "modelFile": "rodeo.obj",
   "defaultColor": [0.8, 0.2, 0.1],
@@ -24,16 +26,17 @@
     "rearAxle":  -1.0
   },
   "params": {
-    "maxSpeed": 30,
+    "maxSpeed": 31,
     "maxReverseSpeed": -12,
-    "acceleration": 21,
-    "braking": 1.1,
-    "turnSpeed": 4.6,
+    "acceleration": 24.5,
+    "braking": 1.2,
+    "turnSpeed": 4.8,
     "weightTransfer": 1.1,
     "grip": 0.285
   },
   "handling": {
-    "lateralBias": 0.4
+    "lateralBias": 0.05,
+    "driftExit": 0.6
   },
   "suspensionTravel": 0.9
 }

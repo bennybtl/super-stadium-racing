@@ -1,6 +1,8 @@
 {
   "id": "coati",
   "name": "Coati",
+  "description": "Featherweight sprinter. Best off the line, lowest top speed.",
+  "mass": 0.8,
   "engineAudio": "bac",
   "modelFile": "coati2.obj",
   "colorableMeshes": "body.003_Material.001",
@@ -23,12 +25,16 @@
     "rearAxle":  -1.6
   },
   "params": {
-    "maxSpeed": 28,
+    "maxSpeed": 29,
     "maxReverseSpeed": -12,
-    "acceleration": 26,
-    "braking": 1.2,
-    "turnSpeed": 4.3,
+    "acceleration": 28,
+    "braking": 1.4,
+    "turnSpeed": 4.2,
     "weightTransfer": 0.75,
-    "grip": 0.135
+    "grip": 0.2
+  },
+  "handling": {
+    "lateralBias": 0.15,
+    "driftEnter": 0.5
   }
 }

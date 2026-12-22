@@ -4,7 +4,8 @@ const STORAGE_KEY = 'player_upgrades';
 
 /**
  * Available upgrades.
- * Each level purchased adds `statDelta` to the player truck's state property.
+ * Each level purchased adds `statDelta` to the player truck's state property, or
+ * (`statScale`) that fraction of the truck's own base value.
  */
 export const UPGRADES = [
   {
@@ -32,7 +33,7 @@ export const UPGRADES = [
     cost: 500,
     maxLevel: 6,
     statKey: 'grip',
-    statDelta: 0.06,
+    statScale: 0.25,
   },
   {
     id: 'suspension',

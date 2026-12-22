@@ -1,6 +1,8 @@
 {
   "id": "gila",
   "name": "Gila",
+  "description": "High-speed cruiser. Planted in corners, but slow to get going.",
+  "mass": 1.1,
   "engineAudio": "bac",
   "modelFile": "gila.obj",
   "defaultColor": [0.8, 0.2, 0.1],
@@ -24,12 +26,12 @@
     "rearAxle":  -1.4
   },
   "params": {
-    "maxSpeed": 34,
+    "maxSpeed": 36,
     "maxReverseSpeed": -12,
-    "acceleration": 24,
+    "acceleration": 21,
     "braking": 1.5,
-    "turnSpeed": 4.1,
-    "weightTransfer": 0.8,
+    "turnSpeed": 3.8,
+    "weightTransfer": 0.7,
     "grip": 0.240
   },
   "handling": {

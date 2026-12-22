@@ -1,6 +1,8 @@
 {
   "id": "solano",
   "name": "Solano",
+  "description": "Fast, powerful drift car. Swings wide if you hold full lock.",
+  "mass": 1.0,
   "engineAudio": "v8",
   "modelFile": "solano2.obj",
   "defaultColor": [0.8, 0.2, 0.1],
@@ -25,15 +27,16 @@
   "params": {
     "maxSpeed": 36,
     "maxReverseSpeed": -15,
-    "acceleration": 23,
+    "acceleration": 25,
     "braking": 1.6,
-    "turnSpeed": 4.5,
-    "weightTransfer": 1.10
+    "turnSpeed": 4.7,
+    "weightTransfer": 1.10,
+    "grip": 0.26
   },
   "handling": {
-    "lateralBias": 0.4,
-    "driftEnter": 0.68,
-    "driftMaintain": 0.6
+    "lateralBias": 0.1,
+    "driftEnter": 0.6,
+    "driftMaintain": 0.55
   },
   "suspensionTravel": 0.4
 }

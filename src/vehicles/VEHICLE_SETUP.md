@@ -16,6 +16,11 @@ If a vehicle's OBJ ships a `mtllib` (an accompanying `.mtl`), each group's baked
 
 `defaultColor` (`[r,g,b]`, 0..1) is the vehicle's baseline driver colour before a player picks one.
 
+## Description and Weight
+
+- `description`: one line shown on the truck selection screen. The bars beside it are computed from `params` and `handling` (`src/truck/vehicle-ratings.js`).
+- `mass`: relative weight in truck-to-truck collisions, default `1`. Heavier trucks get pushed less. It has no effect on driving. Shipped range: 0.8 (Coati) to 1.25 (Baja).
+
 ## Handling Knobs (drift feel)
 
 Drift behaviour is tuned through a `handling` block — **four** high-level knobs that

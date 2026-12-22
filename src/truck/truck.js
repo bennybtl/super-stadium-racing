@@ -63,6 +63,8 @@ export class Truck {
     this.driver = driver; // Optional AI driver
     this.vehicleDef = vehicleDef; // Optional vehicle definition from VehicleLoader
     this.vehicleName = vehicleDef?.name ?? 'Truck';
+    // Relative weight in truck-to-truck collisions (1 = average).
+    this.mass = vehicleDef?.mass ?? 1;
     this.upgrades = upgrades ?? {}; // Player upgrades that modify truck stats
 
     // Color priority: explicit arg → vehicleDef defaultColor → built-in default
@@ -256,9 +258,9 @@ export class Truck {
         state.weightTransfer    -= 0.05 * level;
         this._reduceLateralBias(state, 0.025 * level); // reduces sliding
       } else if (upgrade.id === 'tires') {
-        // Tires add a flat delta to the grip stat rather than scaling it,
-        // so that it remains effective even with terrain modifiers and at high speeds.
-        state.grip += upgrade.statDelta * level;
+        // Tires scale the truck's own grip, so upgraded trucks keep their
+        // relative character instead of converging on one big flat bonus.
+        state.grip *= 1 + upgrade.statScale * level;
         state.turnSpeed       += 0.1 * level;
         state.driftThreshold  -= 0.02 * level;
         this._reduceLateralBias(state, 0.025 * level);  // reduces sliding

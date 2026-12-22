@@ -38,6 +38,17 @@
             @click="$emit('update:selectedColor', option.key)"
           ></button>
         </div>
+        <template v-if="selectedVehicleData">
+          <p v-if="selectedVehicleData.description" class="mt-3 text-sm text-slate-300">{{ selectedVehicleData.description }}</p>
+          <div class="mt-3 flex flex-col gap-1.5">
+            <div v-for="stat in selectedVehicleData.ratings" :key="stat.label" class="flex items-center gap-2">
+              <span class="w-24 text-xs uppercase tracking-[0.08em] text-slate-400">{{ stat.label }}</span>
+              <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#2a2a2a]">
+                <div class="h-full rounded-full bg-[#ffe066] transition-[width] duration-200" :style="{ width: `${stat.value * 100}%` }"></div>
+              </div>
+            </div>
+          </div>
+        </template>
       </div>
     </section>
   </div>
