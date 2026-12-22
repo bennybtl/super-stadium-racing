@@ -1,4 +1,4 @@
-import { Color3, Constants, Mesh, MeshBuilder, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, Constants, Mesh, MeshBuilder, StandardMaterial, Texture, Vector3, VertexData } from "@babylonjs/core";
 import {
   deriveTunnel,
   stationsBetween,
@@ -11,9 +11,10 @@ import {
   TUNNEL_HEADWALL_EMBED,
   tunnelShadeAt,
 } from "../world/tunnel-geometry.js";
+import { TERRAIN_TYPES } from "../world/terrain.js";
+import { terrainTextureUrls } from "../world/surface-textures.js";
 
 const DEFAULT_LINING_COLOR = "#6b6660";
-const DEFAULT_FLOOR_COLOR = "#7a6548"; // packed-dirt brown until the floor gets the terrain look
 
 // Wall hint (setHintStrength): the foot of each wall drawn through the hill
 // while the player is inside, at this colour and full-strength opacity.
@@ -49,7 +50,9 @@ const HINT_LIFT = 0.15; // above the floor line, clear of the slab top
  *     height:      number,   // clearance, floor to crown (m)
  *     cover:       number,   // terrain wanted above the lining (editor warning)
  *     liningColor: string,   // hex, walls + arch + headwalls
- *     floorColor:  string,   // hex
+ *     floorTerrain: string,  // terrain type name the floor looks and drives like;
+ *                            // absent = the ground at the tunnel's start
+ *     floorColor:  string,   // hex, instead of the terrain's look
  *   }
  */
 export class Tunnel {
@@ -79,7 +82,10 @@ export class Tunnel {
     const liningColor = feature.liningColor ?? DEFAULT_LINING_COLOR;
     const lining = this._material(`tunnelLiningMat_${key}`, liningColor);
     const headwall = this._material(`tunnelHeadwallMat_${key}`, liningColor);
-    const floor = this._material(`tunnelFloorMat_${key}`, feature.floorColor ?? DEFAULT_FLOOR_COLOR);
+    const floorTerrain = tunnelFloorTerrain(feature, track);
+    const floor = feature.floorColor
+      ? this._material(`tunnelFloorMat_${key}`, feature.floorColor)
+      : this._terrainMaterial(`tunnelFloorMat_${key}`, floorTerrain);
 
     const inner = archContour(profile);
     const outer = archContour(profile, TUNNEL_LINING_THICKNESS);
@@ -90,7 +96,7 @@ export class Tunnel {
       frames,
       [{ u: w, v: TUNNEL_FLOOR_LIFT }, { u: -w, v: TUNNEL_FLOOR_LIFT }],
       [{ u: w, v: -TUNNEL_FLOOR_DEPTH }, { u: -w, v: -TUNNEL_FLOOR_DEPTH }],
-      { shaded: true },
+      { shaded: true, uvTile: floorTerrain.diffuseTextureWorldUnitsPerTile ?? 20 },
     ), floor, scene);
 
     if (faces && faces.out > faces.in) {
@@ -146,7 +152,7 @@ export class Tunnel {
 
     // The drivable floor: the slab's top across the bore.
     this._addDriveSurface(`tunnel_drive_${key}`, floorTopVertexData(frames, profile.halfWidth, TUNNEL_FLOOR_LIFT),
-      { kind: "tunnel", level: -1 }, scene, driveSurfaceManager);
+      { kind: "tunnel", level: -1, terrain: floorTerrain }, scene, driveSurfaceManager);
   }
 
   /** An invisible mesh trucks drive on, registered as a surface layer. */
@@ -199,6 +205,29 @@ export class Tunnel {
     return mat;
   }
 
+  /**
+   * A plain material approximating the ground shader's look for a terrain type:
+   * its texture tinted toward the terrain colour by how faint the texture is.
+   */
+  _terrainMaterial(name, terrain) {
+    const mat = new StandardMaterial(name, this._scene);
+    const specular = terrain.specular ?? 0.05;
+    mat.specularColor = new Color3(specular, specular, specular);
+    mat.diffuseColor = terrain.color.clone();
+    mat.backFaceCulling = true;
+    const { diffuse, normal } = terrainTextureUrls(terrain);
+    if (diffuse) {
+      mat.diffuseTexture = new Texture(diffuse, this._scene, true, false);
+      mat.diffuseColor = Color3.Lerp(terrain.color, Color3.White(), terrain.diffuseTextureOpacity ?? 1);
+    }
+    if (normal) {
+      mat.bumpTexture = new Texture(normal, this._scene, true, false);
+      mat.bumpTexture.level = (terrain.normalMapIntensity ?? 1) * 0.6;
+    }
+    this._materials.push(mat);
+    return mat;
+  }
+
   _addMesh(name, vertexData, material, scene) {
     const mesh = new Mesh(name, scene);
     vertexData.applyToMesh(mesh);
@@ -210,12 +239,24 @@ export class Tunnel {
 
   dispose() {
     for (const m of this._meshes) m.dispose();
-    for (const m of this._materials) m.dispose();
+    for (const m of this._materials) m.dispose(false, true); // with its textures
     for (const c of this._colliders) c.dispose();
     this._meshes = [];
     this._materials = [];
     this._colliders = [];
   }
+}
+
+/**
+ * The terrain type a tunnel's floor looks and drives like: the feature's
+ * `floorTerrain`, else the ground at the tunnel's start, so grip doesn't jump
+ * at the mouth. Never water, which only makes sense with a pool on it.
+ */
+export function tunnelFloorTerrain(feature, track) {
+  const named = Object.values(TERRAIN_TYPES).find((t) => t.name === feature.floorTerrain);
+  const start = feature.points?.[0];
+  const terrain = named ?? (start && track.getTerrainTypeAt(start.x, start.z));
+  return !terrain || terrain.name === "water" ? TERRAIN_TYPES.PACKED_DIRT : terrain;
 }
 
 /**
@@ -278,9 +319,11 @@ function headwallContour(opening, halfW, top) {
  * vertically at (x, y, z), with u along its horizontal left normal (nx, nz).
  * Sides join consecutive frames; the band itself caps both ends. Flat-shaded,
  * each face wound to face out of the solid. With `shaded`, each frame's
- * `shade` (0–1) becomes a grey vertex colour, blended along the sides.
+ * `shade` (0–1) becomes a grey vertex colour, blended along the sides. With
+ * `uvTile`, texture coordinates run over the world's XZ, one tile per that many
+ * metres, as the ground's do.
  */
-export function sweepSection(frames, a, b, { shaded = false } = {}) {
+export function sweepSection(frames, a, b, { shaded = false, uvTile = 0 } = {}) {
   const positions = [], indices = [], colors = [];
   const at = (f, p) => [f.x + f.nx * p.u, f.y + p.v, f.z + f.nz * p.u];
 
@@ -337,5 +380,9 @@ export function sweepSection(frames, a, b, { shaded = false } = {}) {
   vd.indices = indices;
   vd.normals = normals;
   if (shaded) vd.colors = colors;
+  if (uvTile > 0) {
+    vd.uvs = [];
+    for (let i = 0; i < positions.length; i += 3) vd.uvs.push(positions[i] / uvTile, positions[i + 2] / uvTile);
+  }
   return vd;
 }

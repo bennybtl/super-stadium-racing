@@ -3,7 +3,7 @@ import rebuild from './editor-rebuild.js';
 import { LINE_COLOR_TUNNEL, LINE_COLOR_TUNNEL_WARN, LINE_COLOR_TUNNEL_PORTAL } from './EditorMaterials.js';
 import { gizmoY, gizmoLineY } from './gizmo-height.js';
 import { PolyPointEditor } from './PolyPointEditor.js';
-import { deriveTunnel, stationsBetween, TUNNEL_DEFAULTS } from '../world/tunnel-geometry.js';
+import { deriveTunnel, stationsBetween, tunnelBendRadii, TUNNEL_CORNER_RADIUS, TUNNEL_DEFAULTS, TUNNEL_TIGHT_BEND_RADIUS } from '../world/tunnel-geometry.js';
 
 const toColor4 = (c) => new Color4(c.r, c.g, c.b, 1);
 const LINE = toColor4(LINE_COLOR_TUNNEL);
@@ -18,8 +18,9 @@ const PORTAL = toColor4(LINE_COLOR_TUNNEL_PORTAL);
  *
  * The preview line follows the tunnel's real (corner-rounded) centreline and
  * shows what the geometry derivation found: red where the hill above is less
- * than `cover` over the lining (or everywhere, when the hill never rises above
- * the roof, so there are no portals), and a white post at each portal.
+ * than `cover` over the lining or a bend is too tight to drive at speed (or
+ * everywhere, when the hill never rises above the roof, so there are no
+ * portals), and a white post at each portal.
  */
 export class TunnelEditor extends PolyPointEditor {
   constructor(ec) {
@@ -36,6 +37,8 @@ export class TunnelEditor extends PolyPointEditor {
     return { type: 'tunnel', points: [], ...TUNNEL_DEFAULTS };
   }
 
+  get _cornerRadius() { return TUNNEL_CORNER_RADIUS; }
+
   _derive(feature) {
     return deriveTunnel(feature, (x, z) => this.track.getHeightAt(x, z));
   }
@@ -44,11 +47,12 @@ export class TunnelEditor extends PolyPointEditor {
     const tunnel = feature.points?.length >= 2 ? this._derive(feature) : null;
     if (!tunnel) return super._buildLine(feature);
     const { stations, portals, faces, lowCover } = tunnel;
+    const warn = tunnelBendRadii(tunnel).map((r, k) => lowCover[k] || r < TUNNEL_TIGHT_BEND_RADIUS);
     const lines = [], colors = [];
     const lineY = (st) => gizmoLineY(this.track, st.x, st.z);
     for (let k = 1; k < stations.length; k++) {
       const a = stations[k - 1], b = stations[k];
-      const c = !portals || lowCover[k - 1] || lowCover[k] ? WARN : LINE;
+      const c = !portals || warn[k - 1] || warn[k] ? WARN : LINE;
       lines.push([new Vector3(a.x, lineY(a), a.z), new Vector3(b.x, lineY(b), b.z)]);
       colors.push([c, c]);
     }
@@ -87,10 +91,14 @@ export class TunnelEditor extends PolyPointEditor {
     s.cover = feature.cover ?? TUNNEL_DEFAULTS.cover;
 
     const tunnel = feature.points.length >= 2 ? this._derive(feature) : null;
-    s.status = !tunnel ? 'Add at least two points.'
-      : !tunnel.portals ? 'The hill never rises above the roof: no portals.'
-      : tunnel.lowCover.some(Boolean) ? `Less than ${s.cover} m of hill above the lining in places (red).`
-      : '';
+    s.floorTerrain = feature.floorTerrain ?? 'auto';
+    const tightest = tunnel ? Math.min(...tunnelBendRadii(tunnel)) : Infinity;
+    s.status = !tunnel ? 'Add at least two points.' : [
+      !tunnel.portals ? 'The hill never rises above the roof: no portals.'
+        : tunnel.lowCover.some(Boolean) ? `Less than ${s.cover} m of hill above the lining in places (red).` : '',
+      tightest < TUNNEL_TIGHT_BEND_RADIUS
+        ? `Tight bend (red): ${tightest.toFixed(0)} m radius, trucks need about ${TUNNEL_TIGHT_BEND_RADIUS} m. Raise its corner radius, or spread the points out.` : '',
+    ].filter(Boolean).join(' ');
 
     const pt = idx !== null ? feature.points[idx] : null;
     s.floorAuto = !Number.isFinite(pt?.floorY);
@@ -141,6 +149,8 @@ export class TunnelEditor extends PolyPointEditor {
   changeTunnelWidth(val) { this._changeFeature('width', val); }
   changeTunnelHeight(val) { this._changeFeature('height', val); }
   changeTunnelCover(val) { this._changeFeature('cover', val); }
+  /** `val` is a terrain type name, or 'auto' for the ground at the tunnel's start. */
+  changeTunnelFloorTerrain(val) { this._changeFeature('floorTerrain', val === 'auto' ? undefined : val); }
   changeTunnelRadius(val) { this._changePoint((pt) => { pt.radius = val; }); }
   changeTunnelFloorY(val) { this._changePoint((pt) => { pt.floorY = val; }); }
 

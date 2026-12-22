@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   deriveTunnel,
+  tunnelBendRadii,
   tunnelProfile,
   archContour,
   stationsBetween,
@@ -317,5 +318,20 @@ describe("interior darkening", () => {
     expect(tunnelShadeAt(100)).toBeCloseTo(TUNNEL_DARK_FLOOR);
     expect(tunnelShadeAt(TUNNEL_DARK_RAMP / 2)).toBeLessThan(1);
     expect(tunnelShadeAt(TUNNEL_DARK_RAMP / 2)).toBeGreaterThan(TUNNEL_DARK_FLOOR);
+  });
+});
+
+describe("tunnelBendRadii", () => {
+  const radii = (points) => tunnelBendRadii(deriveTunnel({ points }, () => 0));
+
+  it("is infinite along a straight", () => {
+    expect(Math.min(...radii([{ x: 0, z: 0 }, { x: 60, z: 0 }]))).toBe(Infinity);
+  });
+
+  it("measures a rounded right angle by its radius", () => {
+    for (const radius of [10, 20]) {
+      const tightest = Math.min(...radii([{ x: 0, z: 0 }, { x: 60, z: 0, radius }, { x: 60, z: 60 }]));
+      expect(Math.abs(tightest - radius)).toBeLessThan(radius * 0.1);
+    }
   });
 });

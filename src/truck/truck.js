@@ -467,7 +467,7 @@ export class Truck {
     if (grounded) {
       terrain = onNaturalGround
         ? (terrainManager?.getTerrainAt(this.mesh.position) ?? null)
-        : TERRAIN_TYPES.PACKED_DIRT;
+        : (surface.terrain ?? TERRAIN_TYPES.PACKED_DIRT);
     }
     // The body puppet anchors to the floor under the truck.
     this.terrainPhysics.lastFloorY = s.y - this.halfHeight;
@@ -481,7 +481,7 @@ export class Truck {
     f.isGrounded = grounded;
     f.onNaturalGround = onNaturalGround;
     f.terrain = terrain;
-    f.effectsTerrain = onNaturalGround ? terrain : null;
+    f.effectsTerrain = onNaturalGround || surface.terrain ? terrain : null;
     f.effectiveGrip = 1;
     f.terrainGripMultiplier = terrain?.gripMultiplier ?? 1;
   }
@@ -622,7 +622,8 @@ export class Truck {
     // Asked by surface *kind*, not by layer: a driveBox registers its deck at
     // level 0 (deriveDriveBoxGrid defaults layerId to 0), so a level test reads
     // a ramp as natural ground and hands back whatever is painted underneath it.
-    const onNaturalGround = (this.terrainPhysics.floorSurface?.kind ?? 'ground') === 'ground';
+    const floorSurface = this.terrainPhysics.floorSurface;
+    const onNaturalGround = (floorSurface?.kind ?? 'ground') === 'ground';
 
     // Get terrain modifiers — only apply when wheels are actually on or near the ground
     let terrainGripMultiplier = 1.0;
@@ -635,10 +636,11 @@ export class Truck {
       // Built drive surfaces render with packed-dirt texturing (see BridgeMesh's
       // terrainType) regardless of what's painted below — grip and drag should
       // match that, not the ground paint underneath, so a ramp built over grass
-      // or mud doesn't inherit that terrain's grip.
+      // or mud doesn't inherit that terrain's grip. A surface can name its own
+      // terrain instead (tunnel floors do).
       terrain = (onNaturalGround && terrainManager)
         ? terrainManager.getTerrainAt(this.mesh.position)
-        : TERRAIN_TYPES.PACKED_DIRT;
+        : (floorSurface?.terrain ?? TERRAIN_TYPES.PACKED_DIRT);
       terrainGripMultiplier = terrain.gripMultiplier;
       terrainDragMultiplier = terrain.dragMultiplier;
       terrainRoughness = terrain.roughness ?? 0;
@@ -646,8 +648,9 @@ export class Truck {
 
     // `terrain` is already null while airborne; drop it too when riding a built
     // surface, otherwise crossing a bridge — or launching off a ramp at a
-    // water's edge — sprays water off a deck the truck never left.
-    const effectsTerrain = onNaturalGround ? terrain : null;
+    // water's edge — sprays water off a deck the truck never left. A surface
+    // with its own terrain raises that terrain's dust.
+    const effectsTerrain = onNaturalGround || floorSurface?.terrain ? terrain : null;
 
     const speed = this.state.velocity.length();
     // Horizontal (XZ) speed for steering/grip calculations — excludes velocity.y
@@ -878,17 +881,18 @@ export class Truck {
       // tire marks: wading keeps groundedness low (~0.3) because the suspension
       // extends over the submerged bed, so the strict grounded test used above
       // would suppress the wake exactly when the truck is deepest. The depth
-      // queries are XZ-only, so gate on `effectsTerrain`: it is null in the air and
-      // on built surfaces, which keeps a truck jumping over a lake — or crossing a
-      // bridge above one — from drawing a wake. (`terrain` is packed dirt on a deck.)
+      // queries are XZ-only, so gate on being on the natural ground: not in the
+      // air (`terrain` is null) nor on a built surface, which keeps a truck jumping
+      // over a lake — or crossing a bridge above one — from drawing a wake. (`terrain` is packed dirt on a deck.)
       profile('truck.wakeRibbon', () => {
         // Mud pools get the same wake trail as real water — both read off the
         // scene's shared depth queries, so a truck wading through either one
         // leaves the same V behind it.
-        const waterDepth = effectsTerrain
+        const onGround = onNaturalGround && terrain;
+        const waterDepth = onGround
           ? (this.scene?.metadata?.waterDepthAt?.(this.mesh.position.x, this.mesh.position.z) ?? 0)
           : 0;
-        const mudDepth = effectsTerrain
+        const mudDepth = onGround
           ? (this.scene?.metadata?.mudDepthAt?.(this.mesh.position.x, this.mesh.position.z) ?? 0)
           : 0;
         const liquidDepth = Math.max(waterDepth, mudDepth);

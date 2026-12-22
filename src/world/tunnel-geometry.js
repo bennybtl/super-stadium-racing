@@ -7,6 +7,16 @@ import { expandPolyline } from "../utils/polyline-utils.js";
 
 export const TUNNEL_DEFAULTS = Object.freeze({ width: 10, height: 6, cover: 2 });
 
+// Corner trim a new control point starts with. expandPolyline clamps it to what
+// the point's neighbours leave room for, so this means "as wide as fits".
+export const TUNNEL_CORNER_RADIUS = 30;
+// Bends tighter than this (m, along the centreline) are flagged in the editor:
+// trucks at racing speed can't hold them without scraping the wall.
+export const TUNNEL_TIGHT_BEND_RADIUS = 13;
+// A bend is measured over this much centreline (m), so a rounded corner made of
+// short arcs isn't judged by its tightest metre.
+const BEND_WINDOW = 6;
+
 // Lining (walls + arch) thickness, and the floor slab's depth below the floor.
 export const TUNNEL_LINING_THICKNESS = 0.6;
 export const TUNNEL_FLOOR_DEPTH = 0.5;
@@ -163,6 +173,23 @@ export function deriveTunnel(feature, heightAt) {
   }
 
   return { width, height, cover, total, profile: tunnelProfile(width, height), stations, portals, faces, span, lowCover };
+}
+
+/**
+ * The bend radius (m) at each station of a derived tunnel, from how far the
+ * centreline turns over BEND_WINDOW around it. Infinity on the straights.
+ */
+export function tunnelBendRadii({ stations }) {
+  const half = BEND_WINDOW / 2;
+  return stations.map((st) => {
+    let a = 0;
+    while (a < stations.length - 1 && stations[a].s < st.s - half) a++;
+    let b = stations.length - 1;
+    while (b > 0 && stations[b].s > st.s + half) b--;
+    const p = stations[a], q = stations[b];
+    const turn = Math.abs(Math.atan2(p.nx * q.nz - p.nz * q.nx, p.nx * q.nx + p.nz * q.nz));
+    return turn > 1e-3 && q.s > p.s ? (q.s - p.s) / turn : Infinity;
+  });
 }
 
 /**

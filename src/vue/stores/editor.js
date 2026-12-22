@@ -302,6 +302,7 @@ export const useEditorStore = defineStore('editor', () => {
     width: 10,
     height: 6,
     cover: 2,
+    floorTerrain: 'auto',
     floorAuto: true,
     floorY: 0,
     status: '',

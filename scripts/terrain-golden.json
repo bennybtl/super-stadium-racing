@@ -40,7 +40,7 @@
     ]
   },
   "crossfire_canyon": {
-    "hash": "a7b9b14123273d4d",
+    "hash": "2e47cb02201d4075",
     "spots": [
       "0,0 h=6.850746 t=packed_dirt",
       "-30,-30 h=-0.010579 t=packed_dirt",
@@ -160,7 +160,7 @@
     ]
   },
   "quarry_run": {
-    "hash": "49cb693b6ffb4e38",
+    "hash": "ae1a0aaded9135b6",
     "spots": [
       "0,0 h=-1.400000 t=water",
       "-30,-30 h=-0.522240 t=rocky",
@@ -230,7 +230,7 @@
     ]
   },
   "toro_bravo": {
-    "hash": "b2d8138a6d126f1a",
+    "hash": "8e02b560c25b3b01",
     "spots": [
       "0,0 h=-0.480230 t=weedy_grass",
       "-30,-30 h=-0.012241 t=packed_dirt",

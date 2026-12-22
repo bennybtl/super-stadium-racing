@@ -122,7 +122,7 @@ export class PolyPointEditor {
     this._active.feature.points.push({
       x: parseFloat(x.toFixed(2)),
       z: parseFloat(z.toFixed(2)),
-      radius: DEFAULT_CORNER_RADIUS,
+      radius: this._cornerRadius,
     });
     this._refreshGizmos(this._active);
     this._selectPoint(this._active, this._active.feature.points.length - 1);
@@ -355,7 +355,7 @@ export class PolyPointEditor {
     pts.splice(idx + 1, 0, {
       x: (a.x + b.x) / 2,
       z: (a.z + b.z) / 2,
-      radius: DEFAULT_CORNER_RADIUS,
+      radius: this._cornerRadius,
     });
     this._refreshGizmos(gz);
     this._selectPoint(gz, idx + 1);
@@ -467,6 +467,8 @@ export class PolyPointEditor {
   _pointY(feature, pt) { return gizmoY(this.track, pt.x, pt.z); }
   _lineY(feature, pt) { return gizmoLineY(this.track, pt.x, pt.z); }
 
+  /** Corner radius a new point starts with. */
+  get _cornerRadius() { return DEFAULT_CORNER_RADIUS; }
   get _snapAxis() { return true; }
   get _snapPadding() { return DEAD_SPACE_REACH; }
 

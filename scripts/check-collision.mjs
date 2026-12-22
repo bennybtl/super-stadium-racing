@@ -195,7 +195,7 @@ function driveAt(features, seconds, { start = { x: -20, z: 0, heading: Math.PI /
     out.maxY = Math.max(out.maxY, truck.mesh.position.y);
     out.minVx = Math.min(out.minVx, truck.state.velocity.x);
     out.maxAbsZ = Math.max(out.maxAbsZ, Math.abs(truck.mesh.position.z));
-    out.path.push({ x: truck.mesh.position.x, z: truck.mesh.position.z, y: truck.mesh.position.y, top: truck.mesh.position.y + truck.halfHeight });
+    out.path.push({ x: truck.mesh.position.x, z: truck.mesh.position.z, y: truck.mesh.position.y, top: truck.mesh.position.y + truck.halfHeight, terrain: truck._simFrame.terrain?.name });
   }
   out.x = truck.mesh.position.x;
   out.z = truck.mesh.position.z;
@@ -332,6 +332,16 @@ SCENARIOS.push(
     seconds: 3,
     setup: (t) => { t.mesh.position.set(14, 12 + t.halfHeight, 0); t.state.velocity.x = v; },
     expect: (r) => maxDrop(r) < 0.5 && r.x > 24,
+  })),
+  ...[['packed_dirt', undefined], ['asphalt', 'asphalt']].map(([expected, floorTerrain]) => ({
+    name: `tunnel: floor drives like ${floorTerrain ?? 'the ground at its start'}`,
+    features: [hill, { ...tunnel, floorTerrain }],
+    seconds: 3.5,
+    start: { x: -40, z: 0, heading: Math.PI / 2 },
+    expect: (r) => {
+      const seen = r.path.filter(inside);
+      return seen.length > 10 && seen.every((p) => p.terrain === expected);
+    },
   })),
   ...[2, 5, 8].map((v) => ({
     name: `steep hill: coming off the top at an angle at ${v} m/s isn't thrown sideways`,

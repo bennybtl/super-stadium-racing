@@ -53,7 +53,8 @@ same rule that already puts a truck on or under a bridge deck.
   height: 6,                  // clearance, floor to crown (m)
   cover: 2,                   // terrain wanted above the lining (editor warning)
   liningColor: '#6b6660',     // walls + arch + headwalls (no panel control yet)
-  floorColor: '#7a6548',      // flat colour for now; terrain look later
+  floorTerrain: 'asphalt',    // what the floor looks and drives like; absent = the ground at the start
+  floorColor: '#7a6548',      // flat colour instead of the terrain's look (no panel control)
 }
 ```
 
@@ -73,6 +74,16 @@ the editor can't misalign them.) The
 rises above the crown (`floor + height`). Where the hill, having risen to
 `cover` above the lining, dips below that again, the editor shows a warning
 (not a fix); the ramps up from the portals don't count.
+
+**Bends:** new points ask for the widest corner their neighbours leave room for
+(`TUNNEL_CORNER_RADIUS`, clamped by `expandPolyline`). The editor flags bends
+under `TUNNEL_TIGHT_BEND_RADIUS` (13 m along the centreline): in headless drives
+trucks came to near-stops against the walls of 10–12 m bends, but not of 13 m
+ones. `test/tunnel-tracks.test.js` holds the shipped tracks to it.
+
+**Floor surface:** the floor registers with a `terrain`, which sets grip, drag,
+bumps and dust (`truck.js`), and gets that terrain's texture. By default it's the
+ground at the centreline's start, so grip doesn't change at the mouth.
 
 **Cuttings.** `Track.getHeightAt` is the additive features' sum
 (`_uncutHeightAt`), then each tunnel's cut (`cutTunnelHeight`), which caps it
@@ -130,7 +141,7 @@ outward-wound solids from one `sweepSection` helper), `TunnelManager`,
 `test/tunnel-geometry.test.js`. Differences from the plan below: nothing casts
 shadows yet (the lining is buried in the hill, and the terrain doesn't occlude,
 so it would shadow the far hillside; Phase 4 has to solve that for interior
-darkness), and the floor is a flat colour rather than the terrain look. The
+darkness). The
 editor rebuilds tunnels on every terrain rebuild, since the portals follow the
 terrain.
 

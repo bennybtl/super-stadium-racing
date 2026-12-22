@@ -2317,6 +2317,7 @@ export class EditorController {
   changeTunnelWidth(val)     { this.tunnelEditor?.changeTunnelWidth(val); }
   changeTunnelHeight(val)    { this.tunnelEditor?.changeTunnelHeight(val); }
   changeTunnelCover(val)     { this.tunnelEditor?.changeTunnelCover(val); }
+  changeTunnelFloorTerrain(val) { this.tunnelEditor?.changeTunnelFloorTerrain(val); }
   changeTunnelRadius(val)    { this.tunnelEditor?.changeTunnelRadius(val); }
   changeTunnelFloorY(val)    { this.tunnelEditor?.changeTunnelFloorY(val); }
   changeTunnelFloorAuto(val) { this.tunnelEditor?.changeTunnelFloorAuto(val); }

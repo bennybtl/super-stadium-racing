@@ -18,7 +18,7 @@
     <!-- Radius -->
     <div class="ed-label">
       <span>Corner Radius</span>
-      <span :style="editor.tunnel.radius > editor.tunnel.maxRadius ? { color: '#ff4444' } : {}">{{ radiusDisplay }}</span>
+      <span>{{ radiusDisplay }}</span>
     </div>
     <input
       type="range" min="0" max="30" step="0.5"
@@ -103,6 +103,15 @@
       class="ed-slider"
     />
 
+    <TerrainTypeSelect
+      label="Floor Surface"
+      :include-water="false"
+      none-value="auto"
+      none-label="Match the entrance"
+      :model-value="editor.tunnel.floorTerrain"
+      @update:modelValue="v => editor.setFeatureProp('tunnel', 'floorTerrain', v)"
+    />
+
     <hr class="ed-divider" />
 
     <div class="ed-btn-row">
@@ -122,12 +131,15 @@
 import { computed } from 'vue';
 import { useEditorStore } from '../store.js';
 import EditorPanel from './EditorPanel.vue';
+import TerrainTypeSelect from './TerrainTypeSelect.vue';
 
 const editor = useEditorStore();
 
 const radiusDisplay = computed(() => {
   if (!editor.tunnel.hasSelection) return '—';
-  return editor.tunnel.radius.toFixed(1);
+  const { radius, maxRadius } = editor.tunnel;
+  // New corners ask for more than fits; show what they get.
+  return radius > maxRadius ? `${maxRadius.toFixed(1)} (as wide as fits)` : radius.toFixed(1);
 });
 
 const floorDisplay = computed(() => {

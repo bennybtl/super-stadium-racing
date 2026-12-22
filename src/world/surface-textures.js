@@ -48,3 +48,16 @@ export function surfaceTextureUrl(value) {
   if (!texture) return null;
   return _textureUrls[texture.diffuseTexture] ?? null;
 }
+
+const _normalModules = import.meta.glob('../assets/normals/*', { eager: true, query: '?url', import: 'default' });
+
+const _normalUrls = {};
+for (const [path, url] of Object.entries(_normalModules)) _normalUrls[path.replace('../assets/', '')] = url;
+
+/** Bundled URLs of a terrain type's (main) texture and normal map; null where it has none. */
+export function terrainTextureUrls(terrainType) {
+  return {
+    diffuse: _textureUrls[[terrainType.diffuseTexture].flat()[0]] ?? null,
+    normal: _normalUrls[terrainType.normalMap] ?? null,
+  };
+}

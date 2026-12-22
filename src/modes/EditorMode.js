@@ -190,6 +190,8 @@ export class EditorMode extends BaseMode {
       if (flags.grid) {
         rebuild.terrainGrid();
         updateTerrainIdTexture(terrainIdTex, terrainManager);
+        // A tunnel floor takes after the ground at its start.
+        if (currentTrack.features.some((f) => f.type === 'tunnel')) rebuild.tunnel(null);
       }
       rebakeTerrainTexture({ wear: flags.wear, overlays: flags.overlays });
       if (flags.normals) rebuild.normalMap?.(true);

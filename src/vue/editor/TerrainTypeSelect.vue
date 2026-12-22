@@ -13,7 +13,7 @@
     <option value="loamy_dirt">Loamy Dirt</option>
     <option value="asphalt">Asphalt</option>
     <option value="mud">Mud</option>
-    <option value="water">Water</option>
+    <option v-if="includeWater" value="water">Water</option>
     <option value="rocky">Rocky</option>
     <option value="grass">Grass</option>
     <option value="weedy_grass">Weedy Grass</option>
@@ -31,6 +31,10 @@ defineProps({
     default: 'packed_dirt',
   },
   includeNone: {
+    type: Boolean,
+    default: true,
+  },
+  includeWater: {
     type: Boolean,
     default: true,
   },

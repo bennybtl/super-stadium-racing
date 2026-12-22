@@ -55,15 +55,17 @@ export class DriveSurfaceManager {
    * @param {{ width: number, depth: number, subdivisions: number }} [options.lattice]
    *   The ground mesh passes its CreateGround lattice (Track.getGroundLattice)
    *   so its layer is sampled in closed form instead of as loose triangles.
+   * @param {object} [options.terrain]  TERRAIN_TYPES entry the surface drives
+   *   like. Without one a built surface drives like packed dirt.
    * @returns {number|null} surfaceId
    */
-  register(mesh, { kind = "ground", level = 0, lattice = null } = {}) {
+  register(mesh, { kind = "ground", level = 0, lattice = null, terrain = null } = {}) {
     if (!mesh) return null;
     const existing = this._records.get(mesh);
     if (existing) this.layers.remove(existing.layerEntry);
     this._records.set(mesh, {
       surfaceId: existing?.surfaceId ?? this._nextSurfaceId++,
-      mesh, kind, level, lattice,
+      mesh, kind, level, lattice, terrain,
       layerEntry: null,
     });
     this.refreshLayer(mesh);

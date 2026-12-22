@@ -30,15 +30,14 @@ export class TunnelManager {
 
   /** Rebuild one feature's tunnel, or every tunnel when `targetFeature` is null. */
   rebuild(targetFeature = null) {
-    this._tunnels = this._tunnels.filter((t) => {
-      if (targetFeature !== null && t.feature !== targetFeature) return true;
-      t.dispose();
-      return false;
-    });
+    const stale = this._tunnels.filter((t) => targetFeature === null || t.feature === targetFeature);
+    this._tunnels = this._tunnels.filter((t) => !stale.includes(t));
     for (const feature of this.track.features) {
       if (feature.type !== "tunnel") continue;
       if (targetFeature === null || feature === targetFeature) this.create(feature);
     }
+    // After the new ones are up, so textures they share stay loaded.
+    for (const t of stale) t.dispose();
     this._publishBore();
   }
 
