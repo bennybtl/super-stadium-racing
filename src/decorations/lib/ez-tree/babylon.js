@@ -103,32 +103,29 @@ export const TREE_DETAILS = {
 
 /**
  * Build the masters for one tree variant at one detail level. Groups:
- *   trunk  — the level-0 branch only (collider target: its bounds are trunk-sized)
- *   branch — every other branch
- *   leaf   — leaf quads
+ *   trunk — the level-0 branch only, never drawn (collider: its bounds are trunk-sized)
+ *   wood  — every branch, trunk included: one draw, since they share the bark material
+ *   leaf  — leaf quads
  * @param {{bark, leaf}} materials
  * @param {"high"|"low"} detail  see TREE_DETAILS
- * @returns {{ trunk, branch, leaf, height }}
+ * @returns {{ trunk, wood, leaf, height }}
  */
 export function buildEzTreeMasters(scene, options, scale, name, materials, detail = "high") {
   const skeleton = growSkeleton(options);
-  const [trunkBranch, ...rest] = skeleton.branches;
-  const trunkSkeleton = { branches: [trunkBranch], leaves: [] };
-  const restSkeleton = { branches: rest, leaves: skeleton.leaves };
+  const trunkSkeleton = { branches: [skeleton.branches[0]], leaves: [] };
   const barkV = 1 / options.bark.textureScale.y;
 
   const buildLevel = (detail, suffix) => {
     const trunkBuf = meshSkeleton(trunkSkeleton, options, detail).branches;
-    const { branches, leaves } = meshSkeleton(restSkeleton, options, detail);
+    const { branches, leaves } = meshSkeleton(skeleton, options, detail);
     const level = {
       trunk: masterFromBuffers(`${name}_trunk${suffix}`, trunkBuf, scene, { scale, vScale: barkV, mirrorZ: true }),
-      branch: masterFromBuffers(`${name}_branch${suffix}`, branches, scene, { scale, vScale: barkV, mirrorZ: true }),
+      wood: masterFromBuffers(`${name}_wood${suffix}`, branches, scene, { scale, vScale: barkV, mirrorZ: true }),
       leaf: masterFromBuffers(`${name}_leaf${suffix}`, leaves, scene, { scale, mirrorZ: true }),
     };
-    if (level.trunk) level.trunk.material = materials.bark;
-    if (level.branch) level.branch.material = materials.bark;
+    if (level.wood) level.wood.material = materials.bark;
     if (level.leaf) level.leaf.material = materials.leaf;
-    return { groups: level, bufs: [trunkBuf, branches, leaves] };
+    return { groups: level, bufs: [branches, leaves] };
   };
 
   const level = buildLevel(TREE_DETAILS[detail] ?? TREE_DETAILS.high, "");

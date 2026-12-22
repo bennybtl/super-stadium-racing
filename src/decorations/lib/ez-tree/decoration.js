@@ -55,6 +55,7 @@ export function scatterDuplicate(spread) {
 export function ezTreeDecoration({ presetFilter, defaultPreset, scale, colorOptions, spread }) {
   return instancedDecoration({
     colliderGroup: "trunk", // trunk-sized collider (only if the def lists colliderMeshes)
+    colliderOnly: true,     // the visible trunk is part of `wood`
     variantProps: ["preset"],
 
     variantParams(feature, def) {
@@ -87,10 +88,10 @@ export function ezTreeDecoration({ presetFilter, defaultPreset, scale, colorOpti
       foliage.backFaceCulling = false; // leaf quads are single planes
       attachTreeWindPlugin(foliage);
 
-      const { trunk, branch, leaf, height } = buildEzTreeMasters(
+      const { trunk, wood: woodMesh, leaf, height } = buildEzTreeMasters(
         scene, options, scale, `ezTree_${key}`, { bark: wood, leaf: foliage }, p.detail,
       );
-      return { groups: { trunk, branch, leaf }, mats: [wood, foliage], height };
+      return { groups: { trunk, wood: woodMesh, leaf }, mats: [wood, foliage], height };
     },
 
     controls: {
