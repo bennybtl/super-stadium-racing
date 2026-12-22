@@ -5,7 +5,7 @@ const MARK_LIFT = 0.05;         // above the sampled surface (m)
 const NODE_SPACING = 0.5;       // minimum travel before a new point is laid (m)
 // Marks blend toward the terrain colour under them (see tireMarkColorForTerrain),
 // so alpha *is* the blend strength. A full-strength mark pushes the terrain
-// 28% of the way toward that colour.
+// 28% of the way toward that colour. Kept low so the ground texture shows through.
 const MAX_ALPHA = 0.28;
 const DEFAULT_COLOR = [0, 0, 0]; // fallback: plain darken, if no terrain colour is available
 // Same lighten/darken recipe the AI-path wear overlay uses (see ground-shader.js),
@@ -13,7 +13,10 @@ const DEFAULT_COLOR = [0, 0, 0]; // fallback: plain darken, if no terrain colour
 // toward black. Scaling the terrain's own colour (rather than blending toward a
 // fixed black/tan) keeps the mark's hue matched to whatever it's laid on.
 const TIRE_MARK_LIGHTEN_LUMINANCE = 0.5;
-const TIRE_MARK_WEAR_FACTOR = 0.22;
+// The wear overlay shifts the ground by 22% at full strength. A mark only blends
+// MAX_ALPHA of the way to its target, so the target overshoots to land on the
+// same 22%; using 0.22 directly left marks at ~6%, too faint to see.
+const TIRE_MARK_WEAR_FACTOR = 0.22 / MAX_ALPHA;
 // Real-time drawing region: each currently-marking truck side gets its own
 // reserved, fixed-size slice of the ring (assigned once, kept for the whole
 // session) so it can write node-by-node as it moves — exactly like the old
