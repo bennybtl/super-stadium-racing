@@ -237,6 +237,7 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // branch below — actual shadows all come from `shadows.addLight()` extras
   // (the sun, the moon, or the stadium trackLight poles).
   const shadows = ShadowCasterGroup.create([_stadiumLights[0], _stadiumLights[2]], { mapSize: 1024 });
+  shadows.floorY = () => ground.getBoundingInfo().boundingBox.minimumWorld.y;
   // biasWorld: PCF depth offset in world units, for lights with an explicit
   // shadow depth range; `bias` is the fallback for the rest (stadium points).
   // normalBias (world units × sin of the light angle) must be about one sun

@@ -1,4 +1,5 @@
-import { ShadowGenerator, Light } from "@babylonjs/core";
+import { ShadowGenerator, Light, Plane } from "@babylonjs/core";
+import { cullForDirectional, cullForSpot } from "./shadow-culling.js";
 
 /**
  * A drop-in stand-in for a single Babylon `ShadowGenerator` that fans shadow
@@ -32,6 +33,11 @@ export class ShadowCasterGroup {
     /** Extra always-on generators added at runtime (e.g. night track lights),
      *  kept outside the front-N `_activeCount` model. light -> ShadowGenerator. */
     this._extra = new Map();
+    /** () => lowest ground height, how far down a sun/moon shadow can reach. */
+    this.floorY = () => 0;
+    /** The camera's planes this frame; null until the first evaluation. */
+    this._cameraPlanes = null;
+    this._scene = null;
   }
 
   /**
@@ -109,7 +115,37 @@ export class ShadowCasterGroup {
     for (const [mesh, inc] of this._casters) gen.addShadowCaster(mesh, inc);
     light.shadowEnabled = true;
     this._extra.set(light, gen);
+    this._cullCasters(light, gen);
     return gen;
+  }
+
+  /** Draw only the casters that matter into `gen`'s map (see shadow-culling.js). */
+  _cullCasters(light, gen) {
+    this._trackCamera(light.getScene());
+    const out = [];
+    const spot = light.getTypeID() === Light.LIGHTTYPEID_SPOTLIGHT;
+    gen.getShadowMap().getCustomRenderList = (_layer, casters, count) => {
+      if (!this._cameraPlanes) return null; // draw everything
+      return spot
+        ? cullForSpot(light, gen.getTransformMatrix(), casters, count, this._cameraPlanes, this.floorY(), out)
+        : cullForDirectional(light, casters, count, this._cameraPlanes, this.floorY(), out);
+    };
+  }
+
+  /**
+   * Copy the camera's planes right after the main pass has used them: rendering
+   * a shadow map re-points the scene's matrices, so they can't be read then.
+   */
+  _trackCamera(scene) {
+    if (this._scene) return;
+    this._scene = scene;
+    this._cameraObserver = scene.onAfterActiveMeshesEvaluationObservable.add(() => {
+      this._cameraPlanes ??= Array.from({ length: 6 }, () => new Plane(0, 0, 0, 0));
+      scene.frustumPlanes.forEach((p, i) => {
+        this._cameraPlanes[i].normal.copyFrom(p.normal);
+        this._cameraPlanes[i].d = p.d;
+      });
+    });
   }
 
   _extraBudget() {
@@ -234,6 +270,8 @@ export class ShadowCasterGroup {
   }
 
   dispose() {
+    this._scene?.onAfterActiveMeshesEvaluationObservable.remove(this._cameraObserver);
+    this._scene = null;
     for (const g of this._gens) g.dispose?.();
     for (const g of this._extra.values()) g.dispose?.();
     this._extra.clear();

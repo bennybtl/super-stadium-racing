@@ -49,6 +49,8 @@ export { RawTexture2DArray } from "@babylonjs/core/Materials/Textures/rawTexture
 export { Texture } from "@babylonjs/core/Materials/Textures/texture";
 export { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 export { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
+export { Plane } from "@babylonjs/core/Maths/math.plane";
+export { Frustum } from "@babylonjs/core/Maths/math.frustum";
 export { Mesh } from "@babylonjs/core/Meshes/mesh";
 export { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 export { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
