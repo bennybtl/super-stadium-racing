@@ -460,7 +460,15 @@ export class Truck {
 
     const grounded = (s.flags & 1) !== 0;
     const hSpeed = Math.hypot(s.vx, s.vz);
-    const terrain = grounded ? (terrainManager?.getTerrainAt(this.mesh.position) ?? null) : null;
+    // As in updateSim(): on a bridge or ramp the paint below doesn't apply.
+    const surface = this._driveSurfaceManager?.layers?.sample(s.x, s.z, s.y)?.surface;
+    const onNaturalGround = (surface?.kind ?? 'ground') === 'ground';
+    let terrain = null;
+    if (grounded) {
+      terrain = onNaturalGround
+        ? (terrainManager?.getTerrainAt(this.mesh.position) ?? null)
+        : TERRAIN_TYPES.PACKED_DIRT;
+    }
     // The body puppet anchors to the floor under the truck.
     this.terrainPhysics.lastFloorY = s.y - this.halfHeight;
     const f = this._simFrame;
@@ -471,9 +479,9 @@ export class Truck {
     f.controlGroundedness = f.groundedness;
     f.penetration = grounded ? 0 : -1;
     f.isGrounded = grounded;
-    f.onNaturalGround = true;
+    f.onNaturalGround = onNaturalGround;
     f.terrain = terrain;
-    f.effectsTerrain = terrain;
+    f.effectsTerrain = onNaturalGround ? terrain : null;
     f.effectiveGrip = 1;
     f.terrainGripMultiplier = terrain?.gripMultiplier ?? 1;
   }
@@ -868,17 +876,18 @@ export class Truck {
       // Wake V. Gated like the splash spray in ParticleEffects rather than like
       // tire marks: wading keeps groundedness low (~0.3) because the suspension
       // extends over the submerged bed, so the strict grounded test used above
-      // would suppress the wake exactly when the truck is deepest. `terrain` is
-      // non-null only on the painted ground, which is what keeps a truck jumping
-      // over a lake — or crossing a bridge above one — from drawing a wake.
+      // would suppress the wake exactly when the truck is deepest. The depth
+      // queries are XZ-only, so gate on `effectsTerrain`: it is null in the air and
+      // on built surfaces, which keeps a truck jumping over a lake — or crossing a
+      // bridge above one — from drawing a wake. (`terrain` is packed dirt on a deck.)
       profile('truck.wakeRibbon', () => {
         // Mud pools get the same wake trail as real water — both read off the
         // scene's shared depth queries, so a truck wading through either one
         // leaves the same V behind it.
-        const waterDepth = terrain
+        const waterDepth = effectsTerrain
           ? (this.scene?.metadata?.waterDepthAt?.(this.mesh.position.x, this.mesh.position.z) ?? 0)
           : 0;
-        const mudDepth = terrain
+        const mudDepth = effectsTerrain
           ? (this.scene?.metadata?.mudDepthAt?.(this.mesh.position.x, this.mesh.position.z) ?? 0)
           : 0;
         const liquidDepth = Math.max(waterDepth, mudDepth);
