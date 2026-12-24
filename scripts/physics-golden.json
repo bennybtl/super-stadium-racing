@@ -42,10 +42,10 @@
     "distance": 46.6964
   },
   "jump": {
-    "airtime": 0.7167,
-    "apex": 2.3148,
-    "takeoffSpeed": 19.7272,
-    "landingSpeed": 21.2097,
-    "endZ": 50.1171
+    "airtime": 0.9833,
+    "apex": 3.9376,
+    "takeoffSpeed": 21.0177,
+    "landingSpeed": 21.4966,
+    "endZ": 50.0968
   }
 }

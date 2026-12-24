@@ -312,6 +312,10 @@ export class Controls {
     return this._steerAmount;
   }
 
+  set steerAmount(amount) {
+    this._steerAmount = amount;
+  }
+
   /** Count down the head-on-collision drive/steer lockouts (sim seconds). */
   updateLockouts(deltaTime) {
     if (this.state.noDriveTimer > 0) this.state.noDriveTimer = Math.max(0, this.state.noDriveTimer - deltaTime);

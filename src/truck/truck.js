@@ -909,6 +909,7 @@ export class Truck {
     this.state.speedBoostActive = false;
     this.state.speedBoostTimer = 0;
     this.controls.reset();
+    this.terrainPhysics.reset();
     const body = this.physics?.body;
     if (body) {
       body.setLinearVelocity(Vector3.Zero());

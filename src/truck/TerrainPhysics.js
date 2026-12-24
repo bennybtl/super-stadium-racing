@@ -88,6 +88,10 @@ const SPRING = {
   compressionNorm:       0.2,   // penetration depth that saturates base compression (m)
   maxImpulsePerFrame:    3.5,   // max vertical velocity added by spring per frame (m/s)
   rideHeight:            0.08,  // keep chassis slightly above sampled floor (m)
+  // How much of the climb the damper lets through (0–1). At 0 it treats driving
+  // uphill as bounce and drags the truck back; higher climbs faster and jumps
+  // further, and past ~0.4 upgraded trucks overshoot landings on several tracks.
+  climbEase:             0.3,
 
   // Slope-tunneling depenetration
   depenetrationMinDepth: 1.2,   // minimum penetration before running tunneling check (m)
@@ -207,6 +211,20 @@ export class TerrainPhysics {
         surfaceId: 0,
       },
     };
+  }
+
+  /**
+   * Forget the smoothed ground state, as for a truck just placed. Snapshots don't
+   * carry it, so a client's predicted truck only matches the server's after a
+   * respawn if both start from here.
+   */
+  reset() {
+    this.state.surfaceNormal.set(0, 1, 0);
+    this.state.plantedness = this._plantedness = 1;
+    this._smoothedGroundedness = 0;
+    this._smoothedPitch = 0;
+    this._bumpAccumulator = 0;
+    this._normalSampleTimer = 0;
   }
 
   // ---------------------------------------------------------------------------
@@ -690,7 +708,13 @@ export class TerrainPhysics {
     // When in proximity but NOT penetrating: only damp downward velocity
     // (velocity.y < 0) so the truck isn't dragged back when cresting.
     if (effectivePenetration > 0 || this.state.velocity.y < 0) {
-      this.state.velocity.y += -this.state.velocity.y * this.state.damping * deltaTime;
+      const v = this.state.velocity;
+      const n = this._lastFloorNormal;
+      // Upward speed that is just the truck following the slope. A normal this
+      // far over is a bad reading at a ramp's lip (as in updateTerrainOrientation).
+      const slopeSpeed = n.y < 0.25 ? 0 : -(v.x * n.x + v.z * n.z) / n.y;
+      const climb = Math.max(0, Math.min(slopeSpeed, v.y));
+      v.y -= (v.y - climb * SPRING.climbEase) * this.state.damping * deltaTime;
     }
   }
 

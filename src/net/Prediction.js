@@ -129,8 +129,13 @@ export class Prediction {
     const before = this._history.get(this.lastTick)?.sim;
     this.truck.restoreSimState(s);
     // A jump this big is a server respawn, which also clears the controls' eased
-    // steering and yaw (Truck.teleportTo) — none of that is in the snapshot.
-    if (err >= SMOOTH_MAX_DIST) this.truck.controls.reset();
+    // steering, yaw and smoothed ground state (Truck.teleportTo). Only the
+    // steering is in the snapshot.
+    if (err >= SMOOTH_MAX_DIST) {
+      this.truck.controls.reset();
+      this.truck.controls.steerAmount = snap.st ?? 0;
+      this.truck.terrainPhysics.reset();
+    }
     this._adopt(snap);
     this._lastFrame = h.frame;
     this._record(t);
