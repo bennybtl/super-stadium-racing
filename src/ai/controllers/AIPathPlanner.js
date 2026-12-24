@@ -58,6 +58,17 @@ export const DEFAULT_PATH_CONFIG = {
 // crossing of that gate's plane. ~12 waypoints ≈ 36u, plenty either way.
 const GATE_CROSS_SEARCH = 12;
 
+// Ramp edges: a line along the side of a ramp or hill lifts one pair of wheels,
+// and the truck leaves it rolling. See _avoidRampEdges.
+const EDGE = {
+  halfTrack: 1.2,   // m, wheel to centre line
+  margin: 1.5,      // m a truck strays either side of its line
+  maxTilt: 0.45,    // side slope worth avoiding (rise over run, ~24°)
+  maxShift: 5,      // m the line may move sideways
+  step: 0.5,        // m between the strips tried
+  ease: 5,          // waypoints to move over and back
+};
+
 /**
  * AIPathPlanner
  *
@@ -372,6 +383,8 @@ export class AIPathPlanner {
       d.path[P - 1].z = d.path[0].z;
     }
 
+    this._avoidRampEdges();
+
     // Corner target speed from a lateral-grip limit: the fastest the truck can
     // hold this radius without sliding wide. We measure the path's turn angle
     // over a fixed-distance window (independent of how densely the corner was
@@ -586,6 +599,79 @@ export class AIPathPlanner {
     if (d.debugEnabled && d.scene) {
       d.updateDebugVisualization();
     }
+  }
+
+  /**
+   * Where the line runs along the side of a ramp or hill, slide that stretch to
+   * the nearest strip a truck can take level. Ground with no level strip in
+   * reach (a wide hillside) is left alone.
+   */
+  _avoidRampEdges() {
+    const d = this.driver;
+    const path = d.path;
+    const layers = d.scene?.metadata?.driveSurfaceManager?.layers;
+    if (!layers) return;
+
+    const middle = Math.ceil((EDGE.maxShift + EDGE.margin + EDGE.halfTrack) / EDGE.step);
+    const wheel = Math.round(EDGE.halfTrack / EDGE.step);
+    const stray = Math.round(EDGE.margin / EDGE.step);
+
+    // Per waypoint: its right-hand direction, and the steepest side slope a
+    // truck meets on each strip across the line (index `middle` = on the line).
+    let y = d.track.getHeightAt(path[0].x, path[0].z);
+    const slices = path.map((p, i) => {
+      const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+      const len = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+      const rx = (b.z - a.z) / len, rz = -(b.x - a.x) / len;
+      // Sampled from the line's own height, so a deck above or below is ignored.
+      const heightAt = (o) => layers.sample(p.x + rx * o, p.z + rz * o, y + 1)?.y ?? y;
+      y = heightAt(0);
+      const heights = Array.from({ length: 2 * middle + 1 }, (_, k) => heightAt((k - middle) * EDGE.step));
+      const tilt = heights.map((_, k) => Math.abs((heights[k + wheel] ?? NaN) - heights[k - wheel]) / (2 * wheel * EDGE.step));
+      return { rx, rz, tilt };
+    });
+    const isLevel = (i, k) => {
+      for (let j = k - stray; j <= k + stray; j++) if (!(slices[i].tilt[j] <= EDGE.maxTilt)) return false;
+      return true;
+    };
+    const isFree = (i, shift) => {
+      const grid = d.worldToGrid(path[i].x + slices[i].rx * shift, path[i].z + slices[i].rz * shift);
+      return !d.isBlocked(grid.x, grid.z);
+    };
+
+    const shifts = new Array(path.length).fill(0);
+    for (let i = 0; i < path.length; i++) {
+      if (isLevel(i, middle)) continue;
+      // The whole stretch moves together, bridging short level gaps.
+      let end = i;
+      for (let j = i + 1; j < path.length && j <= end + EDGE.ease; j++) if (!isLevel(j, middle)) end = j;
+      const from = i - EDGE.ease, to = end + EDGE.ease;
+      const easeAt = (j) => Math.min(1, 1 - (i - j) / EDGE.ease, 1 - (j - end) / EDGE.ease);
+
+      const works = (shift) => {
+        for (let j = i; j <= end; j++) if (!isLevel(j, middle + shift / EDGE.step)) return false;
+        for (let j = from; j <= to; j++) if (!isFree(j, shift * easeAt(j))) return false;
+        return true;
+      };
+      if (from >= 0 && to < path.length) {
+        search: for (let shift = EDGE.step; shift <= EDGE.maxShift; shift += EDGE.step) {
+          for (const side of [shift, -shift]) {
+            if (!works(side)) continue;
+            for (let j = from; j <= to; j++) {
+              const eased = side * easeAt(j);
+              if (Math.abs(eased) > Math.abs(shifts[j])) shifts[j] = eased;
+            }
+            break search;
+          }
+        }
+      }
+      i = end;
+    }
+
+    shifts.forEach((shift, i) => {
+      path[i].x += slices[i].rx * shift;
+      path[i].z += slices[i].rz * shift;
+    });
   }
 
   onCheckpointPassed(checkpointIndex, currentPosition) {
