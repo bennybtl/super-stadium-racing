@@ -21,7 +21,7 @@ const clampBias = (v) => clamp(v, -1, 1);
 // truck past the drift threshold. With honest slip, full-steer at dirt cruising
 // speed sat right AT the old threshold (~0.237 vs 0.24 rad). These values give
 // deliberate entry margin so the base truck breaks loose on commitment
-// (full lock, brake tap, or power-over) without noise assistance.
+// (full lock, brake tap, or handbrake) without noise assistance.
 export const DEFAULT_HANDLING = {
   driftEnter: 0.55,
   driftMaintain: 0.5,

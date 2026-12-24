@@ -24,7 +24,7 @@ function turn({ handbrake, speed = 25, seconds = 0.6 }) {
     const f = controls.calculateSpeedFactors(state.velocity.length(), DIRT_GRIP, 1, input, DT);
     controls.updateSteering(input, f.effectiveTurnSpeed, 1, DT);
     controls.updateAcceleration(input, forward, 1, DT, DIRT_GRIP);
-    drift.applyGripAndDrift(forward, f.effectiveGrip, f.rearTractionFactor, DT, f.throttleBreak);
+    drift.applyGripAndDrift(forward, f.effectiveGrip, f.rearTractionFactor, DT);
   }
   return state;
 }

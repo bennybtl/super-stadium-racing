@@ -660,7 +660,7 @@ export class Truck {
     this._forward.set(Math.sin(this.state.heading), 0, Math.cos(this.state.heading));
     
     // Calculate speed-based factors (use hSpeed so velocity.y doesn't inflate understeer)
-    const { effectiveTurnSpeed, effectiveGrip, rearTractionFactor, throttleBreak } = profile(
+    const { effectiveTurnSpeed, effectiveGrip, rearTractionFactor } = profile(
       'truck.controls.speedFactors',
       () => this.controls.calculateSpeedFactors(
         hSpeed, terrainGripMultiplier, controlGroundedness, input, deltaTime
@@ -683,7 +683,7 @@ export class Truck {
     // Apply grip and drift physics — rearTractionFactor encodes weight transfer:
     // throttle loosens rear (mild), braking unloads rear (significant).
     profile('truck.drift', () =>
-      this.driftPhysics.applyGripAndDrift(this._forward, effectiveGrip, rearTractionFactor, deltaTime, throttleBreak)
+      this.driftPhysics.applyGripAndDrift(this._forward, effectiveGrip, rearTractionFactor, deltaTime)
     );
     
     // Handbrake hold takes effect after every other pass (terrain gravity,

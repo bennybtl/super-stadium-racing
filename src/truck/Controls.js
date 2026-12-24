@@ -25,18 +25,6 @@ export const SOFT_CAP_FACTOR = 1.2;
  */
 const BRAKE_REF_GRIP = 2.0;
 
-// ─── Power oversteer / launch break ─────────────────────────────────────────
-/** How strongly throttle overwhelms tire grip from low speed (0 = off). */
-const THROTTLE_BREAK_STRENGTH = 0.9;
-/** The launch break fades to zero by this fraction of maxSpeed — it's a
- *  low-speed effect; above it the normal speed-based drift takes over. */
-const LOW_SPEED_BREAK_RATIO = 0.7;
-/** Cap on how much grip the power break may remove (keep some control). */
-const MAX_THROTTLE_BREAK = 0.85;
-/** Exp smoothing rate (s⁻¹) for throttleBreak — pressing/releasing throttle
- *  ramps the power break in/out (~63% in 125 ms) instead of stepping grip. */
-const THROTTLE_BREAK_SMOOTHING_RATE = 8;
-
 /**
  * Exponential bleed-off rate (s⁻¹) for yaw momentum once airborne. The truck
  * keeps the yaw rate it had at takeoff and eases it toward zero instead of
@@ -94,13 +82,8 @@ const THROTTLE_REAR_UNLOAD = 0.25;
 const BRAKE_REAR_UNLOAD = 0.60;
 /** Floor on rear traction factor. */
 const MIN_REAR_TRACTION = 0.30;
-/** Power-oversteer surface-looseness map: looseness = GAIN/grip − BIAS, clamped 0..1. */
-const SURFACE_LOOSE_GAIN = 3.4;
-const SURFACE_LOOSE_BIAS = 0.9;
-const SURFACE_LOOSE_MIN_GRIP = 0.15;
-
 /**
- * Share of turnSpeed, grip and throttle break that reaches the wheels at full
+ * Share of turnSpeed and grip that reaches the wheels at full
  * contact. All handling was tuned while flat ground read 0.39 "grounded"; this
  * keeps those numbers valid now that full contact reads 1.
  */
@@ -139,7 +122,6 @@ export class Controls {
     this.lastBackInput = false;  // Track back button state
     this._yawRate = 0; // last applied heading change rate (rad/s), carried when airborne
     this._steerAmount = 0; // eased steering position, -1 (left) .. 1 (right)
-    this._throttleBreak = 0; // smoothed power-oversteer break, 0..MAX_THROTTLE_BREAK
     this.state.handbrake = 0; // how much handbrake is in effect, 0..1
     this._loadShift = 0; // smoothed weight-transfer direction, -1 (front/brake) .. 1 (rear/throttle)
   }
@@ -465,24 +447,6 @@ export class Controls {
     const rearTractionFactor = Math.max(MIN_REAR_TRACTION,
       1.0 - rearLoad * THROTTLE_REAR_UNLOAD - frontLoad * BRAKE_REAR_UNLOAD);
 
-    // Power oversteer / launch break: a high-power engine overwhelms tire grip
-    // from low speed — strongest at a standstill and on low-grip surfaces, fading
-    // out as speed builds (where the normal speed-based drift takes over). Kept
-    // SEPARATE from rearTractionFactor so it doesn't disturb the throttle/brake
-    // classification in the drift model; handed to applyGripAndDrift directly.
-    //   surfaceLoose: ~0 on grippy asphalt (3.8), ~0.8 on packed dirt (2.0),
-    //                 saturating to 1 on loose/muddy surfaces.
-    const lowSpeedFactor = Math.max(0, 1 - speedRatio / LOW_SPEED_BREAK_RATIO);
-    const surfaceLoose = Math.max(0, Math.min(1,
-      SURFACE_LOOSE_GAIN / Math.max(SURFACE_LOOSE_MIN_GRIP, terrainGripMultiplier) - SURFACE_LOOSE_BIAS));
-    const throttleBreakTarget = isAccelerating
-      ? Math.min(MAX_THROTTLE_BREAK, lowSpeedFactor * surfaceLoose * THROTTLE_BREAK_STRENGTH * wt * contact)
-      : 0;
-    // Ease toward the target so key presses/releases ramp the break instead of
-    // stepping the grip multiplier (and the drift-speed gate it also feeds).
-    const tbf = 1 - Math.exp(-THROTTLE_BREAK_SMOOTHING_RATE * deltaTime);
-    this._throttleBreak += (throttleBreakTarget - this._throttleBreak) * tbf;
-
-    return { effectiveTurnSpeed, effectiveGrip, rearTractionFactor, throttleBreak: this._throttleBreak };
+    return { effectiveTurnSpeed, effectiveGrip, rearTractionFactor };
   }
 }

@@ -16,12 +16,6 @@ import { HANDBRAKE } from "./Controls.js";
 /** Multiplier applied to reverse-direction grip so reversing corrects quickly. */
 const REVERSE_GRIP_BOOST = 15;
 
-/** How far throttle power-break lowers the drift threshold (0..1). Dropping the
- *  threshold under power lets the rear tip into the low-grip drift zone at a much
- *  smaller slip angle, so flooring it from low speed actually breaks loose
- *  instead of just letting an existing slide decay slower. */
-const THROTTLE_BREAK_THRESHOLD_DROP = 0.6;
-
 /** How fast lateral velocity bleeds out (s⁻¹) at parking speeds, where the
  *  slip-angle grip model is faded out entirely (see the drift-speed fade in
  *  applyGripAndDrift). ~5 ≈ a slide is gone in a third of a second. */
@@ -70,7 +64,7 @@ export class DriftPhysics {
     this._surfaceRight = new Vector3(1, 0, 0);
   }
 
-  applyGripAndDrift(forward, effectiveGrip, rearTractionFactor = 1.0, deltaTime = 1 / 60, throttleBreak = 0) {
+  applyGripAndDrift(forward, effectiveGrip, rearTractionFactor = 1.0, deltaTime = 1 / 60) {
     const surfaceForward = this._surfaceForward;
     const surfaceNormal = this._surfaceNormal;
     const surfaceRight = this._surfaceRight;
@@ -102,10 +96,8 @@ export class DriftPhysics {
     // (grip curve fully in charge), smoothstepped in between. This one fade
     // replaces the old hard min-speed gates and their throttle/brake/coast hold
     // variants.
-    // throttleBreak drops the band so power-oversteer can slide from low speed.
-    const bandScale = 1 - throttleBreak;
-    const fadeLow = this.state.driftFadeLowSpeed * bandScale;
-    const fadeHigh = Math.max(this.state.driftFadeHighSpeed * bandScale, fadeLow + 0.1);
+    const fadeLow = this.state.driftFadeLowSpeed;
+    const fadeHigh = Math.max(this.state.driftFadeHighSpeed, fadeLow + 0.1);
     const driftability = smoothstep(fadeLow, fadeHigh, tangentSpeed);
 
     const isReversing = forwardVelocity < 0;
@@ -115,16 +107,15 @@ export class DriftPhysics {
     const alongTravel = isReversing ? -forwardVelocity : forwardVelocity;
     const slipAngle = Math.atan2(Math.abs(lateralSpeed), alongTravel);
 
-    // driftGrip caps drift-zone traction so any truck can break loose; power
-    // oversteer drops the slip threshold so the rear lets go at a smaller angle.
+    // driftGrip caps drift-zone traction so any truck can break loose.
     const driftGrip = Math.min(effectiveGrip, this.state.maxDriftGrip);
-    const driftThresh = this.state.driftThreshold * (1 - throttleBreak * THROTTLE_BREAK_THRESHOLD_DROP);
+    const driftThresh = this.state.driftThreshold;
     const gripFactor = this._gripFactorForSlip(slipAngle, driftThresh, driftGrip);
 
     const reverseGripBoost = isReversing ? REVERSE_GRIP_BOOST : 1;
     // lateralRetention (Lateral Bias knob): <1 keeps more lateral momentum (slidey),
-    // >1 grips harder. throttleBreak bleeds the correction so the rear steps out.
-    const gripMultiplier = gripFactor * reverseGripBoost * rearTractionFactor * this.state.lateralRetention * (1 - throttleBreak);
+    // >1 grips harder.
+    const gripMultiplier = gripFactor * reverseGripBoost * rearTractionFactor * this.state.lateralRetention;
 
     // Apply grip as lateral-only damping (longitudinal speed untouched), blending
     // the slip-angle curve in over the fade band. The per-step fraction is raised

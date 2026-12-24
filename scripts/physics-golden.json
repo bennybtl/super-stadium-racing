@@ -23,10 +23,10 @@
     "endZ": 16.9675
   },
   "slalom": {
-    "endX": -78.8745,
-    "endZ": 84.5388,
+    "endX": -78.8787,
+    "endZ": 84.543,
     "endHeading": -0.7221,
-    "endSpeed": 31.5848
+    "endSpeed": 31.5854
   },
   "nitro": {
     "speedAtFire": 26.2637,
