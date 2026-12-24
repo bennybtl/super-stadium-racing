@@ -17,6 +17,10 @@ const BASELINE_GRIP = TERRAIN_TYPES.PACKED_DIRT.gripMultiplier;
 // packed dirt (asphalt) scales the target up above baseline.
 const MIN_TERRAIN_GRIP_FACTOR = 1;
 
+// Extra corner speed per tire upgrade level. Far less than the grip the tires
+// add: much more than this and rivals run wide into walls.
+const CORNER_SPEED_PER_TIRE_LEVEL = 0.01;
+
 export const DEFAULT_PATH_CONFIG = {
   lookBack: 5,
   lookAhead: 30,
@@ -403,6 +407,7 @@ export class AIPathPlanner {
     // packed dirt, leaving real speed on the table that a player exploits just by
     // driving the physics directly.
     const terrainManager = d.terrainManager;
+    const tirePace = 1 + CORNER_SPEED_PER_TIRE_LEVEL * (d.truck?.upgrades?.tires ?? 0);
     // Wider window (~24u) catches sustained curvature; SWEEP_FULL_ANGLE is the
     // deflection across it that counts as fully sharp for the grip taper.
     const sweepWin = Math.max(win + 1, Math.round(24 / STEP));
@@ -445,7 +450,7 @@ export class AIPathPlanner {
           const terrainFactor = Number.isFinite(terrainGripMultiplier)
             ? Math.max(MIN_TERRAIN_GRIP_FACTOR, terrainGripMultiplier / BASELINE_GRIP)
             : 1;
-          speed = d.pace * Math.sqrt(baseGrip * terrainFactor * radius);
+          speed = d.pace * tirePace * Math.sqrt(baseGrip * terrainFactor * radius);
         }
       }
       curr.cornerSpeed = Math.max(MIN_SPEED, Math.min(BASE_SPEED, speed));
