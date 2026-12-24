@@ -136,13 +136,17 @@ const LANDING = {
 };
 
 /**
- * Flipping: a landing leaning past `angle` tips the truck over. It barrel-rolls
- * all the way round, sliding without steering or throttle, and comes back onto
+ * Flipping: a landing leaning past `angle` while sliding toward its low side
+ * tips the truck over. It rolls along the ground like a wheel, in the direction
+ * and at the speed it slides, without steering or throttle, until it's back on
  * its wheels. `state.flipping` is the roll direction (±1), 0 when upright.
  */
 const FLIP = {
-  angle:     1.0,  // roll off the ground's angle that tips the truck over (rad, ~57°)
-  rate:      5,    // roll speed (rad/s); a flip takes about 1 s
+  angle:     1.0,  // roll off the ground's angle that can tip the truck over (rad, ~57°)
+  minSlide:  5,    // sideways speed that carries it over (m/s)
+  radius:    1,    // body radius it rolls on (m): roll speed = sideways speed / radius
+  minRate:   2.5,  // slowest roll, so a flip always finishes (rad/s)
+  maxRate:   8,    // fastest roll (rad/s)
   speedLoss: 0.9,  // speed scrubbed off while rolling (s⁻¹)
   done:      0.6,  // roll left when the wheels are back down (rad)
 };
@@ -771,7 +775,7 @@ export class TerrainPhysics {
       const rollOff = st.terrainRoll - roll;
       const off = Math.max(Math.abs(pitch - st.flightPitch), Math.abs(rollOff));
       st.crooked = clamp01((off - LANDING.slack) / (LANDING.full - LANDING.slack));
-      if (Math.abs(rollOff) > FLIP.angle) st.flipping = Math.sign(rollOff);
+      if (Math.abs(rollOff) > FLIP.angle) st.flipping = this._flipDirection(rollOff);
     }
     st.airTime = 0;
     if (st.flipping) {
@@ -799,11 +803,38 @@ export class TerrainPhysics {
     st.rollRate = carried(st.rollRate, dRoll);
   }
 
-  /** One step of a flip: keep rolling until the wheels come round to the ground. */
+  /** Roll that goes with the truck's sideways slide (rad/s): sliding right (+x) rolls negative. */
+  _slideRoll() {
+    return -this.state.velocity.dot(this._right) / FLIP.radius;
+  }
+
+  /**
+   * Which way a truck leaning `rollOff` off the ground's angle goes over (±1), or
+   * 0 to drop back onto its wheels: friction only carries it over while it slides
+   * toward its low side. Past its side it goes with the slide, or keeps going.
+   */
+  _flipDirection(rollOff) {
+    const roll = this._slideRoll();
+    const lean = Math.sign(rollOff);
+    const slides = Math.abs(roll) * FLIP.radius >= FLIP.minSlide;
+    if (Math.abs(rollOff) > Math.PI / 2) return slides ? Math.sign(roll) : this.state.flipping || lean;
+    return slides && Math.sign(roll) === lean ? lean : 0;
+  }
+
+  /** One step of a flip: roll with the slide until the wheels come round to the ground. */
   _rollOver(deltaTime, groundRoll, groundPitch) {
     const st = this.state;
+    const rollOff = wrapAngle(st.terrainRoll - groundRoll);
+    // On the last quarter, with the wheels coming down, it always finishes.
+    const comingDown = rollOff * st.flipping < 0 && Math.abs(rollOff) < Math.PI / 2;
+    if (!comingDown) st.flipping = this._flipDirection(rollOff);
+    if (!st.flipping) {
+      st.crooked = 1; // fell back onto its wheels
+      return;
+    }
+
     st.crooked = 0;
-    st.rollRate = st.flipping * FLIP.rate;
+    st.rollRate = st.flipping * Math.max(FLIP.minRate, Math.min(FLIP.maxRate, this._slideRoll() * st.flipping));
     st.pitchRate = 0;
     st.terrainRoll = wrapAngle(st.terrainRoll + st.rollRate * deltaTime);
     st.flightPitch += (groundPitch - st.flightPitch) * (1 - Math.exp(-PITCH.smoothingRate * deltaTime));

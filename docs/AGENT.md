@@ -323,7 +323,8 @@ frame`), amber < 50 / red < 30. The `FrameProfiler` console report localizes.
   back to the surface and bleeds horizontal speed (uphill climbs left alone).
   `_updateTilt` owns pitch/roll: on the ground they follow the slope, in the air
   they keep the takeoff spin (`AIR_SPIN`), a crooked landing costs grip and speed
-  (`LANDING`), and one leaning too far sideways barrel-rolls back onto its
+  (`LANDING`), and one leaning far over while sliding toward its low side rolls
+  with the slide, at the speed it slides, back onto its
   wheels (`FLIP`, `state.flipping`, snapshot flags 16/32).
 - **`DriftPhysics`** / **`DriftTuning`** — horizontal traction. `DriftTuning`'s
   four knobs are the only intended drift interface; they expand into the raw
