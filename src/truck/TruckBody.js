@@ -83,6 +83,11 @@ const LAND = {
   maxKick:        7.5,   // clamp on the heave-velocity kick
 };
 
+// Widest points of the wheels, sides and roof (m, truck-local x/y), for resting
+// a flipping truck on the ground. See _liftFlippedBody.
+const FLIP_OUTLINE = [[1.25, -0.45], [-1.25, -0.45], [1.15, 0.9], [-1.15, 0.9], [0.75, 1.5], [-0.75, 1.5]];
+const FLIP_LIFT_RATE = 18; // how fast the body rises onto / drops off that rest height (s⁻¹)
+
 /**
  * TruckBody — builds a purely visual puppet parented to the physics box mesh.
  *
@@ -231,6 +236,7 @@ export class TruckBody {
     this._lastVx = 0; this._lastVy = 0; this._lastVz = 0; // prev chassis velocity
     this._dynInit = false;   // seed velocity on first frame before deriving accel
     this._airborneVy = 0;    // deepest downward chassis speed seen while airborne (0 = grounded)
+    this._flipLift = 0;      // see _liftFlippedBody
     this._contactShadow = null;
     this._contactShadowMat = null;
     this._contactShadowTex = null;
@@ -475,9 +481,11 @@ export class TruckBody {
     // leans and bobs over planted wheels like real suspension.)
     this._updateBodyDynamics(state, groundedness, dt, penetration);
 
+    this._liftFlippedBody(state, dt, terrainY);
+
     let sampledWheelBaseY = this._hasWheelSamples ? this._sampledWheelBaseY : null;
     const nearGround = penetration !== null && penetration > -this._wheelFollowHoverGap;
-    if (sampleSurfaceY && (groundedness >= this._wheelFollowMinGroundedness || nearGround)) {
+    if (sampleSurfaceY && !state.flipping && (groundedness >= this._wheelFollowMinGroundedness || nearGround)) {
       const parentY = this.parent.position.y;
       const fromY = parentY + 2;
       const world = this.parent.getWorldMatrix();
@@ -510,6 +518,30 @@ export class TruckBody {
     }
 
     this._animateWheels(state, speed, dt, input, sampledWheelBaseY);
+  }
+
+  /**
+   * The physics box stays at ride height through a flip, so raise the visible
+   * truck until its lowest corner (wheel or roof) rests on the ground.
+   */
+  _liftFlippedBody(state, dt, terrainY) {
+    if (terrainY === null) return;
+    let target = 0;
+    const m = this.parent.getWorldMatrix().m;
+    if (state.flipping) {
+      let lowest = 0;
+      for (const [x, y] of FLIP_OUTLINE) lowest = Math.min(lowest, x * m[1] + y * m[5]);
+      target = Math.max(0, terrainY - lowest - this.parent.position.y);
+    }
+    this._flipLift += (target - this._flipLift) * (1 - Math.exp(-FLIP_LIFT_RATE * dt));
+    if (this._flipLift < 1e-3) this._flipLift = 0;
+
+    // World up in the truck's own axes.
+    const lift = this._flipLift;
+    this._bodyDynNode.position.x = this._wheelRoot.position.x = lift * m[1];
+    this._bodyDynNode.position.z = this._wheelRoot.position.z = lift * m[9];
+    this._bodyDynNode.position.y += lift * m[5];
+    this._wheelRoot.position.y += lift * m[5];
   }
 
   /**

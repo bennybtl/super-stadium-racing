@@ -115,8 +115,9 @@ export class SnapshotBuffer {
     Object.assign(out, a);
     if (b && tick > snaps[i].t) {
       const f = Math.min(1, (tick - snaps[i].t) / (next.t - snaps[i].t));
-      for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'p', 'rl', 'sl', 'th', 'st']) out[k] = lerp(a[k], b[k], f);
+      for (const k of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'p', 'sl', 'th', 'st']) out[k] = lerp(a[k], b[k], f);
       out.h = lerpAngle(a.h, b.h, f);
+      out.rl = lerpAngle(a.rl, b.rl, f); // wraps mid-flip
     } else if (!b && tick > snaps[i].t) {
       const dt = Math.min(tick - snaps[i].t, MAX_EXTRAPOLATE_TICKS) / TICK_RATE;
       out.x = a.x + a.vx * dt;

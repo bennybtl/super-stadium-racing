@@ -1,7 +1,11 @@
+/** Roll direction of a flipping truck (truck.state.flipping) from its snapshot flags. */
+export const flippingFromFlags = (flags) => (flags & 16 ? 1 : flags & 32 ? -1 : 0);
+
 /**
  * One truck of RaceSimulation.getSnapshot() in the wire snapshot's short keys
  * (server/lobby/index.js sends it; src/net reads it):
- *   x y z h vx vy vz   pose + velocity      flags  1 grounded, 2 nitro, 4 finished, 8 speed pad
+ *   x y z h vx vy vz   pose + velocity      flags  1 grounded, 2 nitro, 4 finished, 8 speed pad,
+ *                                               16/32 flipping (roll +/-)
  *   lap cp n           laps, checkpoints, nitros left
  *   p rl sl th st      chassis pitch/roll, slip, throttle, steer
  *   bt sbt nd ns       nitro / speed-pad time left, head-on drive/steer lockouts

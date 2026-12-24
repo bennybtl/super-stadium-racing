@@ -135,6 +135,21 @@ const LANDING = {
   slowSettle: 0.6,   // how much slower the truck levels at worst (0–1)
 };
 
+/**
+ * Flipping: a landing leaning past `angle` tips the truck over. It barrel-rolls
+ * all the way round, sliding without steering or throttle, and comes back onto
+ * its wheels. `state.flipping` is the roll direction (±1), 0 when upright.
+ */
+const FLIP = {
+  angle:     1.0,  // roll off the ground's angle that tips the truck over (rad, ~57°)
+  rate:      5,    // roll speed (rad/s); a flip takes about 1 s
+  speedLoss: 0.9,  // speed scrubbed off while rolling (s⁻¹)
+  done:      0.6,  // roll left when the wheels are back down (rad)
+};
+
+/** Wrap an angle to ±π. */
+const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /** Vertical jitter impulses over rough terrain. */
 const ROUGHNESS = {
   minGroundedness:  GROUNDEDNESS.TERRAIN,   // minimum groundedness to apply bumps
@@ -227,7 +242,7 @@ export class TerrainPhysics {
     this._smoothedGroundedness = 0;
     this.state.flightPitch = this.state.terrainRoll = 0;
     this.state.pitchRate = this.state.rollRate = 0;
-    this.state.airTime = this.state.crooked = 0;
+    this.state.airTime = this.state.crooked = this.state.flipping = 0;
     this._bumpAccumulator = 0;
     this._normalSampleTimer = 0;
   }
@@ -321,7 +336,7 @@ export class TerrainPhysics {
     // wheels, not how compressed the spring is. The velocity strip above keeps
     // the compression-based value: with this wider one it holds a landing truck
     // up in the air.
-    const contact = steepFalseReading
+    const contact = steepFalseReading || this.state.flipping
       ? 0
       : clamp01((penetration + CONTACT.noneGap) / (CONTACT.noneGap - CONTACT.fullGap));
 
@@ -752,11 +767,17 @@ export class TerrainPhysics {
     const pitch = badNormal ? 0 : slopeAngle(forward, PITCH.maxAngle);
     const roll = badNormal ? st.terrainRoll : slopeAngle(this._right, ORIENTATION.maxRoll);
 
-    if (st.airTime >= LANDING.minAirTime && !badNormal) {
-      const off = Math.max(Math.abs(pitch - st.flightPitch), Math.abs(roll - st.terrainRoll));
+    if (st.airTime >= LANDING.minAirTime && !badNormal && !st.flipping) {
+      const rollOff = st.terrainRoll - roll;
+      const off = Math.max(Math.abs(pitch - st.flightPitch), Math.abs(rollOff));
       st.crooked = clamp01((off - LANDING.slack) / (LANDING.full - LANDING.slack));
+      if (Math.abs(rollOff) > FLIP.angle) st.flipping = Math.sign(rollOff);
     }
     st.airTime = 0;
+    if (st.flipping) {
+      this._rollOver(deltaTime, badNormal ? 0 : roll, pitch);
+      return;
+    }
     if (st.crooked > 0) {
       st.velocity.scaleInPlace(Math.exp(-LANDING.speedLoss * st.crooked * deltaTime));
       st.crooked *= Math.exp(-LANDING.recovery * deltaTime);
@@ -776,6 +797,21 @@ export class TerrainPhysics {
     };
     st.pitchRate = carried(st.pitchRate, dPitch);
     st.rollRate = carried(st.rollRate, dRoll);
+  }
+
+  /** One step of a flip: keep rolling until the wheels come round to the ground. */
+  _rollOver(deltaTime, groundRoll, groundPitch) {
+    const st = this.state;
+    st.crooked = 0;
+    st.rollRate = st.flipping * FLIP.rate;
+    st.pitchRate = 0;
+    st.terrainRoll = wrapAngle(st.terrainRoll + st.rollRate * deltaTime);
+    st.flightPitch += (groundPitch - st.flightPitch) * (1 - Math.exp(-PITCH.smoothingRate * deltaTime));
+    st.velocity.scaleInPlace(Math.exp(-FLIP.speedLoss * deltaTime));
+
+    // Past the roof the roll left to go has the opposite sign to the direction.
+    const left = -wrapAngle(st.terrainRoll - groundRoll) * st.flipping;
+    if (left > 0 && left < FLIP.done) st.flipping = st.rollRate = 0;
   }
 
   /**

@@ -596,12 +596,13 @@ export class StaticBodyCollisionManager {
 
   /**
    * The chassis' world axes: heading (rotation.y) plus the slope pitch/roll
-   * DriftPhysics.updateRoll writes to rotation.x/z. Shared scratch, valid until
-   * the next call.
+   * DriftPhysics.updateRoll writes to rotation.x/z. A flipping truck counts as
+   * upright: its box turning over would dig into the deck it's rolling on.
+   * Shared scratch, valid until the next call.
    */
   _truckAxes(truck) {
     const r = truck.mesh.rotation;
-    const m = Matrix.RotationYawPitchRollToRef(r.y, r.x, r.z, this._truckRot).m;
+    const m = Matrix.RotationYawPitchRollToRef(r.y, r.x, truck.state?.flipping ? 0 : r.z, this._truckRot).m;
     const { right, up, fwd } = this._axes;
     right.set(m[0], m[1], m[2]);
     up.set(m[4], m[5], m[6]);

@@ -21,6 +21,7 @@ import { SPLASH_MIN_DEPTH } from "../constants.js";
 import { UPGRADES } from "../managers/UpgradeStorage.js";
 import { TERRAIN_TYPES } from "../world/terrain.js";
 import { captureFields, restoreFields } from "../sim/sim-state.js";
+import { flippingFromFlags } from "../sim/snapshot-wire.js";
 
 // --- AI terrain-sampling LOD -------------------------------------------------
 // AI trucks only need the expensive multi-probe floor sampling near bridges,
@@ -319,6 +320,7 @@ export class Truck {
       rollRate: 0,
       airTime: 0,
       crooked: 0,
+      flipping: 0,
       isSpinningOut: false,
       slipAngle: 0,
       boostActive: false,
@@ -440,6 +442,7 @@ export class Truck {
     st.velocity.set(s.vx, s.vy, s.vz);
     st.flightPitch = s.p ?? 0;
     st.terrainRoll = s.rl ?? 0;
+    st.flipping = flippingFromFlags(s.flags);
     st.slipAngle = s.sl ?? 0;
     st.throttle = s.th ?? 0;
     st.boostActive = (s.flags & 2) !== 0;
@@ -851,7 +854,7 @@ export class Truck {
         // then draws the mark onto whatever terrain sits under the truck's XZ,
         // even mid-arc over a ramp face it never touched. isGrounded is the same
         // instant, unlagged check used above for water spray — reuse it here.
-        const canMark = groundedness > 0.35 && isGrounded && !onWater && effectScaleOverride > 0.05;
+        const canMark = !this.state.flipping && groundedness > 0.35 && isGrounded && !onWater && effectScaleOverride > 0.05;
 
         this.tireMarks.update(track?._sharedTireMarks, {
           position: this.mesh.position,

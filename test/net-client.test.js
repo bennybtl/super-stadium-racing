@@ -38,6 +38,15 @@ describe('SnapshotBuffer', () => {
     expect(Math.abs(b.sample('a', 1).h)).toBeCloseTo(Math.PI, 6);
   });
 
+  it('rolls a flipping truck on over its roof, not back the long way', () => {
+    const b = new SnapshotBuffer();
+    b.push(snap(0, 0));
+    b.push(snap(2, 0));
+    b._snaps[0].trucks[0].rl = Math.PI - 0.1;
+    b._snaps[1].trucks[0].rl = -Math.PI + 0.1;
+    expect(Math.abs(b.sample('a', 1).rl)).toBeCloseTo(Math.PI, 6);
+  });
+
   it('extrapolates briefly past the newest snapshot, then holds', () => {
     const b = new SnapshotBuffer();
     b.push(snap(0, 0));

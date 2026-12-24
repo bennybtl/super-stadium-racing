@@ -1,6 +1,7 @@
 import { SIM_DT } from "../modes/fixed-step.js";
 import { applySlowZones, applySpeedBoostZones, getActionZones } from "../sim/race-rules.js";
 import { NEUTRAL_FRAME, toTruckInput } from "../sim/input-frame.js";
+import { flippingFromFlags } from "../sim/snapshot-wire.js";
 
 /**
  * Client-side prediction for the player's own truck (docs/MULTIPLAYER.md,
@@ -243,6 +244,7 @@ export class Prediction {
     st.velocity.set(snap.vx, snap.vy, snap.vz);
     st.flightPitch = snap.p ?? st.flightPitch;
     st.terrainRoll = snap.rl ?? st.terrainRoll;
+    st.flipping = flippingFromFlags(snap.flags);
     st.boostActive = (snap.flags & 2) !== 0;
     st.boostTimer = snap.bt ?? 0;
     st.speedBoostActive = (snap.flags & 8) !== 0;
