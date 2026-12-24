@@ -316,9 +316,9 @@ frame`), amber < 50 / red < 30. The `FrameProfiler` console report localizes.
 - **`TerrainPhysics`** — vertical. Spring terrain collision
   (`springStrength 150`, `damping 7`), returns `{ groundedness, penetration }`.
   Multi-probe footprint sampling. `penetration > -0.3` gates terrain effects (use
-  this, not `groundedness > 0`, which never fully zeros). `DOWNHILL` config at
-  file top: pass 1 fakes suspension when slightly airborne downhill, pass 2
-  floors `groundedness` so steering survives descents. `_applyDepenetration`:
+  this, not `groundedness > 0`, which never fully zeros). `DOWNHILL_BOOST` at
+  file top floors `groundedness` so descents keep their speed; steering, grip
+  and throttle use the ground gap instead (`CONTACT`). `_applyDepenetration`:
   on deep penetration reading downhill past `tunnelingSlope`, eases the truck
   back to the surface and bleeds horizontal speed (uphill climbs left alone).
 - **`DriftPhysics`** / **`DriftTuning`** — horizontal traction. `DriftTuning`'s

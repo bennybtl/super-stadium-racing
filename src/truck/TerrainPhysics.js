@@ -20,40 +20,16 @@ const EMPTY_CONTINUITY = Object.freeze({});
  * past this limit the game doesn't consider the terrain climbable at all, so
  * nothing in this heuristic layer should treat it as ordinary drivable ground.
  *
- * Two different things key off this threshold, at two different bars:
+ * Past it, the vertical gap under the truck is a bad proxy for contact: a truck
+ * airborne beside a steep face can have its XZ over the tall part of the hill,
+ * reading a small gap or a deep overlap while touching nothing. So:
  *
- *   - The downhill-follow passes below detect "still tracking the ground" via
- *     a *vertical* gap sampled straight down from the truck's own XZ. That's
- *     a bad proxy for distance-to-surface on a steep face: the truck can be
- *     genuinely airborne and pulling away from the slope along the surface
- *     normal while its XZ position still sits over the hill's tall
- *     cross-section, so the vertical gap stays deceptively small. Both passes
- *     skip faces steeper than this outright (their own gap tolerances are
- *     small — 15-40cm — so there's no legitimate-steep-descent case to
- *     protect below this same limit; SteepSlopeColliderManager's collider
- *     would intervene first anyway).
- *   - _applySpring and _updateSuspension's control-authority compression only
- *     distrust a steep reading when penetration has ALSO grown past
- *     SPRING.depenetrationMinDepth — the same "this is obviously not real
- *     contact" bar the tunneling check already uses. Small penetration (real
- *     close contact) is left alone regardless of steepness.
- *
- * Left unguarded, either downhill pass pushes groundedness (and, through it,
- * controlGroundedness) back up while truly airborne near a steep face —
- * authorizing the into-surface velocity strip, steering, and throttle using
- * the steep normal / the truck's current heading, not gravity.
+ *   - the downhill boost (DOWNHILL_BOOST) skips these faces outright;
+ *   - the spring, the velocity strip and wheel contact ignore them once the
+ *     overlap passes SPRING.depenetrationMinDepth. Smaller overlaps are
+ *     ordinary close contact, steep descents included.
  */
 const STEEP_COLLIDER_MIN_NORMAL_Y = 0.5; // cos(60°)
-
-/** Pass 1: detect downhill descent and inject fake compression to stay grounded. */
-const DOWNHILL_FOLLOW = {
-  maxGap:          0.15,  // max gap above terrain to still trigger following (m)
-  minSpeed:        2,     // minimum truck speed to check (m/s)
-  lookAhead:       1.0,   // look-ahead distance for height sample (m)
-  heightDrop:      0.1,   // terrain must drop at least this much to trigger (m)
-  vertVelMin:     -0.1,   // must be descending faster than this (m/s)
-  fakeCompression: 0.5,   // suspension compression injected when following
-};
 
 /** Suspension compression: converts penetration depth + velocity into a 0–1 value. */
 const SUSPENSION = {
@@ -64,7 +40,12 @@ const SUSPENSION = {
   groundednessRef:      0.08,  // compression at which groundedness reaches 1.0
 };
 
-/** Pass 2: boost groundedness when clearly tracking a descending slope. */
+/**
+ * Keeps a truck counted as grounded while it follows a descending slope: it
+ * floats a little above the ground there, so the spring alone reads airborne.
+ * The velocity strip then turns its fall into speed along the slope; without
+ * this, descents and the jumps after them lose speed.
+ */
 const DOWNHILL_BOOST = {
   maxGap:       0.4,   // max gap above terrain to still check boost (m)
   vertVelMin:  -0.1,   // must be descending faster than this (m/s)
@@ -190,7 +171,6 @@ export class TerrainPhysics {
     this._forward = new Vector3();
     this._right = new Vector3();
     this._travelDirection = new Vector3();
-    this._fallLine = new Vector3();
 
     // 0 = sample terrain normal every frame. >0 = sample at fixed cadence.
     this._normalSampleInterval = Math.max(0, options?.normalSampleInterval ?? 0);
@@ -257,7 +237,7 @@ export class TerrainPhysics {
     );
     const forward = this._forwardVector();
 
-    const { groundedness, controlGroundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, hSpeed, lowDetail, centerY);
+    const { groundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, hSpeed, lowDetail, centerY);
 
     if (groundedness > ORIENTATION.groundednessThreshold && track) {
       this.updateTerrainOrientation(mesh, deltaTime);
@@ -274,10 +254,7 @@ export class TerrainPhysics {
     sn.z += (this._lastFloorNormal.z - sn.z) * nf;
     normalizeOr(sn, 0, 1, 0);
 
-    // controlGroundedness, not the cosmetic groundedness above: this strip
-    // affects the actual trajectory, so it must not be fooled by the downhill
-    // passes' fake-grounded boost near steep terrain (see STEEP_COLLIDER_MIN_NORMAL_Y).
-    const isGrounded = controlGroundedness > ORIENTATION.groundednessThreshold;
+    const isGrounded = !steepFalseReading && groundedness > ORIENTATION.groundednessThreshold;
 
     // While grounded, project velocity onto the surface tangent plane.
     // This strips the into-surface component, naturally giving the correct velocity.y
@@ -308,7 +285,7 @@ export class TerrainPhysics {
     this._updatePitch(deltaTime, forward, hSpeed, penetration);
 
     // Low-pass the published groundedness. The compression path is already
-    // smooth, but the downhill-boost pass steps it to 0.8 and back. Snap
+    // smooth, but the downhill boost steps it to 0.8 and back. Snap
     // inside the epsilon band so exact 0/1 endpoints survive for downstream
     // `<= 0` airborne checks.
     const gf = 1 - Math.exp(-GROUNDEDNESS_SMOOTHING_RATE * deltaTime);
@@ -382,7 +359,7 @@ export class TerrainPhysics {
     const fallbackFloor = Number.isFinite(this.lastFloorY) ? this.lastFloorY : 0;
 
     // 1. Resolve the centre floor once (height + surface). Reused below for the
-    //    multi-probe lift comparison and by the suspension downhill passes.
+    //    multi-probe lift comparison and by the downhill boost.
     const center = this._sampleFastSurface(
       mesh.position.x,
       mesh.position.z,
@@ -506,42 +483,22 @@ export class TerrainPhysics {
   }
 
   /**
-   * Steepest-descent (fall-line) direction of the terrain at the truck's XZ,
-   * derived from a small height gradient. Returns null on (near-)flat ground.
-   *
-   * The downhill follow/boost passes use this instead of the travel direction so
-   * they detect the descending slope regardless of which way the truck points.
-   * Sampling only along velocity meant a cross-slope heading mid-turn hid the
-   * drop, the truck briefly read as airborne, and steering authority (scaled by
-   * groundedness) cut out — the intermittent "stops turning downhill" feel.
+   * True when the ground drops away down the fall line (steepest descent) from
+   * the truck. Not measured along travel: a truck turning across a slope would
+   * miss the drop and briefly count as airborne.
    */
-  _fallLineDirection(mesh, track, heightHere, fromY) {
+  _groundDropsAway(mesh, track, heightHere, fromY) {
     const EPS = 0.75; // gradient probe distance (m)
-    const hX = this._sampleFloorYAt(mesh.position.x + EPS, mesh.position.z, fromY, track, heightHere);
-    const hZ = this._sampleFloorYAt(mesh.position.x, mesh.position.z + EPS, fromY, track, heightHere);
-    // Downhill is the negative gradient direction.
-    const dx = -(hX - heightHere);
-    const dz = -(hZ - heightHere);
+    const { x, z } = mesh.position;
+    const dx = heightHere - this._sampleFloorYAt(x + EPS, z, fromY, track, heightHere);
+    const dz = heightHere - this._sampleFloorYAt(x, z + EPS, fromY, track, heightHere);
     const len = Math.hypot(dx, dz);
-    if (len < 1e-4) return null;
-    this._fallLine.set(dx / len, 0, dz / len);
-    return this._fallLine;
-  }
-
-  /**
-   * True when the terrain a `lookAhead` step down `fallLine` sits at least
-   * `heightDrop` below `heightHere` — the shared descent test for both downhill
-   * passes (they differ only in look-ahead distance, threshold, and effect).
-   */
-  _fallLineDrops(mesh, track, fallLine, heightHere, fromY, lookAhead, heightDrop) {
+    if (len < 1e-4) return false;
+    const reach = DOWNHILL_BOOST.lookAhead;
     const heightAhead = this._sampleFloorYAt(
-      mesh.position.x + fallLine.x * lookAhead,
-      mesh.position.z + fallLine.z * lookAhead,
-      fromY,
-      track,
-      heightHere
+      x + (dx / len) * reach, z + (dz / len) * reach, fromY, track, heightHere
     );
-    return heightAhead < heightHere - heightDrop;
+    return heightAhead < heightHere - DOWNHILL_BOOST.heightDrop;
   }
 
   /**
@@ -828,109 +785,39 @@ export class TerrainPhysics {
   }
 
   /**
-   * Compute suspension compression and groundedness from the current penetration.
-   * Handles both downhill terrain-following passes.
+   * Update suspension compression and the groundedness it implies: how loaded
+   * the suspension is, used by the velocity strip in update(), body tilt,
+   * roughness bumps and effects. Steering, grip and throttle use the gap under
+   * the truck instead — see CONTACT.
    *
-   * Returns two groundedness values. `groundedness` (cosmetic — visual body
-   * response, terrain-orientation snap, roughness bumps) is the direct result
-   * of the compression pipeline below, including both downhill passes.
-   *
-   * `controlGroundedness` (the into-surface velocity strip in update();
-   * steering, grip and throttle use the ground gap instead — see CONTACT)
-   * trusts that same value, with one exception: it's zeroed when penetration
-   * is both large and on a face steeper than the climbable limit (see
-   * STEEP_COLLIDER_MIN_NORMAL_Y) — a real Havok collider owns contact there,
-   * and a multi-metre penetration reading on a near-vertical face means the
-   * truck's XZ is over the tall part of it while genuinely airborne, not that
-   * it's touching anything. Neither downhill pass would fire in that regime
-   * anyway (both require penetration within a small negative-to-slightly-
-   * positive band — see DOWNHILL_FOLLOW.maxGap / DOWNHILL_BOOST.maxGap), so
-   * this is a narrow, orthogonal guard, not a general distrust of the passes:
-   * both are already steepness-guarded (STEEP_COLLIDER_MIN_NORMAL_Y) against firing
-   * falsely near a cliff, and at high speed on ordinary terrain the
-   * suspension's one-frame lag routinely produces gaps in the 15-40cm range
-   * that both passes exist to bridge — cutting control there (an earlier,
-   * overly-broad version of this split did exactly that) breaks steering on
-   * any fast descent, however gentle.
+   * `steepFalseReading` marks an overlap that isn't real contact (see
+   * STEEP_COLLIDER_MIN_NORMAL_Y).
    *
    * @param {number} heightHere  floor height at the truck's XZ, from _resolveFloor
-   * @returns {{ groundedness: number, controlGroundedness: number, steepFalseReading: boolean }}
+   * @returns {{ groundedness: number, steepFalseReading: boolean }}
    */
   _updateSuspension(mesh, track, penetration, speed, lowDetail, heightHere) {
-    // Base compression from current overlap depth.
-    let baseCompression = Math.max(0, Math.min(1, penetration / SPRING.compressionNorm));
-    // Zeroed when penetration is both large and on a face steeper than the
-    // climbable limit — see STEEP_COLLIDER_MIN_NORMAL_Y. Small penetration
-    // (real close contact — steep downhill driving included) is left as-is,
-    // same as _applySpring, so this only cuts control authority for the
-    // "obviously not real contact" case, not ordinary steep terrain.
     const steepFalseReading = penetration > SPRING.depenetrationMinDepth && this._lastFloorNormal.y < STEEP_COLLIDER_MIN_NORMAL_Y;
 
-    if (lowDetail) {
-      // Neither downhill pass runs in low detail, so there's nothing for
-      // groundedness to trust beyond the steep-false-reading gate.
-      const targetCompression = baseCompression > 0
-        ? baseCompression * SUSPENSION.compressionBaseScale +
-          Math.max(0, -this.state.velocity.y * SUSPENSION.velCompressionFactor)
-        : 0;
-
-      const g = this._smoothCompression(targetCompression);
-      return { groundedness: g, controlGroundedness: steepFalseReading ? 0 : g, steepFalseReading };
-    }
-
-    const fromY = mesh.position.y + RAY_OFFSET;
-
-    // The fall line (terrain gradient at the truck's XZ) is identical for both
-    // downhill passes — sample it at most once per frame.
-    let sampledFallLine; // undefined = not yet computed; then a Vector3 or null
-    const fallLineDir = () => {
-      if (sampledFallLine === undefined) {
-        sampledFallLine = this._fallLineDirection(mesh, track, heightHere, fromY);
-      }
-      return sampledFallLine;
-    };
-
-    // Pass 1: slightly above terrain but moving downhill — inject fake compression
-    // so the truck stays "grounded" through the descent. Look down the terrain's
-    // fall line (not travel direction) so it still fires while turning.
-    if (
-      penetration < 0 &&
-      penetration > -DOWNHILL_FOLLOW.maxGap &&
-      speed > DOWNHILL_FOLLOW.minSpeed &&
-      this.state.velocity.y < DOWNHILL_FOLLOW.vertVelMin &&
-      this._lastFloorNormal.y >= STEEP_COLLIDER_MIN_NORMAL_Y &&
-      fallLineDir() &&
-      this._fallLineDrops(mesh, track, fallLineDir(), heightHere, fromY, DOWNHILL_FOLLOW.lookAhead, DOWNHILL_FOLLOW.heightDrop)
-    ) {
-      baseCompression = DOWNHILL_FOLLOW.fakeCompression;
-    }
-
-    const targetCompression = baseCompression > 0
-      ? baseCompression * SUSPENSION.compressionBaseScale +
+    const overlap = Math.max(0, Math.min(1, penetration / SPRING.compressionNorm));
+    const targetCompression = overlap > 0
+      ? overlap * SUSPENSION.compressionBaseScale +
         Math.max(0, -this.state.velocity.y * SUSPENSION.velCompressionFactor)
       : 0;
-
     let groundedness = this._smoothCompression(targetCompression);
 
-    // Pass 2: boost groundedness when clearly tracking a descending slope. Uses
-    // the fall line too, so cornering across a downhill doesn't drop grounding.
     if (
+      !lowDetail &&
       groundedness < DOWNHILL_BOOST.groundedness &&
       penetration > -DOWNHILL_BOOST.maxGap &&
       this.state.velocity.y < DOWNHILL_BOOST.vertVelMin &&
       speed > DOWNHILL_BOOST.minSpeed &&
       this._lastFloorNormal.y >= STEEP_COLLIDER_MIN_NORMAL_Y &&
-      fallLineDir() &&
-      this._fallLineDrops(mesh, track, fallLineDir(), heightHere, fromY, DOWNHILL_BOOST.lookAhead, DOWNHILL_BOOST.heightDrop)
+      this._groundDropsAway(mesh, track, heightHere, mesh.position.y + RAY_OFFSET)
     ) {
-      groundedness = Math.max(groundedness, DOWNHILL_BOOST.groundedness);
+      groundedness = DOWNHILL_BOOST.groundedness;
     }
 
-    // controlGroundedness trusts both passes above — see the docstring for
-    // why the steep-false-reading gate is the only thing that pulls it away
-    // from the cosmetic value.
-    const controlGroundedness = steepFalseReading ? 0 : groundedness;
-
-    return { groundedness, controlGroundedness, steepFalseReading };
+    return { groundedness, steepFalseReading };
   }
 }
