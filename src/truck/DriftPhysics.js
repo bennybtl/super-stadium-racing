@@ -6,7 +6,7 @@ import { HANDBRAKE } from "./Controls.js";
 // ─── Grip / drift ────────────────────────────────────────────────────────────
 //
 // The per-vehicle drift-grip values — driftThreshold, gripZoneCorrection,
-// maxDriftGrip, slipDropoffRate, minSlipFactor, driftFadeLowSpeed and
+// slipDropoffRate, minSlipFactor, driftFadeLowSpeed and
 // driftFadeHighSpeed — are NOT defined here. They are derived from the
 // four high-level handling knobs in DriftTuning.js (resolveHandling) and written
 // onto truck state, which is their single source of truth. This file reads them
@@ -107,10 +107,8 @@ export class DriftPhysics {
     const alongTravel = isReversing ? -forwardVelocity : forwardVelocity;
     const slipAngle = Math.atan2(Math.abs(lateralSpeed), alongTravel);
 
-    // driftGrip caps drift-zone traction so any truck can break loose.
-    const driftGrip = Math.min(effectiveGrip, this.state.maxDriftGrip);
     const driftThresh = this.state.driftThreshold;
-    const gripFactor = this._gripFactorForSlip(slipAngle, driftThresh, driftGrip);
+    const gripFactor = this._gripFactorForSlip(slipAngle, driftThresh, effectiveGrip);
 
     const reverseGripBoost = isReversing ? REVERSE_GRIP_BOOST : 1;
     // lateralRetention (Lateral Bias knob): <1 keeps more lateral momentum (slidey),

@@ -49,7 +49,6 @@ export function resolveHandling(handling = {}) {
 
   // Maintain: a looser, slower-decaying drift zone sustains the slide.
   const slipDropoffRate = lerp(3.5, 9.0, maintain);
-  const maxDriftGrip    = lerp(0.20, 0.09, maintain);
 
   // Exit: authority while fully sideways, plus where the fade band bottoms out.
   // Exit raises driftFadeLowSpeed (slides bleed out sooner as speed drops);
@@ -71,7 +70,6 @@ export function resolveHandling(handling = {}) {
     driftFadeHighSpeed,
     driftFadeLowSpeed,
     slipDropoffRate,
-    maxDriftGrip,
     minSlipFactor,
     lateralRetention,
   };

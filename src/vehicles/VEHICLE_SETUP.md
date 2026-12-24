@@ -25,7 +25,7 @@ If a vehicle's OBJ ships a `mtllib` (an accompanying `.mtl`), each group's baked
 
 Drift behaviour is tuned through a `handling` block — **four** high-level knobs that
 expand into the low-level grip-model values at load time (see `src/truck/DriftTuning.js`).
-The old granular drift params (`driftThreshold`, `maxDriftGrip`, `slipDropoffRate`,
+The old granular drift params (`driftThreshold`, `slipDropoffRate`,
 `minSlipFactor`, `gripZoneCorrection`, `minDriftSpeed`, and the `minDriftSpeedHold*`
 speeds) are **no longer set directly** — they are derived from these knobs.
 

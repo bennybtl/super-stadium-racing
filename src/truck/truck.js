@@ -336,7 +336,7 @@ export class Truck {
       braking: 1.0,
       turnSpeed: 3,
       grip: 0.145,
-      // Drift-zone grip params (driftThreshold, maxDriftGrip, slipDropoffRate,
+      // Drift-zone grip params (driftThreshold, slipDropoffRate,
       // minSlipFactor, gripZoneCorrection, the driftFade speed band, and
       // lateralRetention) are derived from the high-level `handling` knobs below
       // via resolveHandling() — see DriftTuning.js. They are not set directly.

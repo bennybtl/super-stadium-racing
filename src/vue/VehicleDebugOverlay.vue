@@ -30,7 +30,6 @@
     <div class="mb-1 mt-3 text-[9px] uppercase tracking-[0.15em] text-slate-500">Resolves to</div>
     <div class="grid grid-cols-2 gap-x-2 text-slate-400">
       <Readout label="thresh" :v="debug.vehicle.resolved.driftThreshold" :d="3" />
-      <Readout label="maxGrip" :v="debug.vehicle.resolved.maxDriftGrip" :d="3" />
       <Readout label="dropoff" :v="debug.vehicle.resolved.slipDropoffRate" :d="2" />
       <Readout label="minSlip" :v="debug.vehicle.resolved.minSlipFactor" :d="3" />
       <Readout label="zoneCor" :v="debug.vehicle.resolved.gripZoneCorrection" :d="3" />
