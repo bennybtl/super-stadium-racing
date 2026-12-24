@@ -49,9 +49,6 @@ const MIN_DRAG_SPEED = 0.1;
 /** Drag coefficient while accelerating (throttle held). */
 const DRAG_ACCELERATING = 0.3;
 
-/** Drag coefficient while coasting (no throttle, no brake). */
-const DRAG_COASTING = 0.45;
-
 /** Drag coefficient while braking (brake held). */
 const DRAG_BRAKING = 0.8;
 
@@ -75,8 +72,7 @@ export class DriftPhysics {
     const surfaceRight = this._surfaceRight;
 
     // Orthonormal basis on the terrain tangent plane (normal, forward, right).
-    if (this.state.surfaceNormal) surfaceNormal.copyFrom(this.state.surfaceNormal);
-    else surfaceNormal.set(0, 1, 0);
+    surfaceNormal.copyFrom(this.state.surfaceNormal);
     tangentBasis(surfaceNormal, forward, surfaceNormal, surfaceForward, surfaceRight);
 
     const forwardVelocity = this.state.velocity.dot(surfaceForward);
@@ -93,7 +89,6 @@ export class DriftPhysics {
 
     if (tangentSpeed <= 1e-4) {
       this.state.slipAngle = 0;
-      this.state.isDrifting = false;
       this.state.isSpinningOut = false;
       return;
     }
@@ -101,8 +96,8 @@ export class DriftPhysics {
     // Drift-speed fade: 0 at/below driftFadeLowSpeed (slip-angle model fully off,
     // slides die at the fixed low-speed damp), 1 at/above driftFadeHighSpeed
     // (grip curve fully in charge), smoothstepped in between. This one fade
-    // replaces the old hard min-speed gates, their throttle/brake/coast hold
-    // variants, and the isDrifting hysteresis that fed back into gate selection.
+    // replaces the old hard min-speed gates and their throttle/brake/coast hold
+    // variants.
     // throttleBreak drops the band so power-oversteer can slide from low speed.
     const bandScale = 1 - throttleBreak;
     const fadeLow = this.state.driftFadeLowSpeed * bandScale;
@@ -125,8 +120,7 @@ export class DriftPhysics {
     const reverseGripBoost = isReversing ? REVERSE_GRIP_BOOST : 1;
     // lateralRetention (Lateral Bias knob): <1 keeps more lateral momentum (slidey),
     // >1 grips harder. throttleBreak bleeds the correction so the rear steps out.
-    const lateralRetention = this.state.lateralRetention ?? 1;
-    const gripMultiplier = gripFactor * reverseGripBoost * rearTractionFactor * lateralRetention * (1 - throttleBreak);
+    const gripMultiplier = gripFactor * reverseGripBoost * rearTractionFactor * this.state.lateralRetention * (1 - throttleBreak);
 
     // Apply grip as lateral-only damping (longitudinal speed untouched), blending
     // the slip-angle curve in over the fade band. The per-step fraction is raised
@@ -138,12 +132,11 @@ export class DriftPhysics {
     this._setSurfaceVelocity(surfaceForward, forwardVelocity, surfaceRight, lateralSpeed * retained, surfaceNormal, normalVelocity);
 
     // Publish slip faded by the band: VFX/audio key off (slipAngle − threshold),
-    // so smoke/sound and the flags all ease off toward low speed instead of the
-    // old hard state flips. The flags are read-only outputs now — nothing in the
-    // physics feeds back on them.
+    // so smoke/sound ease off toward low speed instead of the old hard state
+    // flips. isSpinningOut is a read-only output — nothing in the physics feeds
+    // back on it.
     const effectiveSlip = slipAngle * driftability;
     this.state.slipAngle = effectiveSlip;
-    this.state.isDrifting = effectiveSlip > driftThresh;
     this.state.isSpinningOut = effectiveSlip > SPINOUT_SLIP_THRESHOLD && gripMultiplier < SPINOUT_GRIP_THRESHOLD;
   }
 
@@ -191,12 +184,11 @@ export class DriftPhysics {
       //   coasting (no input) → medium drag
       //   braking (back held) → heavy drag
       const airborne = controlGroundedness <= 0;
-      const dragCoasting = this.state.dragCoasting ?? DRAG_COASTING;
       let coastingMultiplier;
       if (airborne)           coastingMultiplier = DRAG_AIRBORNE;
       else if (input.forward) coastingMultiplier = DRAG_ACCELERATING;
       else if (input.back)    coastingMultiplier = DRAG_BRAKING;
-      else                    coastingMultiplier = dragCoasting;
+      else                    coastingMultiplier = this.state.dragCoasting;
       const drag = airborne ? 1.0 : terrainDragMultiplier;
       const dragFactor = coastingMultiplier * drag * deltaTime;
       this.state.velocity.x -= this.state.velocity.x * dragFactor;

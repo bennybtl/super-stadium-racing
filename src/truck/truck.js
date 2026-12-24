@@ -146,23 +146,8 @@ export class Truck {
     this._bodyUpdateIntervalFar = this.driver ? (1 / 12) : 0;
     this._bodyUpdateAccumulator = 0;
 
-    // Reused debug payload to avoid per-frame object allocation.
-    this._debugInfo = {
-      compression: 0,
-      groundedness: 0,
-      penetration: 0,
-      verticalVelocity: 0,
-      speed: 0,
-      effectiveGrip: 0,
-      slipAngle: 0,
-      terrainGripMultiplier: 1,
-      x: 0,
-      y: 0,
-      z: 0,
-      surfaceId: '-',
-      surfaceKind: '-',
-      surfaceLevel: '-',
-    };
+    // Reused debug payload (filled by getDebugInfo) to avoid per-frame allocation.
+    this._debugInfo = {};
 
     this.headlights = [];
     if (this.headless) {
@@ -278,8 +263,8 @@ export class Truck {
    * Plant the truck by lowering the lateralBias handling knob.
    *
    * Bias is a high-level knob rather than a raw stat, so it has to be re-expanded
-   * into the drift-grip params it drives. Only those two are written back, leaving
-   * the caller's own driftThreshold delta intact. `handling` is already resolved on
+   * into the drift-grip params it drives. Only the two that
+   * bias drives are written back. `handling` is already resolved on
    * the state by the time upgrades run (see _buildState).
    */
   _reduceLateralBias(state, amount) {
@@ -330,7 +315,6 @@ export class Truck {
       plantedness: 1,
       terrainRoll: 0,
       flightPitch: 0,
-      isDrifting: false,
       isSpinningOut: false,
       slipAngle: 0,
       boostActive: false,
@@ -901,21 +885,13 @@ export class Truck {
           sampleY: this._surfaceSampler,
         });
       });
-      this._particleUpdateAccumulator = 0;
     }
-
   }
 
   syncPhysicsBody() {
-    if (this.physics) {
-      const node = this.physics.body.transformNode;
-      node.position.copyFrom(this.mesh.position);
-
-      // Keep physics transform in Euler mode to match `mesh.rotation` driven by heading.
-      // Only copy heading for collision orientation; visual roll/pitch is purely cosmetic.
-      node.rotationQuaternion = null;
-      node.rotation.y = this.mesh.rotation.y;
-    }
+    // The body's transform node is this mesh, so its pose is already in place.
+    // Havok gives the node a quaternion, which would override `mesh.rotation`.
+    if (this.physics) this.mesh.rotationQuaternion = null;
   }
 
   /**

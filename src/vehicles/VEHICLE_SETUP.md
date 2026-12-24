@@ -58,10 +58,9 @@ runtime defaults closely, so a vehicle that omits `handling` gets sane mid handl
 | `damping` | 2 | 7 | 12 | Higher settles suspension oscillation faster. |
 | `maxSpeed` | 18 | 26 | 34 | Soft top speed. Throttle pulls hard up to here, then crawls slowly to a hard ceiling at +20% (maxSpeed × 1.2). |
 | `maxReverseSpeed` | -16 | -10 | -6 | More negative is faster reverse. |
-| `acceleration` | 10 | 18 | 28 | Gear 1 acceleration. Halves each gear, so raising it speeds up the whole curve. |
-| `gearCount` | 3 | 4 | 6 | Number of gears between 0 and maxSpeed; accel halves each gear so the top gear takes the longest. More gears = slower, more drawn-out top end. |
+| `acceleration` | 10 | 18 | 28 | Gear 1 acceleration. Drops by a fifth each gear, so raising it speeds up the whole curve. |
+| `gearCount` | 3 | 4 | 6 | Number of gears between 0 and maxSpeed; accel drops by a fifth each gear so the top gear takes the longest. More gears = slower, more drawn-out top end. |
 | `braking` | 1.0 | 1.5 | 2.4 | Higher slows harder and can make brake-rotation more aggressive. Scaled by terrain grip: the value is for packed dirt, about 2x on asphalt and half on rock. |
-| `drag` | 0.8 | 3.0 | 4.5 | Terrain drag multiplier. Higher bleeds speed faster on the ground. |
 | `turnSpeed` | 2.6 | 3.6 | 4.8 | Steering authority. |
 | `grip` | 0.06 | 0.12 | 0.24 | Base cornering traction (grip zone only). Drift-zone grip is governed by the `handling` knobs. |
 | `dragCoasting` | 0.2 | 0.45 | 0.8 | Extra drag while off throttle and not braking. |
@@ -112,7 +111,6 @@ Use these `handling` knob sets as a fast way to build a new archetype:
 		"maxReverseSpeed": -10,
 		"acceleration": 18,
 		"braking": 1.6,
-		"drag": 1.8,
 		"turnSpeed": 3.5,
 		"grip": 0.18,
 		"dragCoasting": 0.45,
@@ -131,4 +129,4 @@ Use these `handling` knob sets as a fast way to build a new archetype:
 - `turnSpeed`, `grip`, and the `handling` knobs do most of the work for the overall handling personality.
 - `weightTransfer` is one of the highest-value `params` knobs for making a vehicle feel truck-like vs rally-like.
 - The four `handling` knobs replace the old per-vehicle drift params; tune drift feel there, not in `params`.
-- `drag` and `dragCoasting` are complementary: use `drag` for overall pace and `dragCoasting` for off-throttle settle behavior.
+- Use `dragCoasting` for off-throttle settle behavior. Overall drag comes from the terrain.

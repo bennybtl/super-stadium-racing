@@ -7,7 +7,7 @@ const UP = new Vector3(0, 1, 0);
 
 /**
  * Number of "gears". The [0, maxSpeed] range is split into this many equal
- * speed bands; acceleration halves each band, so higher gears pull weaker and
+ * speed bands; acceleration drops by a fifth each band, so higher gears pull weaker and
  * the top gear takes the longest to climb through. Overridable per vehicle via
  * `state.gearCount`.
  */
@@ -62,9 +62,8 @@ const STEER_RAMP_DOWN = 7;
 // zero at a dead stop (no rotation in place) to its 1.0 peak by
 // rampSpeed·maxSpeed — fast, so low/moderate-speed steering feels sharp well
 // before top speed — then eases toward topSpeedAuthority by maxSpeed. Both
-// overridable per vehicle via state.rampSpeed / state.topSpeedAuthority.
-const DEFAULT_RAMP_SPEED = 0.22;
-const DEFAULT_TOP_SPEED_AUTHORITY = 0.9;
+// come from state.rampSpeed / state.topSpeedAuthority (defaults in
+// Truck.createState).
 
 // ─── Weight-transfer steering / grip feel ────────────────────────────────────
 // Gains in calculateSpeedFactors(). All scale with speedRatio; the throttle/brake
@@ -151,7 +150,7 @@ export class Controls {
             ? Math.max(-1, Math.min(1, input.steer))
             : (input.right ? 1 : 0) - (input.left ? 1 : 0));
       const rampRate = steerTarget === 0 ? STEER_RAMP_DOWN : STEER_RAMP_UP;
-      const maxStep = rampRate * (this.state.steerRampScale ?? 1) * deltaTime;
+      const maxStep = rampRate * this.state.steerRampScale * deltaTime;
       const diff = steerTarget - this._steerAmount;
       this._steerAmount += Math.max(-maxStep, Math.min(maxStep, diff));
 
@@ -231,8 +230,8 @@ export class Controls {
       const maxSpeed = this.getEffectiveMaxSpeed();
       const gearCount = Math.max(1, this.state.gearCount ?? GEAR_COUNT);
 
-      // Gear model: split [0, maxSpeed] into `gearCount` bands and halve the
-      // acceleration each band, so higher gears pull progressively weaker and
+      // Gear model: split [0, maxSpeed] into `gearCount` bands and cut the
+      // acceleration by a fifth each band, so higher gears pull progressively weaker and
       // the top gear takes the longest to reach.
       const ratio = maxSpeed > 0 ? Math.max(0, forwardSpeed) / maxSpeed : 0;
       let gear = Math.min(gearCount - 1, Math.floor(ratio * gearCount));
@@ -346,8 +345,7 @@ export class Controls {
    * rampSpeed·maxSpeed, then eases toward topSpeedAuthority by maxSpeed.
    */
   _steerAuthority(speedRatio) {
-    const rampSpeed = this.state.rampSpeed ?? DEFAULT_RAMP_SPEED;
-    const topSpeedAuthority = this.state.topSpeedAuthority ?? DEFAULT_TOP_SPEED_AUTHORITY;
+    const { rampSpeed, topSpeedAuthority } = this.state;
 
     return speedRatio <= rampSpeed
       ? smoothstep(0, rampSpeed, speedRatio)
@@ -363,8 +361,7 @@ export class Controls {
   getEffectiveMaxSpeed() {
     const nitro = this.state.boostActive ? this.state.boostSpeedMult : 1.0;
     const zone  = this.state.speedBoostActive ? this.state.speedBoostSpeedMult : 1.0;
-    const rubberBand = this.state.rubberBandSpeedMult ?? 1.0;
-    const base = this.state.maxSpeed * nitro * zone * rubberBand;
+    const base = this.state.maxSpeed * nitro * zone * this.state.rubberBandSpeedMult;
     // Inside a slow zone the truck cannot accelerate past the zone limit, which
     // scales with the zone's slow strength (see DriveMode.applySlowZones).
     if (this.state.slowZoneActive) {
@@ -381,8 +378,8 @@ export class Controls {
     // Detect acceleration state for weight-transfer model.
     this._forward.set(Math.sin(this.state.heading), 0, Math.cos(this.state.heading));
     const fwdSpeed = this.state.velocity.dot(this._forward);
-    const isAccelerating = !!(input?.forward) && fwdSpeed >= -0.5;
-    const isDecelerating = !!(input?.back)    && fwdSpeed >  0.5;
+    const isAccelerating = !!input.forward && fwdSpeed >= -0.5;
+    const isDecelerating = !!input.back    && fwdSpeed >  0.5;
 
     // Weight transfer:
     //   Throttle on  → weight shifts to rear  → front loses grip → understeer,
@@ -395,7 +392,7 @@ export class Controls {
     // the drift model cannot disagree about where the weight is; the easing
     // rolls the load over on pedal changes instead of stepping both factors.
     // Magnitude scales with speed and the vehicle's weightTransfer stat.
-    const wt = this.state.weightTransfer ?? 1.0;
+    const wt = this.state.weightTransfer;
     const shiftTarget = isAccelerating ? 1 : isDecelerating ? -1 : 0;
     // Pedal pressed (or switched) → fast onset; pedals released → slow settle.
     const shiftRate = shiftTarget === 0 ? WEIGHT_SHIFT_SETTLE_RATE : WEIGHT_SHIFT_ONSET_RATE;
@@ -416,7 +413,7 @@ export class Controls {
     const effectiveTurnSpeed = this.state.turnSpeed * steerAuthority * CONTACT_SCALE;
 
     const lateralGripFactor = Math.max(MIN_LATERAL_GRIP_FACTOR, 1 - speedRatio * LATERAL_GRIP_SPEED_TAPER);
-    const effectiveGrip = this.state.grip * lateralGripFactor * terrainGripMultiplier * contact * (this.state.plantedness ?? 1);
+    const effectiveGrip = this.state.grip * lateralGripFactor * terrainGripMultiplier * contact * this.state.plantedness;
 
     const rearTractionFactor = Math.max(MIN_REAR_TRACTION,
       1.0 - rearLoad * THROTTLE_REAR_UNLOAD - frontLoad * BRAKE_REAR_UNLOAD);

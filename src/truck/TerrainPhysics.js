@@ -1,5 +1,5 @@
 import { Vector3 } from "@babylonjs/core";
-import { TRUCK_HALF_HEIGHT as _DEFAULT_HALF_HEIGHT, GROUNDEDNESS } from "../constants.js";
+import { GROUNDEDNESS } from "../constants.js";
 import { normalizeOr } from "./surface-math.js";
 import { clamp01 } from "../utils/math-utils.js";
 
@@ -169,10 +169,9 @@ const GROUNDEDNESS_SNAP_EPS = 0.01;
  * Handles terrain-related physics: gravity, suspension, and slope collision.
  */
 export class TerrainPhysics {
-  constructor(state, halfHeight = _DEFAULT_HALF_HEIGHT, terrainQuery = null, options = null) {
+  constructor(state, halfHeight, terrainQuery, options = null) {
     this.state = state;
     this.halfHeight = halfHeight;
-    this.gravity = GRAVITY;
     this._bumpAccumulator = 0;
     // Roughness-bump randomness; RaceSimulation swaps in a seeded stream (sim/rng.js).
     this.random = Math.random;
@@ -221,11 +220,11 @@ export class TerrainPhysics {
   update(mesh, deltaTime, track, options = null) {
     const lowDetail = options?.lowDetail === true;
     const useMultiProbe = this._multiProbeSurfaceSampling || options?.forceMultiProbe === true;
-    this.state.velocity.y += this.gravity * deltaTime;
+    this.state.velocity.y += GRAVITY * deltaTime;
 
     // Resolve the floor height + surface + normal for this frame.
     const fromY = mesh.position.y + RAY_OFFSET;
-    const { floorY, centerY } = this._resolveFloor(mesh, fromY, deltaTime, lowDetail, useMultiProbe, track);
+    const { floorY, centerY } = this._resolveFloor(mesh, fromY, deltaTime, lowDetail, useMultiProbe);
     this.lastFloorY = floorY;
 
     const truckBottomY = floorY + this.halfHeight + SPRING.rideHeight;
@@ -240,7 +239,7 @@ export class TerrainPhysics {
     );
     const forward = this._forwardVector();
 
-    const { groundedness, controlGroundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, forward, hSpeed, lowDetail, centerY);
+    const { groundedness, controlGroundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, hSpeed, lowDetail, centerY);
 
     if (groundedness > ORIENTATION.groundednessThreshold && track) {
       this.updateTerrainOrientation(mesh, deltaTime);
@@ -360,15 +359,7 @@ export class TerrainPhysics {
    *   floorY  — the floor height the truck rides on (multi-probe lifted).
    *   centerY — the unlifted centre height, reused by the suspension passes.
    */
-  _resolveFloor(mesh, fromY, deltaTime, lowDetail, useMultiProbe, track) {
-    // Analytical fallback when no TerrainQuery is available.
-    if (!this._terrainQuery) {
-      const floorY = this._sampleFloorYAt(mesh.position.x, mesh.position.z, fromY, track, 0);
-      this._lastFloorNormal.copyFrom(UP);
-      this._lastFloorSurface = null;
-      return { floorY, centerY: floorY };
-    }
-
+  _resolveFloor(mesh, fromY, deltaTime, lowDetail, useMultiProbe) {
     const continuityOptions = this._buildSurfaceContinuityOptions();
     const fallbackFloor = Number.isFinite(this.lastFloorY) ? this.lastFloorY : 0;
 
@@ -403,7 +394,6 @@ export class TerrainPhysics {
         floorY = hit.y;
         centerY = hit.y;
         this._lastFloorNormal.copyFrom(hit.normal ?? UP);
-        this._lastFloorSurface = this._lastFloorSurface ?? this._terrainQuery.getLastResolvedSurface?.() ?? null;
       } else {
         this._lastFloorNormal.copyFrom(UP);
       }
@@ -553,7 +543,6 @@ export class TerrainPhysics {
    * that decision). `fallback` only applies when there is no track either.
    */
   _sampleFloorYAt(x, z, fromY, track, fallback = 0) {
-    if (!this._terrainQuery) return track ? track.getHeightAt(x, z) : fallback;
     return this._terrainQuery.surfaceHeightAt(x, z, track, {
       fromY,
       fast: true,
@@ -576,10 +565,6 @@ export class TerrainPhysics {
   // `center` is the already-resolved centre sample ({ y, surface }) from update();
   // only the offset probes (left/right/forward) are sampled here.
   _sampleFloorFromProbes(mesh, fromY, center, continuityOptions) {
-    if (!Number.isFinite(center.y) || this._multiProbeHalfTrack <= 0) {
-      return center;
-    }
-
     this._right.set(Math.cos(this.state.heading), 0, -Math.sin(this.state.heading));
     const offsetX = this._right.x * this._multiProbeHalfTrack;
     const offsetZ = this._right.z * this._multiProbeHalfTrack;
@@ -615,48 +600,32 @@ export class TerrainPhysics {
         center.y,
         continuityOptions
       );
-      samples.push(forwardSample);
-
-      if (this._multiProbeHalfTrack > 0) {
-        const forwardLeft = this._sampleFastSurface(
-          mesh.position.x + forward.x * lookAhead - offsetX,
-          mesh.position.z + forward.z * lookAhead - offsetZ,
-          fromY,
-          center.y,
-          continuityOptions
-        );
-        const forwardRight = this._sampleFastSurface(
-          mesh.position.x + forward.x * lookAhead + offsetX,
-          mesh.position.z + forward.z * lookAhead + offsetZ,
-          fromY,
-          center.y,
-          continuityOptions
-        );
-        samples.push(forwardLeft, forwardRight);
-      }
+      const forwardLeft = this._sampleFastSurface(
+        mesh.position.x + forward.x * lookAhead - offsetX,
+        mesh.position.z + forward.z * lookAhead - offsetZ,
+        fromY,
+        center.y,
+        continuityOptions
+      );
+      const forwardRight = this._sampleFastSurface(
+        mesh.position.x + forward.x * lookAhead + offsetX,
+        mesh.position.z + forward.z * lookAhead + offsetZ,
+        fromY,
+        center.y,
+        continuityOptions
+      );
+      samples.push(forwardSample, forwardLeft, forwardRight);
     }
 
-    const validSamples = samples.filter(sample => Number.isFinite(sample.y));
-    if (validSamples.length === 0) return center;
-
-    const highest = validSamples.reduce((best, sample) => (sample.y > best.y ? sample : best), center);
-    if (!Number.isFinite(highest.y) || highest.y <= center.y) {
-      return center;
-    }
+    const highest = samples.reduce((best, sample) => (sample.y > best.y ? sample : best), center);
+    if (highest === center) return center;
 
     const allowFullRise = highest.surface?.kind === "deck";
     const targetY = allowFullRise
       ? highest.y
       : Math.min(highest.y, center.y + this._multiProbeMaxLift);
 
-    if (!Number.isFinite(targetY) || targetY <= center.y) {
-      return center;
-    }
-
-    return {
-      y: targetY,
-      surface: highest.surface ?? center.surface ?? null,
-    };
+    return { y: targetY, surface: highest.surface };
   }
 
   // Deliberately does NOT fall back to the analytic heightfield: these are the
@@ -673,11 +642,11 @@ export class TerrainPhysics {
   }
 
   /**
-   * Sample signed slope angle in the given heading direction from floor probes.
+   * Sample signed slope angle along a horizontal unit direction from floor probes.
    */
   _sampleSlopeDegAt(x, z, direction, fwdSlopeDist, offset, fromY, track) {
-    const dirX = direction?.x ?? Math.sin(this.state.heading);
-    const dirZ = direction?.z ?? Math.cos(this.state.heading);
+    const dirX = direction.x;
+    const dirZ = direction.z;
     const ox  = x + dirX * offset;
     const oz  = z + dirZ * offset;
     const hx  = ox + dirX * fwdSlopeDist;
@@ -707,7 +676,7 @@ export class TerrainPhysics {
 
     let effectivePenetration = penetration;
 
-    if (!lowDetail && penetration > SPRING.depenetrationMinDepth && (track || this._terrainQuery)) {
+    if (!lowDetail && penetration > SPRING.depenetrationMinDepth) {
       effectivePenetration = this._applyDepenetration(mesh, deltaTime, track, penetration, truckBottomY);
     }
 
@@ -860,10 +829,10 @@ export class TerrainPhysics {
    * overly-broad version of this split did exactly that) breaks steering on
    * any fast descent, however gentle.
    *
+   * @param {number} heightHere  floor height at the truck's XZ, from _resolveFloor
    * @returns {{ groundedness: number, controlGroundedness: number, steepFalseReading: boolean }}
    */
-  _updateSuspension(mesh, track, penetration, forward, speed, lowDetail = false, centerFloorY = null) {
-    const hasSurfaceSampling = !!this._terrainQuery || !!track;
+  _updateSuspension(mesh, track, penetration, speed, lowDetail, heightHere) {
     // Base compression from current overlap depth.
     let baseCompression = Math.max(0, Math.min(1, penetration / SPRING.compressionNorm));
     // Zeroed when penetration is both large and on a face steeper than the
@@ -887,21 +856,12 @@ export class TerrainPhysics {
 
     const fromY = mesh.position.y + RAY_OFFSET;
 
-    // Reuse the centre floor already resolved this frame (update() passes it in)
-    // so the downhill passes don't re-query the truck's XZ.
-    let sampledHeightHere = Number.isFinite(centerFloorY) ? centerFloorY : null;
-    const sampleHeightHere = () => {
-      if (sampledHeightHere !== null) return sampledHeightHere;
-      sampledHeightHere = this._sampleFloorYAt(mesh.position.x, mesh.position.z, fromY, track, 0);
-      return sampledHeightHere;
-    };
-
     // The fall line (terrain gradient at the truck's XZ) is identical for both
     // downhill passes — sample it at most once per frame.
     let sampledFallLine; // undefined = not yet computed; then a Vector3 or null
     const fallLineDir = () => {
       if (sampledFallLine === undefined) {
-        sampledFallLine = this._fallLineDirection(mesh, track, sampleHeightHere(), fromY);
+        sampledFallLine = this._fallLineDirection(mesh, track, heightHere, fromY);
       }
       return sampledFallLine;
     };
@@ -910,14 +870,13 @@ export class TerrainPhysics {
     // so the truck stays "grounded" through the descent. Look down the terrain's
     // fall line (not travel direction) so it still fires while turning.
     if (
-      hasSurfaceSampling &&
       penetration < 0 &&
       penetration > -DOWNHILL_FOLLOW.maxGap &&
       speed > DOWNHILL_FOLLOW.minSpeed &&
       this.state.velocity.y < DOWNHILL_FOLLOW.vertVelMin &&
       this._lastFloorNormal.y >= STEEP_COLLIDER_MIN_NORMAL_Y &&
       fallLineDir() &&
-      this._fallLineDrops(mesh, track, fallLineDir(), sampleHeightHere(), fromY, DOWNHILL_FOLLOW.lookAhead, DOWNHILL_FOLLOW.heightDrop)
+      this._fallLineDrops(mesh, track, fallLineDir(), heightHere, fromY, DOWNHILL_FOLLOW.lookAhead, DOWNHILL_FOLLOW.heightDrop)
     ) {
       baseCompression = DOWNHILL_FOLLOW.fakeCompression;
     }
@@ -935,11 +894,10 @@ export class TerrainPhysics {
       groundedness < DOWNHILL_BOOST.groundedness &&
       penetration > -DOWNHILL_BOOST.maxGap &&
       this.state.velocity.y < DOWNHILL_BOOST.vertVelMin &&
-      hasSurfaceSampling &&
       speed > DOWNHILL_BOOST.minSpeed &&
       this._lastFloorNormal.y >= STEEP_COLLIDER_MIN_NORMAL_Y &&
       fallLineDir() &&
-      this._fallLineDrops(mesh, track, fallLineDir(), sampleHeightHere(), fromY, DOWNHILL_BOOST.lookAhead, DOWNHILL_BOOST.heightDrop)
+      this._fallLineDrops(mesh, track, fallLineDir(), heightHere, fromY, DOWNHILL_BOOST.lookAhead, DOWNHILL_BOOST.heightDrop)
     ) {
       groundedness = Math.max(groundedness, DOWNHILL_BOOST.groundedness);
     }

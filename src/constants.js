@@ -28,7 +28,6 @@ export const TRUCK_COLLISION_STEP_LIFT = 0.3;
 // across Controls, DriftPhysics, and TerrainPhysics instead of scattered literals.
 export const GROUNDEDNESS = {
   STEER:       0.1,  // minimal contact: steering + acceleration authority
-  VISUAL_LEAN: 0.2,  // partial contact: body roll / pitch lean
   TERRAIN:     0.3,  // solid contact: terrain orientation + roughness bumps
 };
 
