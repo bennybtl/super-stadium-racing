@@ -120,6 +120,21 @@ const AIR_SPIN = {
   nosePull:   1.1,  // pull of the nose toward the flight path (rad/s² per rad)
 };
 
+/**
+ * Landing at a bad angle to the ground: the truck settles slowly, slides and
+ * loses speed until it's back on its wheels. `state.crooked` runs from 0 (within
+ * `slack`, a clean landing) to 1 (`full` or worse), then fades.
+ */
+const LANDING = {
+  minAirTime: 0.3,   // shorter hops always land clean (s)
+  slack:      0.45,  // pitch or roll off the ground's angle that costs nothing (rad, ~26°)
+  full:       1.0,   // angle with the full cost (rad, ~57°)
+  recovery:   2.5,   // how fast the truck gathers itself (s⁻¹)
+  gripLoss:   0.7,   // grip lost at worst (0–1)
+  speedLoss:  0.8,   // speed scrubbed off at worst (s⁻¹)
+  slowSettle: 0.6,   // how much slower the truck levels at worst (0–1)
+};
+
 /** Vertical jitter impulses over rough terrain. */
 const ROUGHNESS = {
   minGroundedness:  GROUNDEDNESS.TERRAIN,   // minimum groundedness to apply bumps
@@ -212,6 +227,7 @@ export class TerrainPhysics {
     this._smoothedGroundedness = 0;
     this.state.flightPitch = this.state.terrainRoll = 0;
     this.state.pitchRate = this.state.rollRate = 0;
+    this.state.airTime = this.state.crooked = 0;
     this._bumpAccumulator = 0;
     this._normalSampleTimer = 0;
   }
@@ -282,7 +298,9 @@ export class TerrainPhysics {
     // decays. Only while grounded — airborne grip is already gated by
     // groundedness, and off-contact bounce shouldn't count.
     const bounceSpeed = isGrounded ? Math.max(0, this.state.velocity.dot(this._lastFloorNormal)) : 0;
-    const plantTarget = isGrounded ? Math.max(PLANT.minGrip, 1 - bounceSpeed / PLANT.vRef) : 1;
+    const plantTarget = isGrounded
+      ? Math.max(PLANT.minGrip, 1 - bounceSpeed / PLANT.vRef) * (1 - LANDING.gripLoss * this.state.crooked)
+      : 1;
     const plf = 1 - Math.exp(-PLANT.smoothing * deltaTime);
     this._plantedness += (plantTarget - this._plantedness) * plf;
     this.state.plantedness = this._plantedness;
@@ -722,6 +740,7 @@ export class TerrainPhysics {
       st.rollRate *= keep;
       st.flightPitch += st.pitchRate * deltaTime;
       st.terrainRoll += st.rollRate * deltaTime;
+      st.airTime += deltaTime;
       return;
     }
 
@@ -733,8 +752,20 @@ export class TerrainPhysics {
     const pitch = badNormal ? 0 : slopeAngle(forward, PITCH.maxAngle);
     const roll = badNormal ? st.terrainRoll : slopeAngle(this._right, ORIENTATION.maxRoll);
 
-    const dPitch = (pitch - st.flightPitch) * (1 - Math.exp(-PITCH.smoothingRate * deltaTime));
-    const dRoll = (roll - st.terrainRoll) * (1 - Math.exp(-ORIENTATION.fastSmoothingRate * deltaTime));
+    if (st.airTime >= LANDING.minAirTime && !badNormal) {
+      const off = Math.max(Math.abs(pitch - st.flightPitch), Math.abs(roll - st.terrainRoll));
+      st.crooked = clamp01((off - LANDING.slack) / (LANDING.full - LANDING.slack));
+    }
+    st.airTime = 0;
+    if (st.crooked > 0) {
+      st.velocity.scaleInPlace(Math.exp(-LANDING.speedLoss * st.crooked * deltaTime));
+      st.crooked *= Math.exp(-LANDING.recovery * deltaTime);
+      if (st.crooked < 0.01) st.crooked = 0;
+    }
+
+    const settle = deltaTime * (1 - LANDING.slowSettle * st.crooked);
+    const dPitch = (pitch - st.flightPitch) * (1 - Math.exp(-PITCH.smoothingRate * settle));
+    const dRoll = (roll - st.terrainRoll) * (1 - Math.exp(-ORIENTATION.fastSmoothingRate * settle));
     st.flightPitch += dPitch;
     st.terrainRoll += dRoll;
 

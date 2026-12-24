@@ -8,7 +8,7 @@ const FORWARD = new Vector3(0, 0, 1);
 function makePhysics() {
   const state = {
     heading: 0, velocity: new Vector3(0, 0, 20), surfaceNormal: new Vector3(0, 1, 0),
-    flightPitch: 0, terrainRoll: 0, pitchRate: 0, rollRate: 0,
+    flightPitch: 0, terrainRoll: 0, pitchRate: 0, rollRate: 0, airTime: 0, crooked: 0,
   };
   return { state, physics: new TerrainPhysics(state, 0.4, null) };
 }

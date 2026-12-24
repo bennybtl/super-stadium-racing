@@ -317,6 +317,8 @@ export class Truck {
       flightPitch: 0,
       pitchRate: 0,
       rollRate: 0,
+      airTime: 0,
+      crooked: 0,
       isSpinningOut: false,
       slipAngle: 0,
       boostActive: false,
