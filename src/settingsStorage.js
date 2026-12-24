@@ -22,6 +22,10 @@ export const DEFAULT_CONTROLS_SETTINGS = {
     'Zoom In': 'Equal',
     'Zoom Out': 'Minus',
   },
+  // Non-keybinding driving preferences.
+  drivingOptions: {
+    separateHandbrake: false, // false: both brake keys brake and slide the truck
+  },
   editor: {
     'Move Forward': 'W',
     'Move Backward': 'S',
@@ -92,6 +96,12 @@ function normalizeControlsSettings(candidate) {
     driving: {
       ...DEFAULT_CONTROLS_SETTINGS.driving,
       ...(candidate?.driving || {}),
+    },
+    drivingOptions: {
+      separateHandbrake: Boolean(
+        candidate?.drivingOptions?.separateHandbrake
+        ?? DEFAULT_CONTROLS_SETTINGS.drivingOptions.separateHandbrake
+      ),
     },
     editor: {
       ...DEFAULT_CONTROLS_SETTINGS.editor,

@@ -194,7 +194,8 @@ export class Controls {
       this.handleBackwardInput(forward, deltaTime, input.brake, terrainGripMultiplier);
     }
 
-    if (this.state.handbrake > 0) this._applyHandbrakeDrag(forward, deltaTime, terrainGripMultiplier);
+    // Braking already slows the truck; the locked wheels don't add to it.
+    if (this.state.handbrake > 0 && (input.forward || !input.back)) this._applyHandbrakeDrag(forward, deltaTime, terrainGripMultiplier);
   }
 
   /** Locked rear wheels scrub speed along the heading; the slide itself is DriftPhysics' job. */
@@ -292,8 +293,9 @@ export class Controls {
     const forwardSpeed = this.state.velocity.dot(forward);
     const speed = this.state.velocity.length();
 
-    if (forwardSpeed > 0.5) {
-      // Moving forward - apply brakes, as hard as the ground lets the tires hold
+    if (forwardSpeed > 0.5 || this.state.handbrake > 0) {
+      // Moving forward (or spun round mid-slide, which mustn't become reverse
+      // gear) - apply brakes, as hard as the ground lets the tires hold
       const brakeGrip = terrainGripMultiplier / BRAKE_REF_GRIP;
       const brakeScale = -this.state.braking * brakeGrip * brakeIntensity * deltaTime;
       this.state.velocity.x += this.state.velocity.x * brakeScale;

@@ -534,7 +534,8 @@ const backdropStyle = {
   backgroundRepeat: 'repeat',
 };
 
-const drivingBindings = computed(() => loadControlsSettings().driving);
+// Re-read on every screen change, so edits made in Settings show on return.
+const controlsSettings = computed(() => (store.screen, loadControlsSettings()));
 
 // KeyboardEvent.code -> a short label for the pause-menu keycaps, e.g.
 // "KeyW" -> "W", "Backslash" -> "\". Falls back to the raw code for anything
@@ -553,7 +554,7 @@ function formatKeyCode(code) {
 // The pause menu's keycap grid — mirrors the driving bindings plus the two
 // fixed (non-rebindable) toggles and the menu key itself.
 const pauseControls = computed(() => {
-  const b = drivingBindings.value;
+  const { driving: b, drivingOptions } = controlsSettings.value;
   return [
     { label: 'Menu', key: 'Esc' },
     { label: 'Nitro', key: formatKeyCode(b['Use Nitro']) },
@@ -564,7 +565,7 @@ const pauseControls = computed(() => {
     { label: 'Left', key: formatKeyCode(b['Steer Left']) },
     { label: 'Brake / Reverse', key: formatKeyCode(b['Brake/Reverse']) },
     { label: 'Right', key: formatKeyCode(b['Steer Right']) },
-    { label: 'Handbrake', key: formatKeyCode(b['Handbrake']) },
+    { label: drivingOptions.separateHandbrake ? 'Handbrake' : 'Brake (2nd key)', key: formatKeyCode(b['Handbrake']) },
     { label: 'Debug', key: formatKeyCode(b['Toggle Debug']) },
   ];
 });

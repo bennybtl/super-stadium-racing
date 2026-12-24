@@ -21,10 +21,24 @@
 
     <div class="my-8">
       <div v-for="(binding, action) in visibleBindings" :key="action" class="flex items-center justify-center mb-5">
-        <div class="w-1/2 pr-4 text-right font-bold text-white uppercase italic tracking-wider">{{ action }}</div>
+        <div class="w-1/2 pr-4 text-right font-bold text-white uppercase italic tracking-wider">{{ actionLabel(action) }}</div>
         <div class="w-1/2 flex items-center">
           <button class="text-lg py-2 px-6 rounded-md bg-[#222] text-white cursor-pointer border-0" @click="startRemap(action)">
             {{ remappingAction === action ? 'Press a key...' : binding }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Driving-only preferences (not keybindings) -->
+      <div v-if="activeMode === 'driving'" class="flex items-center justify-center mb-5">
+        <div class="w-1/2 pr-4 text-right font-bold text-white uppercase italic tracking-wider">Separate Handbrake</div>
+        <div class="w-1/2 flex items-center">
+          <button
+            class="text-lg py-2 px-6 rounded-md text-white cursor-pointer border-0"
+            :class="keyBindings.drivingOptions.separateHandbrake ? 'bg-sky-600' : 'bg-[#222]'"
+            @click="toggleSeparateHandbrake()"
+          >
+            {{ keyBindings.drivingOptions.separateHandbrake ? 'On' : 'Off' }}
           </button>
         </div>
       </div>
@@ -108,6 +122,16 @@ onMounted(() => {
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onRemapKeyDown, true);
 });
+
+// With one brake, the handbrake key is just a second key for it.
+function actionLabel(action) {
+  return action === 'Handbrake' && !keyBindings.value.drivingOptions.separateHandbrake ? 'Brake (2nd key)' : action;
+}
+
+function toggleSeparateHandbrake() {
+  keyBindings.value.drivingOptions.separateHandbrake = !keyBindings.value.drivingOptions.separateHandbrake;
+  persistBindings();
+}
 
 function toggleInvertZoom() {
   keyBindings.value.editorOptions.invertZoomScroll = !keyBindings.value.editorOptions.invertZoomScroll;
