@@ -6,6 +6,7 @@ const DRIVING_BINDING_KEYS = {
   back: "Brake/Reverse",
   left: "Steer Left",
   right: "Steer Right",
+  handbrake: "Handbrake",
   boost: "Use Nitro",
   reset: "Reset Truck",
   cycleCamera: "Cycle Camera",
@@ -20,6 +21,7 @@ const DEFAULT_DRIVING_CODES = {
   back: "KeyS",
   left: "KeyA",
   right: "KeyD",
+  handbrake: "Space",
   boost: "KeyQ",
   reset: "KeyR",
   cycleCamera: "KeyC",
@@ -43,6 +45,7 @@ function resolveDrivingCodes() {
     back: getCode("back"),
     left: getCode("left"),
     right: getCode("right"),
+    handbrake: getCode("handbrake"),
     boost: getCode("boost"),
     reset: getCode("reset"),
     cycleCamera: getCode("cycleCamera"),
@@ -68,7 +71,8 @@ export class InputManager {
       forward: false, 
       back: false, 
       left: false, 
-      right: false 
+      right: false,
+      handbrake: false
     };
     
     // Callbacks for special actions
@@ -113,6 +117,7 @@ export class InputManager {
     if (e.code === this.drivingCodes.back) this.input.back = true;
     if (e.code === this.drivingCodes.left) this.input.left = true;
     if (e.code === this.drivingCodes.right) this.input.right = true;
+    if (e.code === this.drivingCodes.handbrake) this.input.handbrake = true;
 
     // Zoom keeps stepping while held; every other action fires once per press.
     if (e.code === this.drivingCodes.zoomIn) {
@@ -173,6 +178,7 @@ export class InputManager {
     if (e.code === this.drivingCodes.back) this.input.back = false;
     if (e.code === this.drivingCodes.left) this.input.left = false;
     if (e.code === this.drivingCodes.right) this.input.right = false;
+    if (e.code === this.drivingCodes.handbrake) this.input.handbrake = false;
   }
 
   getMovementInput() {

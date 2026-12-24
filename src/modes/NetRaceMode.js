@@ -17,7 +17,7 @@ import { rngStream } from "../sim/rng.js";
 // input stream — enough to survive a dropped packet, one rising edge server-side.
 const PRESS_HOLD_FRAMES = 4;
 const TRUCK_STATUS_UI_INTERVAL_MS = 200;
-const NEUTRAL = Object.freeze({ s: 0, g: 0, b: false, r: false });
+const NEUTRAL = Object.freeze({ s: 0, g: 0, b: false, r: false, h: false });
 
 /**
  * NetRaceMode — a server-authoritative online race (docs/MULTIPLAYER.md,
@@ -243,6 +243,7 @@ export class NetRaceMode extends DriveMode {
           g: m.forward ? 1 : m.back ? -1 : 0,
           b: boostFrames > 0,
           r: resetFrames > 0,
+          h: m.handbrake,
         };
       }
       if (boostFrames > 0) boostFrames--;

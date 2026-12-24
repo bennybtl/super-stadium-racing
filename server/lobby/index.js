@@ -226,7 +226,7 @@ function startCountdown(reason) {
 
 // ── Tick loop ────────────────────────────────────────────────────────────────
 // Input log: one entry per player whenever their applied frame changes —
-// [tick, playerIndex, s, g, b, r]. Replaying it (holding each value until the
+// [tick, playerIndex, s, g, b, r, h]. Replaying it (holding each value until the
 // next entry) through the same sim reproduces the race (Phase 7).
 const inputLog = [];
 const lastLogged = players.map(() => NEUTRAL_FRAME);
@@ -237,8 +237,8 @@ function stepOnce() {
     const { frame, boostPressed, respawnPressed } = p.inputs.take(tick);
     if (tick < goTick) return; // grid: handbrake on, no controls until GO
     const prev = lastLogged[i];
-    if (frame.s !== prev.s || frame.g !== prev.g || frame.b !== prev.b || frame.r !== prev.r) {
-      inputLog.push([tick, i, frame.s, frame.g, frame.b ? 1 : 0, frame.r ? 1 : 0]);
+    if (frame.s !== prev.s || frame.g !== prev.g || frame.b !== prev.b || frame.r !== prev.r || frame.h !== prev.h) {
+      inputLog.push([tick, i, frame.s, frame.g, frame.b ? 1 : 0, frame.r ? 1 : 0, frame.h ? 1 : 0]);
       lastLogged[i] = frame;
     }
     if (boostPressed) sim.requestBoost(p.id);

@@ -4,7 +4,7 @@
  * (docs/MULTIPLAYER.md, Phase 3).
  *
  * Wire frame (client → server, one per tick):
- *   { t: tick, s: steer -1..1, g: throttle -1..1, b: boostHeld, r: respawnHeld }
+ *   { t: tick, s: steer -1..1, g: throttle -1..1, b: boostHeld, r: respawnHeld, h: handbrakeHeld }
  *
  * Rules:
  *   - malformed fields are normalised (non-finite → 0, analog clamped to ±1,
@@ -35,12 +35,12 @@ export { NEUTRAL_FRAME, toTruckInput };
 
 const clampUnit = (v) => (Number.isFinite(v) ? Math.max(-1, Math.min(1, v)) : 0);
 
-/** A clean `{ t, s, g, b, r }` from untrusted data, or null without a usable tick. */
+/** A clean `{ t, s, g, b, r, h }` from untrusted data, or null without a usable tick. */
 export function sanitizeFrame(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const t = raw.t;
   if (!Number.isInteger(t) || t < 0) return null;
-  return { t, s: clampUnit(raw.s), g: clampUnit(raw.g), b: raw.b === true, r: raw.r === true };
+  return { t, s: clampUnit(raw.s), g: clampUnit(raw.g), b: raw.b === true, r: raw.r === true, h: raw.h === true };
 }
 
 /** One player's pending frames and last applied input. */
@@ -75,7 +75,7 @@ export class PlayerInputs {
 
   /**
    * The frame to apply at `tick`: the one received for it, else the last
-   * applied one (steer and throttle released once it's stale). Also reports the boost/respawn rising edges.
+   * applied one (steer, throttle and handbrake released once it's stale). Also reports the boost/respawn rising edges.
    */
   take(tick) {
     const real = this._pending.get(tick);
@@ -87,9 +87,9 @@ export class PlayerInputs {
     if (real) {
       this.lastProcessedTick = tick;
       this._missed = 0;
-    } else if (++this._missed > MAX_HOLD_TICKS && (prev.s !== 0 || prev.g !== 0)) {
+    } else if (++this._missed > MAX_HOLD_TICKS && (prev.s !== 0 || prev.g !== 0 || prev.h)) {
       // The held flags stay, so a button still down on return isn't a new press.
-      frame = { ...prev, s: 0, g: 0 };
+      frame = { ...prev, s: 0, g: 0, h: false };
     }
     this._last = frame;
     return {

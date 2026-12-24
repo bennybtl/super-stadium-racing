@@ -512,7 +512,7 @@ internals can differ slightly and a landing may need one more small correction.
 Client → server, per tick:
 
 ```
-{ t: tick, s: steer(-1..1), g: throttle(-1..1), b: boostHeld, r: respawnRequest }
+{ t: tick, s: steer(-1..1), g: throttle(-1..1), b: boostHeld, r: respawnRequest, h: handbrakeHeld }
 ```
 
 Server → client, 20 Hz:

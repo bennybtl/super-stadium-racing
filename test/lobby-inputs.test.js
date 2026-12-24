@@ -4,7 +4,7 @@ import { PlayerInputs, sanitizeFrame, toTruckInput, WINDOW_AHEAD, MAX_HOLD_TICKS
 describe('lobby input ingest', () => {
   it('normalises untrusted frames', () => {
     expect(sanitizeFrame({ t: 5, s: 9, g: -Infinity, b: 'yes', r: 1 }))
-      .toEqual({ t: 5, s: 1, g: 0, b: false, r: false });
+      .toEqual({ t: 5, s: 1, g: 0, b: false, r: false, h: false });
     expect(sanitizeFrame({ t: 1.5 })).toBeNull();
     expect(sanitizeFrame({ t: -1 })).toBeNull();
     expect(sanitizeFrame('junk')).toBeNull();
@@ -33,11 +33,11 @@ describe('lobby input ingest', () => {
 
   it('releases the controls of a player who has gone silent', () => {
     const p = new PlayerInputs();
-    p.offer({ t: 0, g: 1, s: -1, b: true }, 0);
+    p.offer({ t: 0, g: 1, s: -1, b: true, h: true }, 0);
     p.take(0);
     for (let t = 1; t <= MAX_HOLD_TICKS; t++) expect(p.take(t).frame).toMatchObject({ g: 1, s: -1 });
     const t = MAX_HOLD_TICKS + 1;
-    expect(p.take(t).frame).toMatchObject({ g: 0, s: 0 });
+    expect(p.take(t).frame).toMatchObject({ g: 0, s: 0, h: false });
     // Back again, boost still held: driving resumes, no second boost.
     p.offer({ t: t + 1, g: 1, b: true }, t + 1);
     expect(p.take(t + 1)).toMatchObject({ extrapolated: false, boostPressed: false, frame: { g: 1 } });
@@ -55,7 +55,8 @@ describe('lobby input ingest', () => {
   });
 
   it('maps frames to the truck controls', () => {
-    expect(toTruckInput({ s: -0.6, g: 1 })).toEqual({ forward: true, back: false, left: true, right: false, steer: -0.6 });
-    expect(toTruckInput({ s: 0.05, g: -0.5 })).toEqual({ forward: false, back: true, left: false, right: false, steer: 0 });
+    expect(toTruckInput({ s: -0.6, g: 1 })).toEqual({ forward: true, back: false, left: true, right: false, handbrake: false, steer: -0.6 });
+    expect(toTruckInput({ s: 0.05, g: -0.5 })).toEqual({ forward: false, back: true, left: false, right: false, handbrake: false, steer: 0 });
+    expect(toTruckInput({ s: 0, g: 1, h: true }).handbrake).toBe(true);
   });
 });

@@ -666,7 +666,10 @@ export class TruckBody {
     const h = state.heading ?? 0;
     const fwdSpeed = state.velocity.x * Math.sin(h) + state.velocity.z * Math.cos(h);
     const radius = this._wheelRadius || 0.36;
-    this._wheelSpin = (this._wheelSpin + (fwdSpeed / radius) * dt) % (Math.PI * 2);
+    const roll = (fwdSpeed / radius) * dt;
+    this._wheelSpin = (this._wheelSpin + roll) % (Math.PI * 2);
+    // The handbrake locks the rear wheels.
+    if (!(state.handbrake > 0)) this._rearWheelSpin = ((this._rearWheelSpin ?? 0) + roll) % (Math.PI * 2);
 
     for (let i = 0; i < this._wheels.length; i++) {
       const w = this._wheels[i];
@@ -678,7 +681,7 @@ export class TruckBody {
       w.mesh.position.y = baseY + susTravel;
 
       // Roll all wheels around their axle (local X).
-      w.mesh.rotation.x = this._wheelSpin;
+      w.mesh.rotation.x = w.isFront ? this._wheelSpin : (this._rearWheelSpin ?? 0);
 
       // Steer front wheels around local Y
       if (w.isFront) {

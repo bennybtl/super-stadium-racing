@@ -564,6 +564,7 @@ const pauseControls = computed(() => {
     { label: 'Left', key: formatKeyCode(b['Steer Left']) },
     { label: 'Brake / Reverse', key: formatKeyCode(b['Brake/Reverse']) },
     { label: 'Right', key: formatKeyCode(b['Steer Right']) },
+    { label: 'Handbrake', key: formatKeyCode(b['Handbrake']) },
     { label: 'Debug', key: formatKeyCode(b['Toggle Debug']) },
   ];
 });

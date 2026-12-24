@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { tangentBasis } from "./surface-math.js";
 import { smoothstep } from "../utils/math-utils.js";
+import { HANDBRAKE } from "./Controls.js";
 
 // ─── Grip / drift ────────────────────────────────────────────────────────────
 //
@@ -28,6 +29,9 @@ const LOW_SPEED_LATERAL_DAMP = 5;
 /** The same damp expressed as a per-1/60s-step removed fraction, so it can blend
  *  directly with the grip curve's per-step scrub. */
 const LOW_SPEED_DAMP_PER_STEP = 1 - Math.exp(-LOW_SPEED_LATERAL_DAMP / 60);
+
+/** The handbrake's cap on that same per-step scrub. */
+const HANDBRAKE_DAMP_PER_STEP = 1 - Math.exp(-HANDBRAKE.slideDecay / 60);
 
 /** Half-width of the grip curve's C¹ blend window around driftThreshold, as a
  *  fraction of the threshold. Inside the window the (unclamped) grip-zone taper
@@ -127,7 +131,13 @@ export class DriftPhysics {
     // to the (dt·60) power to stay framerate-independent; at driftability 0 this
     // reproduces the old below-gate exp(-LOW_SPEED_LATERAL_DAMP·dt) exactly.
     const perStepCurve = Math.min(1, Math.max(0, gripMultiplier));
-    const perStep = LOW_SPEED_DAMP_PER_STEP + (perStepCurve - LOW_SPEED_DAMP_PER_STEP) * driftability;
+    let perStep = LOW_SPEED_DAMP_PER_STEP + (perStepCurve - LOW_SPEED_DAMP_PER_STEP) * driftability;
+    // Handbrake: cap the correction so the rear lets go at any slip angle. A cap,
+    // not a multiplier: slides already past it stay exactly as floaty as before.
+    const handbrake = this.state.handbrake;
+    if (handbrake > 0) {
+      perStep += (Math.min(perStep, HANDBRAKE_DAMP_PER_STEP) - perStep) * handbrake;
+    }
     const retained = Math.pow(1 - perStep, deltaTime * 60);
     this._setSurfaceVelocity(surfaceForward, forwardVelocity, surfaceRight, lateralSpeed * retained, surfaceNormal, normalVelocity);
 

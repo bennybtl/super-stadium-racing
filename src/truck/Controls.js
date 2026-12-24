@@ -106,6 +106,20 @@ const SURFACE_LOOSE_MIN_GRIP = 0.15;
  */
 const CONTACT_SCALE = 0.39;
 
+// ─── Handbrake ──────────────────────────────────────────────────────────────
+// Lets the player start a slide on purpose: the rear lets go, the truck swings
+// harder and scrubs speed. Only works from a forward roll; `state.handbrake`
+// (0..1) is how much of it is in effect.
+export const HANDBRAKE = {
+  fadeLowSpeed: 3,   // m/s — no effect at or below this…
+  fadeHighSpeed: 10, // …full effect from here up
+  onsetRate: 15,     // s⁻¹ — how fast it bites
+  releaseRate: 6,    // s⁻¹ — how fast grip comes back on release
+  steerBoost: 0.6,   // extra turn rate at full effect
+  slideDecay: 1.5,   // s⁻¹ — sideways speed dies no faster than this while held
+  drag: 0.6,         // s⁻¹ — forward speed lost on packed dirt (scales with grip)
+};
+
 /**
  * Handles input processing and acceleration/braking
  */
@@ -126,6 +140,7 @@ export class Controls {
     this._yawRate = 0; // last applied heading change rate (rad/s), carried when airborne
     this._steerAmount = 0; // eased steering position, -1 (left) .. 1 (right)
     this._throttleBreak = 0; // smoothed power-oversteer break, 0..MAX_THROTTLE_BREAK
+    this.state.handbrake = 0; // how much handbrake is in effect, 0..1
     this._loadShift = 0; // smoothed weight-transfer direction, -1 (front/brake) .. 1 (rear/throttle)
   }
 
@@ -134,7 +149,8 @@ export class Controls {
       // Invert steering when reversing so the truck turns the natural direction
       this._forward.set(Math.sin(this.state.heading), 0, Math.cos(this.state.heading));
       const fwdSpeed = this.state.velocity.dot(this._forward);
-      const steerSign = fwdSpeed < 0 ? -1 : 1;
+      // (not mid-handbrake turn: there the truck is spinning, not reversing).
+      const steerSign = fwdSpeed < 0 && !(this.state.handbrake > 0) ? -1 : 1;
 
       // After a head-on collision the truck bounces straight back; ignore steering
       // during that window so held input can't curve the rebound off-line.
@@ -195,6 +211,31 @@ export class Controls {
     } else if (input.back) {
       this.handleBackwardInput(forward, deltaTime, input.brake, terrainGripMultiplier);
     }
+
+    if (this.state.handbrake > 0) this._applyHandbrakeDrag(forward, deltaTime, terrainGripMultiplier);
+  }
+
+  /** Locked rear wheels scrub speed along the heading; the slide itself is DriftPhysics' job. */
+  _applyHandbrakeDrag(forward, deltaTime, terrainGripMultiplier) {
+    const dir = this._surfaceDriveDir(forward);
+    const v = this.state.velocity;
+    const rate = HANDBRAKE.drag * this.state.handbrake * (terrainGripMultiplier / BRAKE_REF_GRIP);
+    const lost = v.dot(dir) * (1 - Math.exp(-rate * deltaTime));
+    v.x -= dir.x * lost;
+    v.y -= dir.y * lost;
+    v.z -= dir.z * lost;
+  }
+
+  /** Ease `state.handbrake` toward the key. It bites only from a forward roll, but
+   *  once biting it holds through a spin, until the truck is nearly stopped. */
+  _updateHandbrake(input, speed, fwdSpeed, controlGroundedness, deltaTime) {
+    const current = this.state.handbrake;
+    const held = !!input.handbrake && controlGroundedness > GROUNDEDNESS.STEER && (current > 0 || fwdSpeed > 0);
+    const target = held ? smoothstep(HANDBRAKE.fadeLowSpeed, HANDBRAKE.fadeHighSpeed, speed) : 0;
+    if (current === target) return;
+    const rate = target > current ? HANDBRAKE.onsetRate : HANDBRAKE.releaseRate;
+    const next = current + (target - current) * (1 - Math.exp(-rate * deltaTime));
+    this.state.handbrake = target === 0 && next < 0.01 ? 0 : next;
   }
 
   /** Drive direction: heading projected onto the surface tangent plane so engine
@@ -382,6 +423,7 @@ export class Controls {
     // Detect acceleration state for weight-transfer model.
     this._forward.set(Math.sin(this.state.heading), 0, Math.cos(this.state.heading));
     const fwdSpeed = this.state.velocity.dot(this._forward);
+    this._updateHandbrake(input, speed, fwdSpeed, controlGroundedness, deltaTime);
     const isAccelerating = !!input.forward && fwdSpeed >= -0.5;
     const isDecelerating = !!input.back    && fwdSpeed >  0.5;
 
@@ -414,7 +456,8 @@ export class Controls {
       baseAuthority
         - rearLoad * THROTTLE_UNDERSTEER_GAIN
         + frontLoad * BRAKE_OVERSTEER_GAIN);
-    const effectiveTurnSpeed = this.state.turnSpeed * steerAuthority * CONTACT_SCALE;
+    const effectiveTurnSpeed = this.state.turnSpeed * steerAuthority * CONTACT_SCALE
+      * (1 + HANDBRAKE.steerBoost * this.state.handbrake);
 
     const lateralGripFactor = Math.max(MIN_LATERAL_GRIP_FACTOR, 1 - speedRatio * LATERAL_GRIP_SPEED_TAPER);
     const effectiveGrip = this.state.grip * lateralGripFactor * terrainGripMultiplier * contact * this.state.plantedness;

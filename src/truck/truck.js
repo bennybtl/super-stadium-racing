@@ -323,6 +323,7 @@ export class Truck {
       flipping: 0,
       isSpinningOut: false,
       slipAngle: 0,
+      handbrake: 0,        // how much of the player's handbrake is in effect, 0..1
       boostActive: false,
       boostTimer: 0,
 
@@ -842,7 +843,7 @@ export class Truck {
       profile('truck.tireMarks', () => {
         const driftMark = Math.min(1, Math.max(0, this.state.slipAngle - this.state.driftThreshold) * 4);
         const fwdSpeed = this.state.velocity.x * this._forward.x + this.state.velocity.z * this._forward.z;
-        const brakeMark = input.back && fwdSpeed > TIRE_MARK_BRAKE_SPEED
+        const brakeMark = (input.back || this.state.handbrake > 0) && fwdSpeed > TIRE_MARK_BRAKE_SPEED
           ? Math.min(1, (fwdSpeed - TIRE_MARK_BRAKE_SPEED) / 8)
           : 0;
         // Water leaves no rubber; bridge decks do, so this checks the painted

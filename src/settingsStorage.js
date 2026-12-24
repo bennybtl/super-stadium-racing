@@ -13,6 +13,7 @@ export const DEFAULT_CONTROLS_SETTINGS = {
     'Brake/Reverse': 'KeyS',
     'Steer Left': 'KeyA',
     'Steer Right': 'KeyD',
+    Handbrake: 'Space',
     'Use Nitro': 'KeyQ',
     'Reset Truck': 'KeyR',
     'Cycle Camera': 'KeyC',

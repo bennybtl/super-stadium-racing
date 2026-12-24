@@ -81,10 +81,11 @@ const loadTrack = (key) => {
   return t;
 };
 
-/** Scripted player input for a tick: throttle, a weave, nitro taps. */
+/** Scripted player input for a tick: throttle, a weave, nitro taps, handbrake turns. */
 function frameAt(tick) {
   const s = Math.sin(tick / 45) > 0.2 ? 1 : Math.sin(tick / 45) < -0.2 ? -1 : 0;
-  return { s, g: tick % 400 < 360 ? 1 : -1, b: tick % 300 >= 240 && tick % 300 < 244, r: false };
+  return { s, g: tick % 400 < 360 ? 1 : -1, b: tick % 300 >= 240 && tick % 300 < 244, r: false,
+    h: tick % 250 >= 150 && tick % 250 < 190 };
 }
 
 /** The server: a real headless race, driven the way server/lobby/index.js drives it. */

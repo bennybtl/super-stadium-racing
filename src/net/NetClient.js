@@ -271,7 +271,7 @@ export class NetClient {
   }
 
   /**
-   * Send `frame` ({ s, g, b, r }) for every tick that's now due. Call once per
+   * Send `frame` ({ s, g, b, r, h }) for every tick that's now due. Call once per
    * rendered frame; the same held input covers each tick in between. Returns
    * the ticks sent (a predicting client simulates exactly these).
    */
@@ -279,7 +279,7 @@ export class NetClient {
     if (!this.welcome || !this.clock.ready) return [];
     const ticks = this.stamper.ticksToSend(this.clock, this._now());
     for (const t of ticks) {
-      this._send({ type: 'input', t, s: frame.s, g: frame.g, b: frame.b, r: frame.r });
+      this._send({ type: 'input', t, s: frame.s, g: frame.g, b: frame.b, r: frame.r, h: !!frame.h });
     }
     return ticks;
   }
