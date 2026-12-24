@@ -34,7 +34,6 @@ export const DEFAULT_PATH_CONFIG = {
   // Floor is low enough that the grip limit below (not this clamp) sets the
   // speed for tight corners — hairpins need to drop well under the old 15.
   minSpeedFactor: 9,
-  maxDecel: 22,
   curveWindowUnits: 9,
   // Lateral grip budget (world units/s² per unit of skill pace). Corner
   // target speed is v = pace * sqrt(grip * radius): the fastest the truck
@@ -75,7 +74,6 @@ export class AIPathPlanner {
     this.waypointStep = config.waypointStep ?? DEFAULT_PATH_CONFIG.waypointStep;
     this.baseSpeedFactor = config.baseSpeedFactor ?? DEFAULT_PATH_CONFIG.baseSpeedFactor;
     this.minSpeedFactor = config.minSpeedFactor ?? DEFAULT_PATH_CONFIG.minSpeedFactor;
-    this.maxDecel = config.maxDecel ?? DEFAULT_PATH_CONFIG.maxDecel;
     this.curveWindowUnits = config.curveWindowUnits ?? DEFAULT_PATH_CONFIG.curveWindowUnits;
     this.lateralAccel = config.lateralAccel ?? DEFAULT_PATH_CONFIG.lateralAccel;
     this.lateralAccelSharp = config.lateralAccelSharp ?? DEFAULT_PATH_CONFIG.lateralAccelSharp;
@@ -168,7 +166,6 @@ export class AIPathPlanner {
     const STEP = this.waypointStep;
     const BASE_SPEED = this.baseSpeedFactor * d.pace;
     const MIN_SPEED = this.minSpeedFactor * d.pace;
-    const MAX_DECEL = this.maxDecel;
     const CURVE_WINDOW_UNITS = this.curveWindowUnits;
     const LAT_GENTLE = this.lateralAccel;
     const LAT_SHARP = this.lateralAccelSharp;
@@ -444,13 +441,18 @@ export class AIPathPlanner {
     }
 
     // Backward pass: cap each point's speed so it can brake to the next one.
+    // The brakes shed speed in proportion to speed (Controls.handleBackwardInput),
+    // so full brake loses the same m/s over every metre: the truck's
+    // braking stat, scaled by the terrain's grip relative to packed dirt.
+    const braking = d.truck?.state?.braking ?? 1;
     for (let i = P - 2; i >= 0; i--) {
       const curr = d.path[i];
       const next = d.path[i + 1];
       const dx = next.x - curr.x;
       const dz = next.z - curr.z;
       const dist = Math.sqrt(dx * dx + dz * dz);
-      const maxAllowed = Math.sqrt(next.speed * next.speed + 2 * MAX_DECEL * dist);
+      const grip = terrainManager?.getTerrainAt({ x: curr.x, z: curr.z })?.gripMultiplier ?? BASELINE_GRIP;
+      const maxAllowed = next.speed + braking * (grip / BASELINE_GRIP) * dist;
       if (curr.speed > maxAllowed) curr.speed = maxAllowed;
     }
 
