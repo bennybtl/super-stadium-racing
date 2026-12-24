@@ -680,7 +680,7 @@ export class Truck {
       this.controls.updateSteering(input, effectiveTurnSpeed, controlGroundedness, deltaTime)
     );
     profile('truck.controls.acceleration', () =>
-      this.controls.updateAcceleration(input, this._forward, controlGroundedness, deltaTime)
+      this.controls.updateAcceleration(input, this._forward, controlGroundedness, deltaTime, terrainGripMultiplier)
     );
 
     // Apply drag

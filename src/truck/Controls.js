@@ -19,6 +19,12 @@ const GEAR_COUNT = 4;
  */
 export const SOFT_CAP_FACTOR = 1.2;
 
+/**
+ * Terrain grip (see TERRAIN_TYPES) at which `braking` acts at face value: packed
+ * dirt. Brakes bite harder on grippier ground and fade on slicker ground.
+ */
+const BRAKE_REF_GRIP = 2.0;
+
 // ─── Power oversteer / launch break ─────────────────────────────────────────
 /** How strongly throttle overwhelms tire grip from low speed (0 = off). */
 const THROTTLE_BREAK_STRENGTH = 0.9;
@@ -166,7 +172,7 @@ export class Controls {
     }
   }
 
-  updateAcceleration(input, forward, controlGroundedness, deltaTime) {
+  updateAcceleration(input, forward, controlGroundedness, deltaTime, terrainGripMultiplier = BRAKE_REF_GRIP) {
     // Boost is treated as its own propulsion source: if active, keep driving
     // forward even when throttle is released (unless player/AI is braking).
     const boostProvidesThrottle = (this.state.boostActive || this.state.speedBoostActive) && !input.back;
@@ -188,7 +194,7 @@ export class Controls {
       this.brakingToStop = false; // Clear if accelerating forward
       this.handleForwardInput(forward, deltaTime);
     } else if (input.back) {
-      this.handleBackwardInput(forward, deltaTime, input.brake);
+      this.handleBackwardInput(forward, deltaTime, input.brake, terrainGripMultiplier);
     }
   }
 
@@ -258,15 +264,16 @@ export class Controls {
   // brakeIntensity (0-1) scales braking g-force for AI drivers trimming toward
   // a target speed (see AIThrottleController) — full lock by default so player
   // input (which has no analog value) keeps its existing binary brake feel.
-  handleBackwardInput(forward, deltaTime, brakeIntensity = 1) {
+  handleBackwardInput(forward, deltaTime, brakeIntensity = 1, terrainGripMultiplier = BRAKE_REF_GRIP) {
     const accelDir = this._surfaceDriveDir(forward);
 
     const forwardSpeed = this.state.velocity.dot(forward);
     const speed = this.state.velocity.length();
 
     if (forwardSpeed > 0.5) {
-      // Moving forward - apply brakes (reduced from full braking power)
-      const brakeScale = -this.state.braking * brakeIntensity * deltaTime;
+      // Moving forward - apply brakes, as hard as the ground lets the tires hold
+      const brakeGrip = terrainGripMultiplier / BRAKE_REF_GRIP;
+      const brakeScale = -this.state.braking * brakeGrip * brakeIntensity * deltaTime;
       this.state.velocity.x += this.state.velocity.x * brakeScale;
       this.state.velocity.y += this.state.velocity.y * brakeScale;
       this.state.velocity.z += this.state.velocity.z * brakeScale;
