@@ -261,8 +261,9 @@ export class Truck {
         // Tires scale the truck's own grip, so upgraded trucks keep their
         // relative character instead of converging on one big flat bonus.
         state.grip *= 1 + upgrade.statScale * level;
-        state.turnSpeed       += 0.1 * level;
-        state.driftThreshold  -= 0.02 * level;
+        // Small on purpose: more steering than the added grip can hold slides
+        // the truck, the opposite of what tires are bought for.
+        state.turnSpeed       += 0.05 * level;
         this._reduceLateralBias(state, 0.025 * level);  // reduces sliding
       } else if (upgrade.statKey) {
         state[upgrade.statKey] += upgrade.statDelta * level;
