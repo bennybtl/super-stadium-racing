@@ -448,25 +448,9 @@ export class AIPathPlanner {
           speed = d.pace * Math.sqrt(baseGrip * terrainFactor * radius);
         }
       }
-      curr.speed = Math.max(MIN_SPEED, Math.min(BASE_SPEED, speed));
+      curr.cornerSpeed = Math.max(MIN_SPEED, Math.min(BASE_SPEED, speed));
       // Cached for the look-ahead: how tightly the path curls here (see findLookAheadPoint).
       curr.radius = radius;
-    }
-
-    // Backward pass: cap each point's speed so it can brake to the next one.
-    // The brakes shed speed in proportion to speed (Controls.handleBackwardInput),
-    // so full brake loses the same m/s over every metre: the truck's
-    // braking stat, scaled by the terrain's grip relative to packed dirt.
-    const braking = d.truck?.state?.braking ?? 1;
-    for (let i = P - 2; i >= 0; i--) {
-      const curr = d.path[i];
-      const next = d.path[i + 1];
-      const dx = next.x - curr.x;
-      const dz = next.z - curr.z;
-      const dist = Math.sqrt(dx * dx + dz * dz);
-      const grip = terrainManager?.getTerrainAt({ x: curr.x, z: curr.z })?.gripMultiplier ?? BASELINE_GRIP;
-      const maxAllowed = next.speed + braking * (grip / BASELINE_GRIP) * dist;
-      if (curr.speed > maxAllowed) curr.speed = maxAllowed;
     }
 
     for (let i = 0; i < d.path.length - 1; i++) {
@@ -478,6 +462,8 @@ export class AIPathPlanner {
     }
     d.path[d.path.length - 1].segLen = 0;
     d.path[d.path.length - 1].heading = d.path[d.path.length - 2]?.heading ?? 0;
+
+    this.planSpeeds();
 
     // When the Joker branch was rolled, the step's gate is whichever of its gates (normal or joker)
     // the racing line actually runs closest to.
@@ -598,6 +584,29 @@ export class AIPathPlanner {
 
     if (d.debugEnabled && d.scene) {
       d.updateDebugVisualization();
+    }
+  }
+
+  /**
+   * Target speed at each waypoint: its corner speed, held down at jumps the rival
+   * remembers going wrong (AIJumpMemory), and low enough to brake for the points after it. The
+   * brakes shed speed in proportion to speed (Controls.handleBackwardInput), so
+   * full brake loses the same m/s over every metre: the truck's braking stat,
+   * scaled by the terrain's grip relative to packed dirt.
+   */
+  planSpeeds() {
+    const d = this.driver;
+    const braking = d.truck?.state?.braking ?? 1;
+    let next = null;
+    for (let i = d.path.length - 1; i >= 0; i--) {
+      const curr = d.path[i];
+      curr.speed = Math.min(curr.cornerSpeed, d._jumpMemory?.limitAt(curr) ?? Infinity);
+      if (next) {
+        const dist = Math.hypot(next.x - curr.x, next.z - curr.z);
+        const grip = d.terrainManager?.getTerrainAt({ x: curr.x, z: curr.z })?.gripMultiplier ?? BASELINE_GRIP;
+        curr.speed = Math.min(curr.speed, next.speed + braking * (grip / BASELINE_GRIP) * dist);
+      }
+      next = curr;
     }
   }
 

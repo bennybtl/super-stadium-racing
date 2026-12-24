@@ -21,6 +21,9 @@
   - Forward/back decisions from speed targets
   - Telemetry vs authored-path lookahead handling
 
+- `AIJumpMemory`
+  - Remembers jumps that ended in a crash or respawn, and takes them slower next time
+
 - `AIBoostController`
   - Nitro usage decisions
   - Straight/clear checks

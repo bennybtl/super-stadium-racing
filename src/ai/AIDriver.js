@@ -9,6 +9,7 @@ import { AISteeringController, DEFAULT_STEERING_CONFIG } from "./controllers/AIS
 import { AIThrottleController, DEFAULT_THROTTLE_CONFIG } from "./controllers/AIThrottleController.js";
 import { AISpawnRecoveryController, DEFAULT_SPAWN_RECOVERY_CONFIG } from "./controllers/AISpawnRecoveryController.js";
 import { AICheckpointGuidanceController } from "./controllers/AICheckpointGuidanceController.js";
+import { AIJumpMemory } from "./controllers/AIJumpMemory.js";
 import { AIReverseController } from "./controllers/AIReverseController.js";
 import { AIDebugRenderer } from "./controllers/AIDebugRenderer.js";
 
@@ -198,6 +199,7 @@ export class AIDriver {
     });
     this._checkpointGuidance = new AICheckpointGuidanceController(this);
     this._reverse = new AIReverseController();
+    this._jumpMemory = new AIJumpMemory(this);
     this._debugRenderer = new AIDebugRenderer(this);
 
     // Debug visualization — enabled state is driven by the global DebugManager store
@@ -226,6 +228,11 @@ export class AIDriver {
    */
   calculateFullPath(startPosition = { x: 0, z: 0 }) {
     this._pathPlanner.calculateFullPath(startPosition);
+  }
+
+  /** Rework the target speeds along the current path. */
+  planSpeeds() {
+    this._pathPlanner.planSpeeds();
   }
 
   /** A lap is starting: re-roll branches (the Joker only until it's been driven). */
@@ -449,6 +456,8 @@ export class AIDriver {
       return { forward: false, back: false, left: false, right: false };
     }
 
+    if (!this._usingTelemetry) this._jumpMemory.update(position, dt);
+
     // Throttle: only recalculate every N milliseconds. Return cached input between updates.
     this._inputElapsedMs += dt * 1000;
     if (this._inputElapsedMs < this._inputUpdateIntervalMs) {
@@ -550,6 +559,8 @@ export class AIDriver {
     this._boostController.reset();
     this._checkpointGuidance.reset();
     this._reverse.reset();
+    this._jumpMemory.reset();
+    if (!this._usingTelemetry) this.planSpeeds();
   }
 
   // /**
