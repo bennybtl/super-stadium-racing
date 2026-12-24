@@ -1,9 +1,9 @@
 // Persistent shared tire marks (see truck/TireMarks.js). A completed streak —
 // one wheel's mark, start to finish — is the natural save unit: only the
 // streak's raw geometry is stored (position + perpendicular offset + alpha
-// per point), never colour or height, since both are cheaply recomputed at
-// replay time the same way a live streak computes them (see
-// TireMarks.appendHistory's `colorForPoint`/`sampleY`).
+// per point), never surface type or height, since both are cheaply recomputed
+// at replay time the same way a live streak computes them (see
+// SharedTireMarksManager._resolve).
 //
 // Saved per track in IndexedDB (CacheStore), compactly (schema 3): every
 // number is quantized to an integer and written as a varint. Per streak: point

@@ -1,53 +1,30 @@
 import { Mesh, VertexBuffer, VertexData, StandardMaterial, Color3 } from "@babylonjs/core";
 
-const MARK_WIDTH = 0.66;        // rubber stripe width (m)
+export const MARK_WIDTH = 0.66; // rubber stripe width (m)
 const MARK_LIFT = 0.05;         // above the sampled surface (m)
 const NODE_SPACING = 0.5;       // minimum travel before a new point is laid (m)
-// Marks blend toward the terrain colour under them (see tireMarkColorForTerrain),
-// so alpha *is* the blend strength. A full-strength mark pushes the terrain
-// 28% of the way toward that colour. Kept low so the ground texture shows through.
-const MAX_ALPHA = 0.28;
-const DEFAULT_COLOR = [0, 0, 0]; // fallback: plain darken, if no terrain colour is available
-// Same lighten/darken recipe the AI-path wear overlay uses (see ground-shader.js),
-// so tire marks read consistently with baked wear instead of always crushing
-// toward black. Scaling the terrain's own colour (rather than blending toward a
-// fixed black/tan) keeps the mark's hue matched to whatever it's laid on.
-const TIRE_MARK_LIGHTEN_LUMINANCE = 0.5;
-// The wear overlay shifts the ground by 22% at full strength. A mark only blends
-// MAX_ALPHA of the way to its target, so the target overshoots to land on the
-// same 22%; using 0.22 directly left marks at ~6%, too faint to see.
-const TIRE_MARK_WEAR_FACTOR = 0.22 / MAX_ALPHA;
+// A ribbon blends toward black, so alpha is how much it darkens the surface. That
+// scales whatever light is already there, so it reads the same day and night.
+export const MAX_ALPHA = 0.28;
 // Real-time drawing region: each currently-marking truck side gets its own
 // reserved, fixed-size slice of the ring (assigned once, kept for the whole
-// session) so it can write node-by-node as it moves — exactly like the old
-// per-truck ring did — with zero risk of interleaving with another truck's
-// slot. ~1km of marks per side before a truck's own slot starts recycling.
-const LIVE_SLOT_CAPACITY = 2048;
+// session) so it can write node-by-node as it moves with zero risk of
+// interleaving with another truck's slot. Only marks off the open ground land
+// here (see SharedTireMarksManager), so ~125 m per side is plenty before a
+// truck's own slot starts recycling.
+const LIVE_SLOT_CAPACITY = 256;
 // Generous headroom over any realistic field size (2 sides per truck).
 const MAX_LIVE_SLOTS = 64;
 // Bulk-loaded, once, at construction — the previous session's saved streaks
 // (see TireMarksStorage / SharedTireMarksManager). Not written to again after
 // that, so one shared monotonic cursor is fine here (no live truck is
 // concurrently writing into it).
-const DEFAULT_HISTORY_CAPACITY = 20000;
-
-/** [r,g,b] (0-1) a tire mark should blend toward, given the terrain colour under it. */
-export function tireMarkColorForTerrain(terrainColor) {
-  if (!terrainColor) return DEFAULT_COLOR;
-  const luminance = 0.299 * terrainColor.r + 0.587 * terrainColor.g + 0.114 * terrainColor.b;
-  const factor = luminance > TIRE_MARK_LIGHTEN_LUMINANCE
-    ? 1 + TIRE_MARK_WEAR_FACTOR
-    : 1 - TIRE_MARK_WEAR_FACTOR;
-  return [
-    Math.min(1, terrainColor.r * factor),
-    Math.min(1, terrainColor.g * factor),
-    Math.min(1, terrainColor.b * factor),
-  ];
-}
+const DEFAULT_HISTORY_CAPACITY = 4000;
 
 /**
- * TireMarks — shared, persistent rubber laid down by every truck's rear
- * wheels, in ONE ring-buffer mesh for the whole track (not one per truck).
+ * TireMarks — ribbons for marks the ground texture can't hold (bridge decks,
+ * tunnel floors, outskirts; see SharedTireMarksManager), shared by every truck
+ * in ONE ring-buffer mesh for the whole track.
  *
  * The mesh is carved into two kinds of region so marks still draw in real
  * time (node by node, as the old per-truck ring did) while staying safe to
@@ -96,15 +73,18 @@ export class TireMarks {
   }
 
   /**
-   * Write one node into `slot`'s own region, in real time — the ring
-   * equivalent of the old per-truck ring's per-frame node write. `offsetX/Z`
-   * are already scaled to half the mark width, perpendicular to travel.
+   * Write one node into `slot`'s own region, in real time. The node is
+   * `{ x, y, z, offsetX, offsetZ }`: y the surface height, the offsets already
+   * scaled to half the mark width, perpendicular to travel.
    */
-  writeLiveNode(slot, x, y, z, offsetX, offsetZ, alpha, color) {
+  writeLiveNode(slot, surfaceNode, alpha) {
+    const { x, z, offsetX, offsetZ } = surfaceNode;
+    const y = surfaceNode.y + MARK_LIFT;
+    this.mesh.setEnabled(true);
     const base = this._historyCapacity + slot * this._slotCapacity;
     const cursor = this._slotHeads[slot];
     const node = base + cursor;
-    this._writeNode(node, x, y, z, offsetX, offsetZ, alpha, color);
+    this._writeNode(node, x, y, z, offsetX, offsetZ, alpha);
     this._uploadNode(node);
 
     const next = (cursor + 1) % this._slotCapacity;
@@ -116,7 +96,7 @@ export class TireMarks {
     // position array's zero-initialized default, i.e. the world origin. The
     // node after that only needs its alpha zeroed: once both ends of THAT
     // quad are alpha 0, its position no longer matters either.
-    this._writeNode(nextNode, x, y, z, 0, 0, 0, color);
+    this._writeNode(nextNode, x, y, z, 0, 0, 0);
     this._uploadNode(nextNode);
     const after = base + (next + 1) % this._slotCapacity;
     this._setAlpha(after, 0);
@@ -126,24 +106,18 @@ export class TireMarks {
   }
 
   /**
-   * Bulk-load one saved streak into the history region — used only for
-   * replaying last session's save at construction. Points: `{ x, z, offsetX,
-   * offsetZ, alpha }`. `y` is resolved here via `sampleY` (never stored — see
-   * TireMarksStorage), and colour via `colorForPoint(x, z)`, so a replayed
-   * streak resolves the exact same terrain-matched colour a live one would.
+   * Bulk-load one saved run into the history region — used only for replaying
+   * last session's save. Entries: `{ node, alpha }`, node as in writeLiveNode.
    */
-  appendHistory(points, { sampleY, fromY, colorForPoint }) {
-    if (!points || points.length === 0) return;
+  appendHistory(run) {
+    if (run.length === 0) return;
+    this.mesh.setEnabled(true);
     const startHead = this._historyHead;
-    let lastX = 0, lastY = 0, lastZ = 0, lastColor = DEFAULT_COLOR;
-    for (const p of points) {
-      // Each point looks down from the truck height it was laid at (`p.y`),
-      // so it lands on the surface the truck was on: a tunnel floor, not the
-      // hill above; the ground under a bridge, not the deck.
-      const y = sampleY(p.x, p.z, (p.y ?? fromY) + 1) + MARK_LIFT;
-      const color = colorForPoint?.(p.x, p.z) ?? DEFAULT_COLOR;
-      this._writeNode(this._historyHead, p.x, y, p.z, p.offsetX, p.offsetZ, p.alpha, color);
-      lastX = p.x; lastY = y; lastZ = p.z; lastColor = color;
+    let lastX = 0, lastY = 0, lastZ = 0;
+    for (const { node, alpha } of run) {
+      const y = node.y + MARK_LIFT;
+      this._writeNode(this._historyHead, node.x, y, node.z, node.offsetX, node.offsetZ, alpha);
+      lastX = node.x; lastY = y; lastZ = node.z;
       this._historyHead = (this._historyHead + 1) % this._historyCapacity;
     }
     // Same collapse-then-zero trick as writeLiveNode, using the streak's own
@@ -151,14 +125,14 @@ export class TireMarks {
     // streak (stale from a previous lap around history, or at the position
     // array's zero-initialized default if never written) would connect via a
     // real quad to this streak's real end point.
-    this._writeNode(this._historyHead, lastX, lastY, lastZ, 0, 0, 0, lastColor);
+    this._writeNode(this._historyHead, lastX, lastY, lastZ, 0, 0, 0);
     this._historyHead = (this._historyHead + 1) % this._historyCapacity;
     this._setAlpha(this._historyHead, 0);
 
     this._uploadSpan(startHead, this._historyHead, this._historyCapacity, 0);
   }
 
-  _writeNode(node, x, y, z, offsetX, offsetZ, alpha, color) {
+  _writeNode(node, x, y, z, offsetX, offsetZ, alpha) {
     const p = node * 6;
     this._positions[p]     = x - offsetX;
     this._positions[p + 1] = y;
@@ -166,16 +140,10 @@ export class TireMarks {
     this._positions[p + 3] = x + offsetX;
     this._positions[p + 4] = y;
     this._positions[p + 5] = z + offsetZ;
-    this._setColor(node, alpha, color);
+    this._setAlpha(node, alpha);
   }
 
-  _setColor(node, alpha, color) {
-    const c = node * 8;
-    const [r, g, b] = color;
-    this._colors[c]     = r; this._colors[c + 1] = g; this._colors[c + 2] = b; this._colors[c + 3] = alpha;
-    this._colors[c + 4] = r; this._colors[c + 5] = g; this._colors[c + 6] = b; this._colors[c + 7] = alpha;
-  }
-
+  // RGB stays at its zero initial value: black.
   _setAlpha(node, alpha) {
     const c = node * 8;
     this._colors[c + 3] = alpha;
@@ -235,17 +203,11 @@ export class TireMarks {
     vertexData.applyToMesh(mesh, true);
 
     const material = new StandardMaterial("tireMarksMat", scene);
-    // With lighting disabled the diffuse term drops out entirely, so the only
-    // colour that reaches the framebuffer is emissiveColor * vertexColor.rgb —
-    // same recipe as the ground decals, but white here (not black) so the
-    // per-node vertex colour passes through unchanged instead of being crushed
-    // to black. That, blended by vertex alpha via the standard alpha-combine
-    // (dst*(1-a) + colour*a), is what lets a mark blend toward whatever target
-    // colour writeLiveNode/appendHistory's `colorForPoint` supplies.
-    material.emissiveColor = Color3.White();
+    // Unlit black at the vertex alpha: a plain darken of the lit surface below.
     material.diffuseColor = Color3.Black();
     material.specularColor = Color3.Black();
     material.disableLighting = true;
+    material.emissiveColor = Color3.Black();
     material.backFaceCulling = false;
     // Depth bias instead of a large Y lift, the same recipe the ground decals
     // use; without depth writes the ribbons never sort against each other.
@@ -261,16 +223,15 @@ export class TireMarks {
     // The ribbon spans the whole track and its extents are never refreshed, so
     // skip frustum culling rather than pay to keep a bounding box accurate.
     mesh.alwaysSelectAsActiveMesh = true;
+    mesh.setEnabled(false); // until something is drawn
     return mesh;
   }
 }
 
 /**
  * Per-truck accumulator for that truck's two wheel marks (rear left/right).
- * Splits two concerns that used to be one: drawing happens in real time,
- * node by node, straight into this truck's own reserved slots (see
- * TireMarks.writeLiveNode) exactly like the old per-truck ring did — nothing
- * waits for a streak to finish. Separately, the same points are accumulated
+ * Drawing happens in real time, node by node (see
+ * SharedTireMarksManager.layPoint) — nothing waits for a streak to finish. Separately, the same points are accumulated
  * locally purely so a *completed* streak can be reported once (see
  * recordCompletedStreak) for persistence's sake — that list plays no part in
  * what's currently on screen, which was already drawn as it happened.
@@ -287,8 +248,8 @@ export class TireMarkWriter {
     this._rearOffset = rearOffset;
     this._slots = null; // [leftSlot, rightSlot], assigned on first update()
     this._streaks = [
-      { active: false, points: [], lastX: 0, lastZ: 0 },
-      { active: false, points: [], lastX: 0, lastZ: 0 },
+      { active: false, points: [], lastX: 0, lastZ: 0, prev: null },
+      { active: false, points: [], lastX: 0, lastZ: 0, prev: null },
     ];
   }
 
@@ -299,14 +260,8 @@ export class TireMarkWriter {
    * @param {{x:number,y:number,z:number}} params.position - truck centre
    * @param {number} params.heading   - truck yaw (rad)
    * @param {number} params.strength  - 0 = no mark, 1 = fully saturated
-   * @param {(x:number, z:number, fromY:number) => number} params.sampleY
-   *   resolves the drivable surface height, so marks sit on bridge decks too
-   * @param {(x:number, z:number) => [number,number,number]} params.colorForPoint
-   *   resolves the terrain-matched mark colour at a point (see
-   *   tireMarkColorForTerrain), evaluated fresh per node just like the old
-   *   per-frame version did.
    */
-  update(sharedMarks, { position, heading, strength, sampleY, colorForPoint }) {
+  update(sharedMarks, { position, heading, strength }) {
     if (!sharedMarks) return;
     if (!this._slots) this._slots = sharedMarks.ring.allocateSlots(this);
 
@@ -322,23 +277,23 @@ export class TireMarkWriter {
       const sideSign = side === 0 ? -1 : 1;
       const x = rearX + cos * this._halfTrack * sideSign;
       const z = rearZ - sin * this._halfTrack * sideSign;
-      this._updateSide(sharedMarks, this._slots[side], this._streaks[side], x, z, offsetX, offsetZ, strength, position.y, sampleY, colorForPoint);
+      this._updateSide(sharedMarks, this._slots[side], this._streaks[side], x, z, offsetX, offsetZ, strength, position.y);
     }
   }
 
-  _updateSide(sharedMarks, slot, streak, x, z, offsetX, offsetZ, strength, fromY, sampleY, colorForPoint) {
-    const drawNow = (px, pz, alpha) => {
-      const y = sampleY(px, pz, fromY + 1) + MARK_LIFT;
-      const color = colorForPoint?.(px, pz) ?? DEFAULT_COLOR;
-      sharedMarks.ring.writeLiveNode(slot, px, y, pz, offsetX, offsetZ, alpha, color);
+  _updateSide(sharedMarks, slot, streak, x, z, offsetX, offsetZ, strength, y) {
+    const lay = (alpha) => {
+      const point = { x, z, y, offsetX, offsetZ, alpha };
+      streak.prev = sharedMarks.layPoint(slot, point, streak.prev);
+      streak.points.push(point);
     };
 
     if (strength <= 0) {
       if (!streak.active) return;
       // Streak ended: taper it off so the mark fades rather than cutting hard.
-      drawNow(x, z, 0);
-      streak.points.push({ x, z, y: fromY, offsetX, offsetZ, alpha: 0 });
+      lay(0);
       streak.active = false;
+      streak.prev = null;
       sharedMarks.recordCompletedStreak(streak.points);
       streak.points = [];
       return;
@@ -347,9 +302,7 @@ export class TireMarkWriter {
     if (streak.active) {
       const dx = x - streak.lastX, dz = z - streak.lastZ;
       if (dx * dx + dz * dz < NODE_SPACING * NODE_SPACING) return;
-      const alpha = strength * MAX_ALPHA;
-      drawNow(x, z, alpha);
-      streak.points.push({ x, z, y: fromY, offsetX, offsetZ, alpha });
+      lay(strength * MAX_ALPHA);
       streak.lastX = x;
       streak.lastZ = z;
       return;
@@ -357,8 +310,7 @@ export class TireMarkWriter {
 
     // Streak start: an alpha-0 node first, so the very first real quad (once
     // the truck has moved NODE_SPACING) fades in rather than popping.
-    drawNow(x, z, 0);
-    streak.points.push({ x, z, y: fromY, offsetX, offsetZ, alpha: 0 });
+    lay(0);
     streak.active = true;
     streak.lastX = x;
     streak.lastZ = z;

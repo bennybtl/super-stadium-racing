@@ -8,7 +8,7 @@ import {
   SpotLight,
 } from "@babylonjs/core";
 import { ParticleEffects } from "./ParticleEffects.js";
-import { TireMarkWriter, tireMarkColorForTerrain } from "./TireMarks.js";
+import { TireMarkWriter } from "./TireMarks.js";
 import { WakeRibbon } from "./WakeRibbon.js";
 import { TerrainPhysics } from "./TerrainPhysics.js";
 import { TerrainQuery } from "../managers/TerrainQuery.js";
@@ -225,8 +225,8 @@ export class Truck {
     // and wheelbase, so deriving the spacing from it left the marks too close
     // together and too far forward.
     const rearWheels = this.body.rearWheelGeometry;
-    // Local accumulator only — no mesh/buffers of its own. The actual shared
-    // ring lives on the track (track._sharedTireMarks, see SceneBuilder.js);
+    // Local accumulator only — no mesh/buffers of its own. The marks themselves
+    // live on the track (track._sharedTireMarks, see SceneBuilder.js);
     // this only tracks this truck's own in-progress streaks until they
     // complete and get handed off (see update()'s tireMarks.update() call).
     this.tireMarks = new TireMarkWriter({
@@ -868,12 +868,6 @@ export class Truck {
           position: this.mesh.position,
           heading: this.state.heading,
           strength: canMark ? Math.max(driftMark, brakeMark) : 0,
-          sampleY: this._surfaceSampler,
-          // Resolved fresh per node rather than once per frame from `terrain`
-          // — terrain colour is static, so this gives the identical result
-          // and lets a replayed streak (see TireMarks.appendHistory) resolve
-          // colour the same way with nothing extra to persist.
-          colorForPoint: (x, z) => tireMarkColorForTerrain(terrainManager?.getTerrainAt?.({ x, z })?.color),
         });
       });
 

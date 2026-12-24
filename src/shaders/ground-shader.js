@@ -769,6 +769,17 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
   #ifdef TERRAIN_HAS_BORE
   uniform sampler2D terrainBoreSampler;
   #endif
+  // Tire marks pressed into the ground (TireMarkField.js): r = groove depth,
+  // g = raised lip, b = darkening, a = gloss.
+  #ifdef TERRAIN_HAS_MARKS
+  uniform sampler2D terrainMarksSampler;
+  // Height of a full-depth groove in metres, as shaded (not displaced). The one
+  // dial for how strongly marks catch the light.
+  const float terrainMarkRelief = 0.08;
+  const float terrainMarkLip = 0.6;     // lip height relative to groove depth
+  const float terrainMarkDarken = 0.35; // darkening at b = 1
+  const float terrainMarkGloss = 0.25;  // specular added at a = 1
+  #endif
   // Per-type detail textures, one layer per terrain type, tiled in world space.
   // The precision qualifier is required: ESSL3 gives sampler2DArray no default
   // one (unlike sampler2D), and omitting it fails to compile.
@@ -1055,6 +1066,31 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   _terrainRgb = clamp(_terrainRgb * (1.0 + _wearLighten * 0.22), 0.0, 1.0);
   _terrainRgb = clamp(_terrainRgb * (1.0 - _wearDarken  * 0.22), 0.0, 1.0);
   _terrainBlendResult.a = clamp(_terrainBlendResult.a + max(_wearLighten, _wearDarken) * 0.06, 0.0, 1.0);
+  vec2 _markSlope = vec2(0.0);
+  #ifdef TERRAIN_HAS_MARKS
+  {
+    vec2 _mkSize = vec2(textureSize(terrainMarksSampler, 0));
+    vec2 _mkWorld = 2.0 * vec2(terrainWorldHalfWidth, terrainWorldHalfDepth);
+    vec2 _mkUv = vPositionW.xz / _mkWorld + 0.5;
+    vec2 _mkPx = 0.75 / _mkSize;
+    vec4 _mkL = texture2D(terrainMarksSampler, _mkUv - vec2(_mkPx.x, 0.0));
+    vec4 _mkR = texture2D(terrainMarksSampler, _mkUv + vec2(_mkPx.x, 0.0));
+    vec4 _mkD = texture2D(terrainMarksSampler, _mkUv - vec2(0.0, _mkPx.y));
+    vec4 _mkU = texture2D(terrainMarksSampler, _mkUv + vec2(0.0, _mkPx.y));
+    float _mkDry = 1.0 - _waterCover;
+    // The field stops at the ground's edge; don't smear its border texels out
+    // over the outskirts.
+    _mkDry *= step(max(abs(_mkUv.x - 0.5), abs(_mkUv.y - 0.5)), 0.5);
+    vec2 _mkRise = vec2(
+      (_mkR.g - _mkL.g) * terrainMarkLip - (_mkR.r - _mkL.r),
+      (_mkU.g - _mkD.g) * terrainMarkLip - (_mkU.r - _mkD.r)
+    );
+    _markSlope = -_mkRise * terrainMarkRelief / (2.0 * _mkPx * _mkWorld) * _mkDry;
+    vec4 _mk = (_mkL + _mkR + _mkD + _mkU) * 0.25 * _mkDry;
+    _terrainRgb *= 1.0 - _mk.b * terrainMarkDarken;
+    _terrainBlendResult.a = clamp(_terrainBlendResult.a + _mk.a * terrainMarkGloss, 0.0, 1.0);
+  }
+  #endif
   baseColor = vec4(_terrainRgb, 1.0);
   // Tilt the surface normal by the tiled per-type relief. This block runs after
   // Babylon's bumpFragment, so normalW already carries the baked composite map
@@ -1063,7 +1099,7 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   // is tiled, so the two just add.
   // Fade the grain out under water: the surface above carries the ripples, and
   // bed relief that doesn't move with them reads as a second, wrong skin.
-  normalW = normalize(normalW + vec3(_terrainDetailNormalResult.x, 0.0, _terrainDetailNormalResult.y) * terrainDetailNormalStrength * (1.0 - _waterCover));
+  normalW = normalize(normalW + vec3(_terrainDetailNormalResult.x, 0.0, _terrainDetailNormalResult.y) * terrainDetailNormalStrength * (1.0 - _waterCover) + vec3(_markSlope.x, 0.0, _markSlope.y));
 `;
 
 // Per-pixel specular intensity is now injected via a regex replacement
@@ -1092,9 +1128,14 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       TERRAIN_OUTSIDETYPE_KEY: 0,
       TERRAIN_HAS_WAKE: false,
       TERRAIN_HAS_BORE: false,
+      TERRAIN_HAS_MARKS: false,
     });
     this._hasWake = false;
     this._hasBore = false;
+    // Opt-in: the marks are addressed by world XZ, so a bridge deck using this
+    // plugin would show the marks on the ground beneath it.
+    this._usesMarks = options?.tireMarks === true;
+    this._hasMarks = false;
     this._terrainIdTex        = terrainIdTex;
     this._terrainPropertyTex  = terrainPropertyTex;
     this._terrainWaterOverlayTex = terrainWaterOverlayTex;
@@ -1171,10 +1212,12 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     this._hasBore = !!md?.tunnelBore;
     defines.TERRAIN_HAS_WAKE = this._hasWake;
     defines.TERRAIN_HAS_BORE = this._hasBore;
+    this._hasMarks = this._usesMarks && !!md?.tireMarkField;
+    defines.TERRAIN_HAS_MARKS = this._hasMarks;
   }
 
   getSamplers(samplers) {
-    samplers.push("terrainIdSampler", "terrainPropertySampler", "terrainWaterOverlaySampler", "terrainWearOverlaySampler", "terrainDetailSampler", "terrainDetailNormalSampler", "terrainWakeSampler", "terrainBoreSampler");
+    samplers.push("terrainIdSampler", "terrainPropertySampler", "terrainWaterOverlaySampler", "terrainWearOverlaySampler", "terrainDetailSampler", "terrainDetailNormalSampler", "terrainWakeSampler", "terrainBoreSampler", "terrainMarksSampler");
   }
 
   // terrainWakeBounds is a genuine uniform, not baked source — see the note on
@@ -1199,9 +1242,11 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     const wake = scene.metadata?.wakeField;
     const bore = scene.metadata?.tunnelBore;
 
+    const marks = this._usesMarks ? scene.metadata?.tireMarkField : null;
+
     // A water/tunnel edit published or removed a field after the effect was
     // compiled: recompile with the matching defines (takes effect next frame).
-    if (!!wake !== this._hasWake || !!bore !== this._hasBore) this.markAllDefinesAsDirty();
+    if (!!wake !== this._hasWake || !!bore !== this._hasBore || !!marks !== this._hasMarks) this.markAllDefinesAsDirty();
 
     if (scene.texturesEnabled) {
       uniformBuffer.setTexture("terrainIdSampler", this._terrainIdTex);
@@ -1212,6 +1257,7 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       uniformBuffer.setTexture("terrainDetailNormalSampler", this._terrainDetailNormalTex);
       uniformBuffer.setTexture("terrainWakeSampler", wake?.texture ?? this._emptyWake);
       uniformBuffer.setTexture("terrainBoreSampler", bore?.texture ?? this._emptyBore);
+      if (marks) uniformBuffer.setTexture("terrainMarksSampler", marks.texture);
     }
 
     if (bore) {
@@ -1312,6 +1358,7 @@ export function createTerrainMaterial(scene, terrainIdTex, terrainPropertyTex, t
       {
         outsideTerrainTypeIndex: options?.outsideTerrainTypeIndex,
         detailNormalTexture: options?.detailNormalTexture,
+        tireMarks: true,
       }
     );
   } else {

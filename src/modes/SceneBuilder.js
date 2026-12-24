@@ -629,15 +629,18 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
       ? obstacleManager.findById(attachTo.id)
       : decorationManager.findById(attachTo.id));
 
-  // Shared, persistent tire marks — one ring-buffer mesh for every truck's
-  // rubber, replayed from last session's save. Built only
+  // Shared, persistent tire marks — grooves pressed into the ground shader, plus
+  // ribbons on bridge decks — replayed from last session's save. Built only
   // now, after ground AND bridge drive surfaces are registered, since replay
   // resolves each saved point's height against those surfaces' layers
   // (TerrainQuery) — any earlier and every point would miss and fall back to
   // y=0, floating the marks above real terrain. Attached directly to the
   // track object so truck.js can reach it through the `track` reference it
   // already receives every frame.
-  currentTrack._sharedTireMarks = new SharedTireMarksManager(scene, currentTrack, terrainManager);
+  currentTrack._sharedTireMarks = new SharedTireMarksManager(scene, currentTrack, terrainManager, {
+    worldWidth: groundWidth,
+    worldDepth: groundDepth,
+  });
   // Saved marks load from IndexedDB; have them replayed before the race starts.
   await currentTrack._sharedTireMarks.ready;
 
