@@ -93,22 +93,31 @@ const CONTACT = {
   noneGap: 0.6,  // m
 };
 
-/** Visual roll smoothing when grounded or airborne. */
+/** Roll on the ground. */
 const ORIENTATION = {
   fastSmoothingRate:     6,     // exp smoothing rate for roll transitions (s⁻¹)
+  maxRoll:               Math.PI / 4,  // steepest side slope the truck leans to
   groundednessThreshold: GROUNDEDNESS.TERRAIN,  // min groundedness to run terrain orientation
 };
 
-/**
- * Pitch derived from the truck's velocity vector (vertical vs horizontal).
- * atan2(verticalVelocity, horizontalSpeed) gives the physical flight angle.
- */
+/** Pitch on the ground, and how the flight path steers it in the air. */
 const PITCH = {
   smoothingRate:         8,     // exp smoothing rate when grounded (s⁻¹)
-  airborneSmoothingRate: 0.9,   // much slower rate when airborne — holds launch angle through the arc
   maxAngle:              1.10,  // clamp to ±63° — above the steepest climbable slope (speedBleedMaxDeg=60°)
   minPitchSpeed:         2,     // below this hSpeed (m/s), pitch effect fades to zero
   pitchSpeedRamp:        6,     // hSpeed at which pitch reaches full effect
+};
+
+/**
+ * Rotation in the air. A truck leaves the ground with whatever pitch and roll
+ * rate the ground was giving it and keeps turning, so an uneven takeoff shows.
+ */
+const AIR_SPIN = {
+  leaveSpeed: 1,    // speed away from the ground that counts as taking off (m/s)
+  maxRate:    1.5,  // fastest spin carried off the ground (rad/s)
+  rateSmooth: 12,   // smoothing for the measured ground rate (s⁻¹)
+  drag:       1.2,  // spin lost to the air (s⁻¹); total turn is about rate / drag
+  nosePull:   1.1,  // pull of the nose toward the flight path (rad/s² per rad)
 };
 
 /** Vertical jitter impulses over rough terrain. */
@@ -167,7 +176,6 @@ export class TerrainPhysics {
     // Last resolved floor Y — exposed so Truck can feed it to TruckBody.
     this.lastFloorY = 0;
     // Smoothed visual pitch derived from velocity vector.
-    this._smoothedPitch = 0;
     this._forward = new Vector3();
     this._right = new Vector3();
     this._travelDirection = new Vector3();
@@ -202,7 +210,8 @@ export class TerrainPhysics {
     this.state.surfaceNormal.set(0, 1, 0);
     this.state.plantedness = this._plantedness = 1;
     this._smoothedGroundedness = 0;
-    this._smoothedPitch = 0;
+    this.state.flightPitch = this.state.terrainRoll = 0;
+    this.state.pitchRate = this.state.rollRate = 0;
     this._bumpAccumulator = 0;
     this._normalSampleTimer = 0;
   }
@@ -238,10 +247,6 @@ export class TerrainPhysics {
     const forward = this._forwardVector();
 
     const { groundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, hSpeed, lowDetail, centerY);
-
-    if (groundedness > ORIENTATION.groundednessThreshold && track) {
-      this.updateTerrainOrientation(mesh, deltaTime);
-    }
 
     // Publish the surface normal for other systems (Controls drive direction,
     // DriftPhysics grip frame), low-passed so slope breaks re-aim the grip
@@ -282,7 +287,7 @@ export class TerrainPhysics {
     this._plantedness += (plantTarget - this._plantedness) * plf;
     this.state.plantedness = this._plantedness;
 
-    this._updatePitch(deltaTime, forward, hSpeed, penetration);
+    this._updateTilt(deltaTime, forward, hSpeed, penetration);
 
     // Low-pass the published groundedness. The compression path is already
     // smooth, but the downhill boost steps it to 0.8 and back. Snap
@@ -410,22 +415,6 @@ export class TerrainPhysics {
     const should = interval <= 0 || this._normalSampleTimer <= 0 || useMultiProbe;
     if (should) this._normalSampleTimer = interval;
     return should;
-  }
-
-  updateTerrainOrientation(mesh, deltaTime) {
-    this._right.set(Math.cos(this.state.heading), 0, -Math.sin(this.state.heading));
-    const normal = this._lastFloorNormal;
-
-    // Guard: a surface normal with ny < 0.25 (> ~76° tilt) is likely a bad ray hit.
-    if (normal.y < 0.25) return;
-
-    const MAX_TILT = Math.PI / 4;
-    const targetRoll = Math.max(-MAX_TILT, Math.min(MAX_TILT,
-      Math.atan2(-normal.dot(this._right), normal.y)
-    ));
-
-    const factor = 1 - Math.exp(-ORIENTATION.fastSmoothingRate * deltaTime);
-    this.state.terrainRoll += (targetRoll - this.state.terrainRoll) * factor;
   }
 
   /**
@@ -668,7 +657,7 @@ export class TerrainPhysics {
       const v = this.state.velocity;
       const n = this._lastFloorNormal;
       // Upward speed that is just the truck following the slope. A normal this
-      // far over is a bad reading at a ramp's lip (as in updateTerrainOrientation).
+      // far over is a bad reading at a ramp's lip (as in _updateTilt).
       const slopeSpeed = n.y < 0.25 ? 0 : -(v.x * n.x + v.z * n.z) / n.y;
       const climb = Math.max(0, Math.min(slopeSpeed, v.y));
       v.y -= (v.y - climb * SPRING.climbEase) * this.state.damping * deltaTime;
@@ -708,58 +697,54 @@ export class TerrainPhysics {
   }
 
   /**
-   * Update visual pitch from the velocity vector's vertical-vs-horizontal angle.
-   * Nose-up on launch, nose-down on descent, level on flat ground.
-   * Flipped when reversing so it reads correctly relative to direction of travel.
+   * Pitch and roll (state.flightPitch / terrainRoll). On the ground they follow
+   * the slope; in the air they carry on at the rate they had at takeoff.
+   * DriftPhysics.updateRoll puts them on the mesh.
+   *
+   * Airborne is judged from the ground gap, not groundedness: that lags liftoff
+   * by a few frames, long enough to level the truck and lose its launch angle.
+   * Driving down a slope floats a truck up to ~0.4 m without leaving it, so a
+   * small gap only counts while the truck is pulling away from the surface.
    */
-  _updatePitch(deltaTime, forward, hSpeed, penetration) {
-    let targetPitch;
+  _updateTilt(deltaTime, forward, hSpeed, penetration) {
+    const st = this.state;
 
-    // Airborne detection uses the actual ground gap, not the smoothed
-    // groundedness. groundedness lags ~5 frames behind liftoff (suspension
-    // compression decays slowly), and during that lag the grounded branch below
-    // would snap the nose to the flat terrain normal at the fast rate — killing
-    // the ramp launch angle before the airborne branch ever runs. A real gap
-    // under the truck (penetration past the spring's proximity) means no contact.
-    const airborne = penetration < -SPRING.proximityThreshold;
-
-    if (!airborne) {
-      // Grounded: derive pitch from the terrain normal's forward component.
-      // This mirrors how roll is derived, and correctly reads the hill slope
-      // even when verticalVelocity is near-zero due to spring clamping.
-      const normal = this._lastFloorNormal;
-      if (normal.y >= 0.25) {
-        const MAX_TILT = PITCH.maxAngle;
-        targetPitch = Math.max(-MAX_TILT, Math.min(MAX_TILT,
-          Math.atan2(-normal.dot(forward), normal.y)
-        ));
-      } else {
-        targetPitch = 0;
-      }
-    } else {
-      // Airborne: derive pitch from velocity vector's vertical-vs-horizontal angle.
-      // Nose-up on launch, nose-down on descent. Flipped when reversing.
-      const fwdSign = this.state.velocity.dot(forward) >= 0 ? 1 : -1;
-      const rawPitch = Math.atan2(this.state.velocity.y, Math.max(hSpeed, 0.1)) * fwdSign;
-      // Fade pitch out at low horizontal speeds — prevents violent lurches when the
-      // truck drops vertically onto the track with near-zero forward velocity.
-      const pitchWeight = Math.max(0, Math.min(1,
-        (hSpeed - PITCH.minPitchSpeed) / (PITCH.pitchSpeedRamp - PITCH.minPitchSpeed)
-      ));
-      targetPitch = Math.max(-PITCH.maxAngle, Math.min(PITCH.maxAngle, rawPitch * pitchWeight));
+    const gap = -penetration;
+    const leaving = st.velocity.dot(this._lastFloorNormal) > AIR_SPIN.leaveSpeed;
+    if (gap > CONTACT.fullGap || (gap > SPRING.proximityThreshold && leaving)) {
+      // The nose is drawn toward the flight path (away from it in reverse),
+      // fading out at low speed so a straight drop doesn't lurch.
+      const fwdSign = st.velocity.dot(forward) >= 0 ? 1 : -1;
+      const weight = clamp01((hSpeed - PITCH.minPitchSpeed) / (PITCH.pitchSpeedRamp - PITCH.minPitchSpeed));
+      const pathPitch = Math.atan2(st.velocity.y, Math.max(hSpeed, 0.1)) * fwdSign * weight;
+      const keep = Math.exp(-AIR_SPIN.drag * deltaTime);
+      st.pitchRate = (st.pitchRate + (pathPitch - st.flightPitch) * AIR_SPIN.nosePull * deltaTime) * keep;
+      st.rollRate *= keep;
+      st.flightPitch += st.pitchRate * deltaTime;
+      st.terrainRoll += st.rollRate * deltaTime;
+      return;
     }
 
-    // Grounded: snap pitch quickly so it tracks the slope.
-    // Airborne: slow rate holds the launch angle through the arc rather than
-    // immediately pitching down as gravity flips verticalVelocity negative.
-    const rate = airborne
-      ? PITCH.airborneSmoothingRate
-      : PITCH.smoothingRate;
-    const pitchFactor = 1 - Math.exp(-rate * deltaTime);
-    this._smoothedPitch += (targetPitch - this._smoothedPitch) * pitchFactor;
-    // Compute-only: the smoothed pitch is published to state and composed into the
-    // mesh's rotation by DriftPhysics.updateRoll (the single orientation-apply).
-    this.state.flightPitch = this._smoothedPitch;
+    // Past ~76° the normal is likely a bad reading: level the nose, hold the roll.
+    const normal = this._lastFloorNormal;
+    const badNormal = normal.y < 0.25;
+    this._right.set(Math.cos(st.heading), 0, -Math.sin(st.heading));
+    const slopeAngle = (dir, max) => Math.max(-max, Math.min(max, Math.atan2(-normal.dot(dir), normal.y)));
+    const pitch = badNormal ? 0 : slopeAngle(forward, PITCH.maxAngle);
+    const roll = badNormal ? st.terrainRoll : slopeAngle(this._right, ORIENTATION.maxRoll);
+
+    const dPitch = (pitch - st.flightPitch) * (1 - Math.exp(-PITCH.smoothingRate * deltaTime));
+    const dRoll = (roll - st.terrainRoll) * (1 - Math.exp(-ORIENTATION.fastSmoothingRate * deltaTime));
+    st.flightPitch += dPitch;
+    st.terrainRoll += dRoll;
+
+    const blend = 1 - Math.exp(-AIR_SPIN.rateSmooth * deltaTime);
+    const carried = (rate, delta) => {
+      const target = Math.max(-AIR_SPIN.maxRate, Math.min(AIR_SPIN.maxRate, delta / deltaTime));
+      return rate + (target - rate) * blend;
+    };
+    st.pitchRate = carried(st.pitchRate, dPitch);
+    st.rollRate = carried(st.rollRate, dRoll);
   }
 
   /**

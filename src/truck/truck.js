@@ -315,6 +315,8 @@ export class Truck {
       plantedness: 1,
       terrainRoll: 0,
       flightPitch: 0,
+      pitchRate: 0,
+      rollRate: 0,
       isSpinningOut: false,
       slipAngle: 0,
       boostActive: false,
