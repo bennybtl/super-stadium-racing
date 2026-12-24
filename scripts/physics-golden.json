@@ -1,51 +1,51 @@
 {
   "accel": {
-    "speed@1s": 12.757,
-    "speed@2s": 20.9588,
-    "speed@4s": 30.0151,
-    "speed@6s": 33.535,
-    "distance": 139.575
+    "speed@1s": 13.2984,
+    "speed@2s": 21.3115,
+    "speed@4s": 30.1166,
+    "speed@6s": 33.6102,
+    "distance": 141.2542
   },
   "brake": {
-    "startSpeed": 33.535,
-    "stopTime": 2.9833,
-    "stopDistance": 23.1588
+    "startSpeed": 33.6102,
+    "stopTime": 3,
+    "stopDistance": 23.2188
   },
   "coast": {
-    "startSpeed": 31.907,
-    "speedAfter3s": 16.225
+    "startSpeed": 31.9943,
+    "speedAfter3s": 16.2695
   },
   "turn": {
-    "headingChange": 1.9519,
-    "maxSlipAngle": 0.3294,
-    "endSpeed": 29.4947,
-    "endX": 43.9492,
-    "endZ": 12.2333
+    "headingChange": 2.1335,
+    "maxSlipAngle": 0.735,
+    "endSpeed": 28.5609,
+    "endX": 42.9312,
+    "endZ": 16.9675
   },
   "slalom": {
-    "endX": -80.7981,
-    "endZ": 84.2254,
-    "endHeading": -0.7031,
-    "endSpeed": 32.4753
+    "endX": -78.8745,
+    "endZ": 84.5388,
+    "endHeading": -0.7221,
+    "endSpeed": 31.5848
   },
   "nitro": {
-    "speedAtFire": 26.051,
+    "speedAtFire": 26.2637,
     "peakSpeed": 35.91,
     "speedAfter3s": 35.91
   },
   "surface_asphalt": {
-    "speed": 28.1597,
-    "distance": 50.0142
+    "speed": 28.4415,
+    "distance": 51.4316
   },
   "surface_looseDirt": {
-    "speed": 24.2463,
-    "distance": 45.479
+    "speed": 24.3993,
+    "distance": 46.6964
   },
   "jump": {
     "airtime": 0.7167,
-    "apex": 2.3235,
+    "apex": 2.3148,
     "takeoffSpeed": 19.7272,
-    "landingSpeed": 20.903,
-    "endZ": 48.3756
+    "landingSpeed": 21.2097,
+    "endZ": 50.1171
   }
 }

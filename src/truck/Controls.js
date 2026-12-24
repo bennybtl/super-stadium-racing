@@ -95,6 +95,13 @@ const SURFACE_LOOSE_BIAS = 0.9;
 const SURFACE_LOOSE_MIN_GRIP = 0.15;
 
 /**
+ * Share of turnSpeed, grip and throttle break that reaches the wheels at full
+ * contact. All handling was tuned while flat ground read 0.39 "grounded"; this
+ * keeps those numbers valid now that full contact reads 1.
+ */
+const CONTACT_SCALE = 0.39;
+
+/**
  * Handles input processing and acceleration/braking
  */
 export class Controls {
@@ -148,8 +155,9 @@ export class Controls {
       const delta = steerSign * effectiveTurnSpeed * controlGroundedness * deltaTime * this._steerAmount;
       this.state.heading += delta;
 
-      // Remember the rate so it can carry over the moment the wheels leave the ground.
-      this._yawRate = deltaTime > 0 ? delta / deltaTime : 0;
+      // Remember the rate so it can carry over the moment the wheels leave the
+      // ground — unscaled by contact, which fades over the last steps before that.
+      this._yawRate = steerSign * effectiveTurnSpeed * this._steerAmount;
     } else {
       // Airborne: no steering authority, but let the yaw momentum from takeoff
       // continue and bleed off so a turn-in-progress eases out instead of stopping dead.
@@ -361,6 +369,7 @@ export class Controls {
 
   calculateSpeedFactors(speed, terrainGripMultiplier, controlGroundedness, input, deltaTime = 1 / 60) {
     const speedRatio = Math.min(speed / this.state.maxSpeed, 1);
+    const contact = controlGroundedness * CONTACT_SCALE;
 
     // Detect acceleration state for weight-transfer model.
     this._forward.set(Math.sin(this.state.heading), 0, Math.cos(this.state.heading));
@@ -397,10 +406,10 @@ export class Controls {
       baseAuthority
         - rearLoad * THROTTLE_UNDERSTEER_GAIN
         + frontLoad * BRAKE_OVERSTEER_GAIN);
-    const effectiveTurnSpeed = this.state.turnSpeed * steerAuthority;
+    const effectiveTurnSpeed = this.state.turnSpeed * steerAuthority * CONTACT_SCALE;
 
     const lateralGripFactor = Math.max(MIN_LATERAL_GRIP_FACTOR, 1 - speedRatio * LATERAL_GRIP_SPEED_TAPER);
-    const effectiveGrip = this.state.grip * lateralGripFactor * terrainGripMultiplier * controlGroundedness * (this.state.plantedness ?? 1);
+    const effectiveGrip = this.state.grip * lateralGripFactor * terrainGripMultiplier * contact * (this.state.plantedness ?? 1);
 
     const rearTractionFactor = Math.max(MIN_REAR_TRACTION,
       1.0 - rearLoad * THROTTLE_REAR_UNLOAD - frontLoad * BRAKE_REAR_UNLOAD);
@@ -416,7 +425,7 @@ export class Controls {
     const surfaceLoose = Math.max(0, Math.min(1,
       SURFACE_LOOSE_GAIN / Math.max(SURFACE_LOOSE_MIN_GRIP, terrainGripMultiplier) - SURFACE_LOOSE_BIAS));
     const throttleBreakTarget = isAccelerating
-      ? Math.min(MAX_THROTTLE_BREAK, lowSpeedFactor * surfaceLoose * THROTTLE_BREAK_STRENGTH * wt * controlGroundedness)
+      ? Math.min(MAX_THROTTLE_BREAK, lowSpeedFactor * surfaceLoose * THROTTLE_BREAK_STRENGTH * wt * contact)
       : 0;
     // Ease toward the target so key presses/releases ramp the break instead of
     // stepping the grip multiplier (and the drift-speed gate it also feeds).

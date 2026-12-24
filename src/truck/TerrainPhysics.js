@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { TRUCK_HALF_HEIGHT as _DEFAULT_HALF_HEIGHT, GROUNDEDNESS } from "../constants.js";
 import { normalizeOr } from "./surface-math.js";
+import { clamp01 } from "../utils/math-utils.js";
 
 const GRAVITY    = -20;           // m/s²
 const DEG_TO_RAD = Math.PI / 180;
@@ -96,6 +97,17 @@ const SPRING = {
   bleedCap:              0.30,  // max horizontal speed fraction bled per frame
 };
 
+/**
+ * Wheel contact for steering, grip and throttle, from the gap under the truck:
+ * full up to fullGap, fading to none at noneGap. fullGap covers how far the
+ * truck floats off the ground driving down a slope (up to ~0.4 m on 15°); any
+ * less and steering fades there.
+ */
+const CONTACT = {
+  fullGap: 0.4,  // m
+  noneGap: 0.6,  // m
+};
+
 /** Visual roll smoothing when grounded or airborne. */
 const ORIENTATION = {
   fastSmoothingRate:     6,     // exp smoothing rate for roll transitions (s⁻¹)
@@ -181,9 +193,6 @@ export class TerrainPhysics {
     this._normalSampleInterval = Math.max(0, options?.normalSampleInterval ?? 0);
     this._normalSampleTimer = 0;
     this._smoothedGroundedness = 0;
-    // Smoothed controlGroundedness — see _updateSuspension's docstring for how
-    // it's derived from the cosmetic value above.
-    this._smoothedControlGroundedness = 0;
     this._plantedness = 1;
     this._multiProbeSurfaceSampling = options?.multiProbeSurfaceSampling === true;
     this._multiProbeHalfTrack = Math.max(0, options?.multiProbeHalfTrack ?? 0.45);
@@ -231,7 +240,7 @@ export class TerrainPhysics {
     );
     const forward = this._forwardVector();
 
-    const { groundedness, controlGroundedness } = this._updateSuspension(mesh, track, penetration, forward, hSpeed, lowDetail, centerY);
+    const { groundedness, controlGroundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, forward, hSpeed, lowDetail, centerY);
 
     if (groundedness > ORIENTATION.groundednessThreshold && track) {
       this.updateTerrainOrientation(mesh, deltaTime);
@@ -291,28 +300,17 @@ export class TerrainPhysics {
       this._smoothedGroundedness = groundedness;
     }
 
-    // Same low-pass, applied to controlGroundedness — the signal grip / steering
-    // / throttle authority actually multiply by. Matched timing to the cosmetic
-    // value above so the two don't feel offset from each other.
-    this._smoothedControlGroundedness += (controlGroundedness - this._smoothedControlGroundedness) * gf;
-    if (Math.abs(controlGroundedness - this._smoothedControlGroundedness) < GROUNDEDNESS_SNAP_EPS) {
-      this._smoothedControlGroundedness = controlGroundedness;
-    }
-    // A gap under the truck deeper than either downhill pass can bridge means
-    // no wheel is touching anything: control authority ends now, not ~0.4 s
-    // later when the compression + publish low-passes finally tail off. Same
-    // "trust the real gap, not the smoothed value" reasoning as _updatePitch.
-    // Ordinary driving never sees this (the passes own gaps up to maxGap; the
-    // suspension lag at speed is in the 15-40 cm range) and the cosmetic value
-    // keeps its smoothing, so only genuine liftoff changes. Without it the
-    // lateral scrub in applyGripAndDrift — a fixed rate, not scaled by grip —
-    // kept working on the airborne truck through that tail, bleeding half its
-    // launch momentum before the low-pass reached zero.
-    if (penetration < -DOWNHILL_BOOST.maxGap) this._smoothedControlGroundedness = 0;
+    // What grip, steering and throttle multiply by: is there ground under the
+    // wheels, not how compressed the spring is. The velocity strip above keeps
+    // the compression-based value: with this wider one it holds a landing truck
+    // up in the air.
+    const contact = steepFalseReading
+      ? 0
+      : clamp01((penetration + CONTACT.noneGap) / (CONTACT.noneGap - CONTACT.fullGap));
 
     return {
       groundedness: this._smoothedGroundedness,
-      controlGroundedness: this._smoothedControlGroundedness,
+      controlGroundedness: contact,
       penetration,
     };
   }
@@ -844,8 +842,8 @@ export class TerrainPhysics {
    * response, terrain-orientation snap, roughness bumps) is the direct result
    * of the compression pipeline below, including both downhill passes.
    *
-   * `controlGroundedness` (steering/throttle authority, grip, the into-surface
-   * velocity strip in update() — everything that actually moves the truck)
+   * `controlGroundedness` (the into-surface velocity strip in update();
+   * steering, grip and throttle use the ground gap instead — see CONTACT)
    * trusts that same value, with one exception: it's zeroed when penetration
    * is both large and on a face steeper than the climbable limit (see
    * STEEP_COLLIDER_MIN_NORMAL_Y) — a real Havok collider owns contact there,
@@ -862,7 +860,7 @@ export class TerrainPhysics {
    * overly-broad version of this split did exactly that) breaks steering on
    * any fast descent, however gentle.
    *
-   * @returns {{ groundedness: number, controlGroundedness: number }}
+   * @returns {{ groundedness: number, controlGroundedness: number, steepFalseReading: boolean }}
    */
   _updateSuspension(mesh, track, penetration, forward, speed, lowDetail = false, centerFloorY = null) {
     const hasSurfaceSampling = !!this._terrainQuery || !!track;
@@ -884,7 +882,7 @@ export class TerrainPhysics {
         : 0;
 
       const g = this._smoothCompression(targetCompression);
-      return { groundedness: g, controlGroundedness: steepFalseReading ? 0 : g };
+      return { groundedness: g, controlGroundedness: steepFalseReading ? 0 : g, steepFalseReading };
     }
 
     const fromY = mesh.position.y + RAY_OFFSET;
@@ -951,6 +949,6 @@ export class TerrainPhysics {
     // from the cosmetic value.
     const controlGroundedness = steepFalseReading ? 0 : groundedness;
 
-    return { groundedness, controlGroundedness };
+    return { groundedness, controlGroundedness, steepFalseReading };
   }
 }
