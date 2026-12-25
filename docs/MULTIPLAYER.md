@@ -367,6 +367,8 @@ on the same port, mounted by `server/index.js` via `server/lobbies/index.js`.
 - `ResultStore` — one JSON per race (`RACE_DATA_DIR`, default
   `server/data/races`, git-ignored): rows, seed, track, reason and the input
   log; temp-file + rename writes. The API never serves input logs.
+  Keeps the newest 1,000 races (`KEEP`) and deletes older ones on startup and
+  after each save; `GET /races` is served from memory.
 - **Docker** — `server/Dockerfile` is multi-stage: a build stage bundles the sim
   (esbuild is a dev dep); the runtime copies the bundle plus the track/vehicle/
   obstacle JSON. Build from the repo root: `docker build -f server/Dockerfile .`.
