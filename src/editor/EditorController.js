@@ -894,7 +894,7 @@ export class EditorController {
       this.handlePointerDown(pointerInfo);
       this._syncReorderSelection();
 
-      if (wasSelectedTarget && this._hasDraggableSelection()) {
+      if (wasSelectedTarget && !this._isMeshPointToggle(pointerInfo.event) && this._hasDraggableSelection()) {
         this._dragHoldTarget = clickedMesh;
         this._dragHoldStart = { x: this.scene.pointerX, y: this.scene.pointerY };
         this._dragHoldTimer = setTimeout(() => {
@@ -1308,8 +1308,8 @@ export class EditorController {
    * TrackSignEditor, DecorationsEditor) and would otherwise clobber the selection
    * we just made. Losing _rawDragPos left the next drag dereferencing null.
    */
-  _selectViaPointEditor(editor, pickedMesh) {
-    if (!editor?.onPointerDown(pickedMesh)) return false;
+  _selectViaPointEditor(editor, pickedMesh, event) {
+    if (!editor?.onPointerDown(pickedMesh, event)) return false;
     const newType = this._editorStore?.selectedType ?? null;
     const newDragPos = this._rawDragPos;
     this._deselectOthers(editor);
@@ -1402,6 +1402,11 @@ export class EditorController {
     return editor.onPointerDown(pickResult.pickedMesh ?? null);
   }
 
+  /** Shift+click with a mesh grid point selected adds or removes points. */
+  _isMeshPointToggle(event) {
+    return !!event?.shiftKey && !!this.meshGridEditor.selectedPoint;
+  }
+
   handlePointerDown(pointerInfo) {
     if (!this.isActive) return;
     
@@ -1409,7 +1414,7 @@ export class EditorController {
       const pickResult = this.scene.pick(this.scene.pointerX, this.scene.pointerY);
       const wasSelectedTarget = this._isSelectedGizmoTarget(pickResult?.pickedMesh ?? null);
 
-      if (wasSelectedTarget) {
+      if (wasSelectedTarget && !this._isMeshPointToggle(pointerInfo.event)) {
         // Click landed on the already-selected gizmo → kept for dragging. If
         // this fires when you believe nothing is selected, an editor is holding
         // a stale selection (see heldSelections in the log).
@@ -1452,7 +1457,7 @@ export class EditorController {
         // limited to its own spheres so the pickable ground mesh can't occlude a
         // half-buried handle; fall back to the generic pick.
         for (const { editor } of this.featureEditors) {
-          if (editor.pickControlPoint && this._selectViaPointEditor(editor, editor.pickControlPoint() ?? clickedMesh)) return;
+          if (editor.pickControlPoint && this._selectViaPointEditor(editor, editor.pickControlPoint() ?? clickedMesh, pointerInfo.event)) return;
         }
 
         // Then the features with several handles. Before the plain ones, so a
@@ -2070,6 +2075,7 @@ export class EditorController {
   }
   changeMeshGridAngle(v)        { this.meshGridEditor?.setAngle(v); }
   changeMeshGridFalloff(v)      { this.meshGridEditor?.setFalloff(v); }
+  changeMeshGridRegional(v)     { this.meshGridEditor?.setRegional(v); }
   changeMeshGridStepSize(v)     { if (this.meshGridEditor) this.meshGridEditor.stepSize = v; }
   setMeshGridPointHeight(v)     { this.meshGridEditor?.setPointHeightFromStore(v); }
   meshGridAdjustUp()            { if (this.meshGridEditor) this.meshGridEditor.adjustHeight(this.meshGridEditor.stepSize); }
@@ -2079,7 +2085,7 @@ export class EditorController {
   deleteMeshGrid()              { this.meshGridEditor?.deleteMeshGrid(); }
   duplicateMeshGrid()           { this.meshGridEditor?.duplicateMeshGrid(); }
   closeMeshGrid() {
-    this.meshGridEditor?.deselectPoint();
+    this.meshGridEditor?.deselect();
     if (this._editorStore) this._editorStore.selectedType = null;
   }
 
@@ -2512,6 +2518,7 @@ export class EditorController {
         for (const p of this.meshGridEditor.pointMeshes || []) {
           if (p.mesh) p.mesh.isVisible = false;
         }
+        for (const c of this.meshGridEditor.centerGizmos) c.mesh.isVisible = false;
       }
       for (const ls of this.meshGridEditor.lineSystems || []) ls.isVisible = visible;
     }

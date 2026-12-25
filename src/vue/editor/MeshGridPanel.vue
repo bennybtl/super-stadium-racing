@@ -8,7 +8,7 @@
   >
 
   <div class="ed-hint">
-    Click a sphere to select it · scroll wheel · ↑ / ↓ · [ / ] to nudge
+    Click a sphere to select it · Shift+click for more · scroll wheel · ↑ / ↓ · [ / ] to nudge · Drag the large sphere to move the mesh
   </div>
 
   <!-- Point Height -->
@@ -93,6 +93,18 @@
       class="ed-slider"
     />
 
+    <!-- Fade Edges: off = edge heights carry on across the whole track -->
+    <div class="ed-row">
+      <span>Fade Edges</span>
+      <input
+        type="checkbox"
+        :checked="editor.meshGrid.regional"
+        @change="editor.setFeatureProp('meshGrid', 'regional', $event.target.checked)"
+        class="ed-checkbox"
+      />
+    </div>
+    <div v-if="!editor.meshGrid.regional" class="ed-hint">Off: heights at the edges spread across the whole track.</div>
+
     <!-- Edge Blend / falloff (regional meshes only, live) -->
     <template v-if="editor.meshGrid.regional">
       <div class="ed-label">
@@ -118,7 +130,6 @@
 
       <button
         class="ed-btn"
-        :disabled="!editor.meshGrid.hasSelection"
         @click="editor.applyMeshGridSettings()"
       >
         Apply

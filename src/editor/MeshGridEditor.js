@@ -1,7 +1,7 @@
 import { Vector3, MeshBuilder } from "@babylonjs/core";
 import rebuild from './editor-rebuild.js';
 import { EditorMaterials, LINE_COLOR_MESH_GRID } from './EditorMaterials.js';
-import { GIZMO_CLEARANCE, GIZMO_LINE_CLEARANCE } from './gizmo-height.js';
+import { GIZMO_CLEARANCE, GIZMO_LINE_CLEARANCE, gizmoY } from './gizmo-height.js';
 
 // Defaults for a new *regional* mesh grid (added when a base mesh already exists).
 const REGIONAL_DEFAULT = { width: 60, depth: 60, falloff: 15, angle: 0, cols: 9, rows: 9 };
@@ -33,7 +33,9 @@ function clampPointHeight(v) {
  *
  * Editing: every mesh shows corner-sphere handles; clicking a corner makes that
  * mesh active and reveals its full grid. Clicking any sphere on the active mesh
- * selects that control point for raise/lower via wheel or [ / ] keys.
+ * selects that control point for raise/lower via wheel or [ / ] keys; Shift+click
+ * adds or removes points so several can be raised or moved together. The larger
+ * handle near the middle moves the whole mesh.
  */
 export class MeshGridEditor {
   constructor(editorController) {
@@ -45,7 +47,10 @@ export class MeshGridEditor {
     // Gizmo state — pointMeshes span every meshGrid feature; each entry knows
     // which feature it belongs to so a click can switch the active mesh.
     this.pointMeshes   = [];   // [{ mesh, r, c, feature }]
-    this.selectedPoint = null; // one of pointMeshes entries
+    this.selectedPoint = null; // the pointMeshes entry clicked last
+    this.selectedPoints = [];  // every selected entry, selectedPoint included
+    this.centerGizmos   = [];  // [{ mesh, feature }] — drags the whole mesh
+    this.selectedCenter = null; // one of centerGizmos entries
     this.lineSystems   = [];   // one LineSystem per feature
 
     // Materials (created in activate)
@@ -88,7 +93,6 @@ export class MeshGridEditor {
     this.normalMat    = null;
     this.highlightMat = null;
     this.activeFeature = null;
-    this.selectedPoint = null;
     this.scene = null;
     this.track = null;
   }
@@ -150,7 +154,7 @@ export class MeshGridEditor {
     this.ec.saveSnapshot();
     const idx = this.track.features.indexOf(this.activeFeature);
     if (idx > -1) this.track.features.splice(idx, 1);
-    this.deselectPoint();
+    this.deselect();
     this.activeFeature = this._features()[0] ?? null;
     this.rebuildGizmos();
     if (this.activeFeature) {
@@ -177,9 +181,9 @@ export class MeshGridEditor {
       offsetsZ: src.offsetsZ ? [...src.offsetsZ] : undefined,
     };
     this.track.features.push(feature);
-    this.activeFeature = feature;
     this.rebuildGizmos();
-    this._syncToStore(feature);
+    // Select its move handle: the copy lands almost on top of the original.
+    this._selectCenter(this.centerGizmos.find(c => c.feature === feature));
     rebuild.terrain?.();
   }
 
@@ -276,6 +280,21 @@ export class MeshGridEditor {
     };
   }
 
+  /**
+   * World position of the move handle: the middle of the cell nearest the
+   * centre, so it never sits on top of a control point.
+   */
+  _centerHandleWorld(feature) {
+    const { centerX, centerZ, width, depth, cols, rows } = feature;
+    const mid = (n, size) => (n > 1 ? -size / 2 + (Math.floor((n - 2) / 2) + 0.5) * size / (n - 1) : 0);
+    const lx = mid(cols, width), lz = mid(rows, depth);
+    const a = (feature.angle ?? 0) * Math.PI / 180;
+    const cosA = Math.cos(a), sinA = Math.sin(a);
+    const x = centerX + lx * cosA - lz * sinA;
+    const z = centerZ + lx * sinA + lz * cosA;
+    return new Vector3(x, gizmoY(this.track, x, z), z);
+  }
+
   /** Rebuild handles + grid lines for every meshGrid feature. */
   rebuildGizmos() {
     this.destroyGizmos();
@@ -303,10 +322,19 @@ export class MeshGridEditor {
         mesh.position  = new Vector3(worldX, worldY, worldZ);
         mesh.material  = this.normalMat;
         mesh.isPickable = true;
+        // Drawn over the ground: another feature can raise it above this mesh's
+        // own height, which would bury the handle.
+        mesh.renderingGroupId = 3;
 
         this.pointMeshes.push({ mesh, r, c, feature });
       }
     }
+
+    const center = MeshBuilder.CreateSphere('mgCenter', { diameter: 3, segments: 8 }, this.scene);
+    center.position = this._centerHandleWorld(feature);
+    center.material = this.normalMat;
+    center.renderingGroupId = 3;
+    this.centerGizmos.push({ mesh: center, feature });
 
     this._buildLineSystem(feature);
   }
@@ -316,16 +344,20 @@ export class MeshGridEditor {
     this.pointMeshes = [];
     for (const ls of this.lineSystems) ls.dispose();
     this.lineSystems = [];
+    for (const c of this.centerGizmos) c.mesh.dispose();
+    this.centerGizmos = [];
     this.selectedPoint = null;
+    this.selectedPoints = [];
+    this.selectedCenter = null;
   }
 
   /**
-   * On the active mesh show all gizmos once a point is selected (otherwise just
+   * On the active mesh show all gizmos once something is selected (otherwise just
    * its corners); on every other mesh show only the corner spheres so an
    * inactive region stays a pickable handle without cluttering the view.
    */
   _updatePointVisibility() {
-    const hasSelection = !!this.selectedPoint;
+    const hasSelection = !!(this.selectedPoint || this.selectedCenter);
     for (const p of this.pointMeshes) {
       const { cols, rows } = p.feature;
       const isCorner = (p.r === 0 || p.r === rows - 1) && (p.c === 0 || p.c === cols - 1);
@@ -334,6 +366,7 @@ export class MeshGridEditor {
       p.mesh.isVisible = visible;
       p.mesh.isPickable = visible;
     }
+    for (const c of this.centerGizmos) c.mesh.isVisible = true;
   }
 
   _buildLineSystem(feature) {
@@ -382,6 +415,7 @@ export class MeshGridEditor {
       p.mesh.position.z = wz;
       p.mesh.position.y = this._ownHeightAt(p.feature, wx, wz) + GIZMO_CLEARANCE;
     }
+    for (const c of this.centerGizmos) c.mesh.position = this._centerHandleWorld(c.feature);
     for (const ls of this.lineSystems) ls.dispose();
     this.lineSystems = [];
     for (const feature of this._features()) this._buildLineSystem(feature);
@@ -395,8 +429,9 @@ export class MeshGridEditor {
       this.activeFeature = pointData.feature;
       this._syncToStore(this.activeFeature);
     }
-    this.deselectPoint();
+    this.deselect();
     this.selectedPoint = pointData;
+    this.selectedPoints = [pointData];
     pointData.mesh.material = this.highlightMat;
     this._updatePointVisibility();
     this._syncPointToStore();
@@ -408,14 +443,47 @@ export class MeshGridEditor {
     if (isCorner) this._syncToStore(pointData.feature);
   }
 
+  /** Shift+click: add a point of the active mesh to the selection, or drop it. */
+  _togglePoint(pointData) {
+    if (this.selectedPoints.includes(pointData)) {
+      this.selectedPoints = this.selectedPoints.filter(p => p !== pointData);
+      pointData.mesh.material = this.normalMat;
+    } else {
+      this.selectedPoints.push(pointData);
+      pointData.mesh.material = this.highlightMat;
+    }
+    this.selectedPoint = this.selectedPoints.at(-1) ?? null;
+    this._updatePointVisibility();
+    this._syncPointToStore();
+  }
+
+  _selectCenter(center) {
+    this.deselect();
+    this.selectedCenter = center;
+    this.activeFeature = center.feature;
+    this.ec._rawDragPos = { x: center.feature.centerX, z: center.feature.centerZ };
+    center.mesh.material = this.highlightMat;
+    this._updatePointVisibility();
+    this._syncToStore(center.feature);
+  }
+
+  /** What EditorController moves as a whole feature (see BridgeMeshEditor). */
+  get selected() { return this.selectedCenter; }
+
   /** Uniform sub-editor interface (EditorController.deselectAll). */
-  deselect() { this.deselectPoint(); }
+  deselect() {
+    if (this.selectedCenter) {
+      this.selectedCenter.mesh.material = this.normalMat;
+      this.selectedCenter = null;
+      this.ec._rawDragPos = null;
+    }
+    this.deselectPoint();
+  }
 
   deselectPoint() {
-    if (this.selectedPoint) {
-      this.selectedPoint.mesh.material = this.normalMat;
-      this.selectedPoint = null;
-    }
+    for (const p of this.selectedPoints) p.mesh.material = this.normalMat;
+    this.selectedPoint = null;
+    this.selectedPoints = [];
     this._updatePointVisibility();
     this._syncPointToStore();
   }
@@ -424,16 +492,37 @@ export class MeshGridEditor {
 
   adjustHeight(delta) {
     if (!this.selectedPoint) return;
-    const { r, c, feature } = this.selectedPoint;
-    const idx = r * feature.cols + c;
-    const next = clampPointHeight(feature.heights[idx] + delta);
-    // Already at the limit (or invalid) → nothing to do.
-    if (next == null || next === feature.heights[idx]) return;
+    const { feature } = this.selectedPoint;
+    const changes = [];
+    for (const { r, c } of this.selectedPoints) {
+      const idx = r * feature.cols + c;
+      const next = clampPointHeight(feature.heights[idx] + delta);
+      if (next != null && next !== feature.heights[idx]) changes.push([idx, next]);
+    }
+    // All already at the limit (or invalid) → nothing to do.
+    if (changes.length === 0) return;
     this.ec.saveSnapshot(true);
-    feature.heights[idx] = next;
+    for (const [idx, next] of changes) feature.heights[idx] = next;
     this._updateGizmoPositions();
     this._syncPointToStore();
     rebuild.terrain?.(feature);
+  }
+
+  /** Move the whole mesh (its centre handle is selected). Returns the applied delta. */
+  move(movement) {
+    if (!this.selectedCenter || (movement.x === 0 && movement.z === 0)) return new Vector3(0, 0, 0);
+    this.ec.saveSnapshot(true);
+    const { feature } = this.selectedCenter;
+    if (!this.ec._rawDragPos) this.ec._rawDragPos = { x: feature.centerX, z: feature.centerZ };
+    const raw = this.ec._rawDragPos;
+    raw.x += movement.x;
+    raw.z += movement.z;
+    const prevX = feature.centerX, prevZ = feature.centerZ;
+    feature.centerX = this.ec._snap(raw.x, 'x');
+    feature.centerZ = this.ec._snap(raw.z, 'z');
+    this._updateGizmoPositions();
+    rebuild.terrain?.(feature);
+    return new Vector3(feature.centerX - prevX, 0, feature.centerZ - prevZ);
   }
 
   // ─── X/Z movement (drag; called from EditorController via moveSelectedPoint) ─
@@ -446,14 +535,14 @@ export class MeshGridEditor {
   }
 
   /**
-   * Move the selected control point in the X/Z plane by a world-space delta.
+   * Move the selected control points in the X/Z plane by a world-space delta.
    * The delta is rotated into the mesh's local frame and stored as a per-point
    * offset, clamped to under half a cell so warped quads never fold. Returns the
-   * actual applied world delta so the camera can follow, mirroring polyHill.
+   * last-clicked point's applied world delta so the camera can follow, mirroring polyHill.
    */
   moveSelectedPoint(dx, dz) {
     if (!this.selectedPoint) return { x: 0, z: 0 };
-    const { r, c, feature } = this.selectedPoint;
+    const { feature } = this.selectedPoint;
     this.ec.saveSnapshot(true);
     this._ensureOffsets(feature);
 
@@ -463,33 +552,39 @@ export class MeshGridEditor {
     const ldx =  dx * cosA + dz * sinA;
     const ldz = -dx * sinA + dz * cosA;
 
-    const idx = r * feature.cols + c;
     const stepX = feature.cols > 1 ? feature.width / (feature.cols - 1) : 0;
     const stepZ = feature.rows > 1 ? feature.depth / (feature.rows - 1) : 0;
     const limX = stepX * 0.49, limZ = stepZ * 0.49;
-    const prevX = feature.offsetsX[idx], prevZ = feature.offsetsZ[idx];
-    const newX = Math.max(-limX, Math.min(limX, prevX + ldx));
-    const newZ = Math.max(-limZ, Math.min(limZ, prevZ + ldz));
-    feature.offsetsX[idx] = newX;
-    feature.offsetsZ[idx] = newZ;
+    let adx = 0, adz = 0; // applied (clamped) delta; selectedPoint comes last
+    for (const { r, c } of this.selectedPoints) {
+      const idx = r * feature.cols + c;
+      const prevX = feature.offsetsX[idx], prevZ = feature.offsetsZ[idx];
+      const newX = Math.max(-limX, Math.min(limX, prevX + ldx));
+      const newZ = Math.max(-limZ, Math.min(limZ, prevZ + ldz));
+      feature.offsetsX[idx] = newX;
+      feature.offsetsZ[idx] = newZ;
+      adx = newX - prevX;
+      adz = newZ - prevZ;
+    }
 
     this._updateGizmoPositions();
     rebuild.terrain?.(feature);
 
     // Report the applied (clamped) delta back in world space for camera follow.
-    const adx = newX - prevX, adz = newZ - prevZ;
     return { x: adx * cosA - adz * sinA, z: adx * sinA + adz * cosA };
   }
 
   /** Force an immediate terrain + texture rebuild when the x/z drag ends. */
   endDrag() {
-    if (!this.selectedPoint) return;
-    rebuild.terrain?.(this.selectedPoint.feature);
+    const feature = (this.selectedPoint ?? this.selectedCenter)?.feature;
+    if (!feature) return;
+    rebuild.terrain?.(feature);
     rebuild.terrainTexture?.();
   }
 
   _onWheel(event) {
-    if (!this.selectedPoint) return;
+    // Shift turns the wheel sideways on a Mac, leaving deltaY at 0.
+    if (!this.selectedPoint || !event.deltaY) return;
     // Only intercept when over the 3-D canvas, not the UI panel
     if (event.target && event.target.closest('#mesh-grid-panel')) return;
     event.preventDefault();
@@ -512,7 +607,7 @@ export class MeshGridEditor {
     const pick = this.scene.pick(
       this.scene.pointerX,
       this.scene.pointerY,
-      (m) => m.isPickable && this.pointMeshes.some(p => p.mesh === m),
+      (m) => m.isPickable && (this.pointMeshes.some(p => p.mesh === m) || this.centerGizmos.some(c => c.mesh === m)),
     );
     return pick?.hit ? pick.pickedMesh : null;
   }
@@ -521,13 +616,19 @@ export class MeshGridEditor {
    * Call from EditorController's handlePointerDown BEFORE other entity checks.
    * Returns true if this tool consumed the click.
    */
-  onPointerDown(pickedMesh) {
+  onPointerDown(pickedMesh, { shiftKey = false } = {}) {
+    const center = this.centerGizmos.find(c => c.mesh === pickedMesh);
+    if (center) {
+      if (this.selectedCenter !== center) this._selectCenter(center);
+      return true;
+    }
     for (const p of this.pointMeshes) {
       if (pickedMesh === p.mesh) {
-        if (this.selectedPoint === p) {
-          return true;
+        if (shiftKey && this.selectedPoint && p.feature === this.activeFeature) {
+          this._togglePoint(p);
+        } else if (this.selectedPoint !== p) {
+          this.selectPoint(p);
         }
-        this.selectPoint(p);
         return true;
       }
     }
@@ -563,7 +664,7 @@ export class MeshGridEditor {
    * from whatever meshGrid features now exist in the track.
    */
   onSnapshotRestored() {
-    this.deselectPoint();
+    this.deselect();
     const features = this._features();
     // Keep the active mesh if it survived the restore, else fall back to first.
     if (!features.includes(this.activeFeature)) {
@@ -621,8 +722,8 @@ export class MeshGridEditor {
     // point's current height rather than writing NaN.
     if (clamped == null) { this._syncPointToStore(); return; }
     this.ec.saveSnapshot(true);
-    const { r, c, feature } = this.selectedPoint;
-    feature.heights[r * feature.cols + c] = clamped;
+    const { feature } = this.selectedPoint;
+    for (const { r, c } of this.selectedPoints) feature.heights[r * feature.cols + c] = clamped;
     this._updateGizmoPositions();
     const s = this.ec._editorStore;
     // Mirror the clamped value back so an out-of-range entry snaps into range.
@@ -637,6 +738,19 @@ export class MeshGridEditor {
     this.activeFeature.angle = v;
     this._updateGizmoPositions();
     rebuild.terrain?.(this.activeFeature);
+  }
+
+  /**
+   * Regional meshes fade out past their edges; the others carry their edge
+   * heights across the rest of the track.
+   */
+  setRegional(on) {
+    if (!this.activeFeature) return;
+    this.ec.saveSnapshot();
+    this.activeFeature.regional = on;
+    if (on) this.activeFeature.falloff ??= REGIONAL_DEFAULT.falloff;
+    this._updateGizmoPositions();
+    rebuild.terrain?.();
   }
 
   /** Set the active region's edge-blend band width. */

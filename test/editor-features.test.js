@@ -72,13 +72,13 @@ function openEditor() {
   const togglePause = vi.fn();
   editor.activate(track, checkpoints, { togglePause });
 
-  const click = (prefix) => {
+  const click = (prefix, mods = {}) => {
     const mesh = scene.meshes.find((m) => m.name.startsWith(prefix));
     expect(mesh, `gizmo ${prefix}`).toBeTruthy();
     scene.pick = (_x, _y, only) => (!only || only(mesh)
       ? { hit: true, pickedMesh: mesh, pickedPoint: mesh.position.clone() }
       : { hit: false, pickedMesh: null, pickedPoint: null });
-    editor.handlePointerDown({ type: PointerEventTypes.POINTERDOWN, event: { button: 0 } });
+    editor.handlePointerDown({ type: PointerEventTypes.POINTERDOWN, event: { button: 0, ...mods } });
   };
   const press = (key, mods = {}) => editor.handleKeyDown({
     key, target: {}, preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, ...mods,
@@ -133,5 +133,65 @@ describe("editor feature table", () => {
       const held = editor.featureEditors.filter(({ editor: e }) => e.selected || e.selectedPoint);
       expect(held.map((row) => row.type)).toEqual([type]);
     }
+  });
+
+  describe("terrain mesh", () => {
+    const meshOf = (track) => track.features.find((f) => f.type === "meshGrid");
+
+    it("moves as a whole by its centre handle, and undoes", () => {
+      const { editor, track, click, press } = openEditor();
+      click("mgCenter");
+      expect(editor._editorStore.selectedType).toBe("meshGrid");
+      const mesh = meshOf(track);
+      editor._moveSelectedByPointerDelta(12, -9);
+      expect([mesh.centerX, mesh.centerZ]).toEqual([12, -9]);
+      expect(mesh.offsetsX).toBeUndefined();
+      const handle = editor.meshGridEditor.selectedCenter.mesh.position;
+      expect([handle.x, handle.z]).toEqual([12, -9]);
+      vi.advanceTimersByTime(1000);
+      press("z", { ctrlKey: true });
+      expect([meshOf(track).centerX, meshOf(track).centerZ]).toEqual([0, 0]);
+      expect(editor._getActiveSelectionInteraction()).toBeNull();
+    });
+
+    it("Shift+click selects several points, which change together", () => {
+      const { editor, track, click } = openEditor();
+      const mesh = meshOf(track);
+      click("mgPt_0_0");
+      click("mgPt_1_1", { shiftKey: true });
+      editor.meshGridAdjustDown();
+      expect(mesh.heights).toEqual([0.5, 1, 1, 0.5]);
+      editor.setMeshGridPointHeight(-4);
+      expect(mesh.heights).toEqual([-4, 1, 1, -4]);
+      editor._moveSelectedByPointerDelta(2, 1);
+      expect(mesh.offsetsX).toEqual([2, 0, 0, 2]);
+      expect(mesh.offsetsZ).toEqual([1, 0, 0, 1]);
+      // Shift+click on the last point drops it; a plain click keeps only its own.
+      click("mgPt_1_1", { shiftKey: true });
+      editor.setMeshGridPointHeight(3);
+      expect(mesh.heights).toEqual([3, 1, 1, -4]);
+      click("mgPt_0_1");
+      editor.setMeshGridPointHeight(7);
+      expect(mesh.heights).toEqual([3, 7, 1, -4]);
+    });
+
+    it("Fade Edges stops edge heights spreading across the track", () => {
+      const { editor, track, click } = openEditor();
+      const only = (x, z) => track.getHeightAt(x, z, (f) => f.type !== "meshGrid");
+      click("mgCenter");
+      expect(only(60, 60)).toBe(1);
+      editor.setFeatureProp("meshGrid", "regional", true);
+      expect(only(60, 60)).toBe(0);
+      expect(only(0, 0)).toBe(1);
+    });
+
+    it("selects the copy after Duplicate, without changing the original", () => {
+      const { editor, track, click } = openEditor();
+      click("mgCenter");
+      editor.duplicateMeshGrid();
+      editor._moveSelectedByPointerDelta(20, 0);
+      const meshes = track.features.filter((f) => f.type === "meshGrid");
+      expect(meshes.map((f) => f.centerX)).toEqual([0, 30]);
+    });
   });
 });
