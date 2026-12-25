@@ -3,7 +3,7 @@ import { TERRAIN_TYPES } from "../../world/terrain.js";
 // Corner-speed grip constants below were tuned against the default terrain
 // (packed dirt) with no terrain awareness at all, so its gripMultiplier is
 // the "no change" baseline: a waypoint on packed dirt scales by 1. See
-// calculateFullPath.
+// _setCornerSpeeds.
 const BASELINE_GRIP = TERRAIN_TYPES.PACKED_DIRT.gripMultiplier;
 
 // The terrain-grip scale factor is floored at 1 (never below baseline), so
@@ -61,8 +61,8 @@ export const DEFAULT_PATH_CONFIG = {
   lateralAccel: 19,       // gentle-bend grip (fast sweepers)
   lateralAccelSharp: 11,  // hairpin grip (holds Zipper's ~68-90° apexes)
 
-  // Per-driver "racing line" variety (see calculateFullPath's line-variety
-  // pass) — without it every AI bakes the exact same deterministic path.
+  // Per-driver "racing line" variety (see _varyLine) — without
+  // it every AI bakes the exact same deterministic path.
   wanderAmplitude: 0.5,          // max sideways drift on straights (m)
   wanderWavelengthMin: 25,       // shortest per-driver wander cycle length (m)
   wanderWavelengthMax: 45,       // longest per-driver wander cycle length (m)
@@ -84,6 +84,30 @@ const EDGE = {
   step: 0.5,        // m between the strips tried
   ease: 5,          // waypoints to move over and back
 };
+
+// Turn angle (rad) at which the grip budget reaches lateralAccelSharp; sharper
+// turns stay there. 90° — Zipper's tightest apexes measure just under this.
+const GRIP_TAPER_ANGLE = Math.PI / 2;
+
+const samePoint = (a, b) => Math.abs(a.x - b.x) < 0.001 && Math.abs(a.z - b.z) < 0.001;
+
+/**
+ * How the path turns at waypoint `i`, measured `win` waypoints either side: the
+ * vectors in and out, their lengths, and the angle between them (rad). Null
+ * where either is too short to have a direction.
+ */
+function turnAt(path, i, win) {
+  const a = path[Math.max(0, i - win)];
+  const curr = path[i];
+  const b = path[Math.min(path.length - 1, i + win)];
+  const inX = curr.x - a.x, inZ = curr.z - a.z;
+  const outX = b.x - curr.x, outZ = b.z - curr.z;
+  const inLen = Math.sqrt(inX * inX + inZ * inZ);
+  const outLen = Math.sqrt(outX * outX + outZ * outZ);
+  if (!(inLen > 0.001 && outLen > 0.001)) return null;
+  const dot = (inX * outX + inZ * outZ) / (inLen * outLen);
+  return { inX, inZ, outX, outZ, inLen, outLen, angle: Math.acos(Math.max(-1, Math.min(1, dot))) };
+}
 
 /**
  * AIPathPlanner
@@ -140,7 +164,7 @@ export class AIPathPlanner {
     // the AI (which indexes this list by step number) stays valid. Branch-aware
     // choices (e.g. respawn) query the CheckpointManager for the step's gates.
     // Joker gates hang off the representative as `jokers`; a joker lap swaps
-    // one in (see calculateFullPath).
+    // one in (see _pickJokerGates).
     const byStep = new Map();
     for (const cp of checkpoints) {
       const rep = byStep.get(cp.index);
@@ -181,424 +205,332 @@ export class AIPathPlanner {
     // Restore the normal gate for each step; a joker lap re-picks below.
     d.checkpoints = this.getCheckpointPositions();
     if (d.checkpoints.length === 0) return;
-    const jokerAllowed = Boolean(d.jokerAllowed);
-    let tookJoker = false;
 
-    d.path = [];
-    d.checkpointPathIndices = [];
-
-    const aiPathFeature = d.track.features?.find(f => f.type === "aiPath");
-    const authorNodes = aiPathFeature?.points?.length >= 2 ? aiPathFeature.points : null;
-
-    const STEP = this.waypointStep;
-    const BASE_SPEED = this.baseSpeedFactor * d.pace;
-    const MIN_SPEED = this.minSpeedFactor * d.pace;
-    const CURVE_WINDOW_UNITS = this.curveWindowUnits;
-    const LAT_GENTLE = this.lateralAccel;
-    const LAT_SHARP = this.lateralAccelSharp;
-    // Turn angle (rad) at which the grip budget reaches LAT_SHARP; sharper turns
-    // stay there. ~90° — Zipper's tightest apexes measure just under this.
-    const GRIP_TAPER_ANGLE = Math.PI / 2;
-    const WANDER_AMPLITUDE = this.wanderAmplitude;
-    const WANDER_WAVELEN_MIN = this.wanderWavelengthMin;
-    const WANDER_WAVELEN_MAX = this.wanderWavelengthMax;
-    const CORNER_BIAS_MAX = this.cornerBiasMax;
-    const CORNER_FULL_ANGLE = this.cornerFullAngle;
-
-    const buildAuthoredNodesWithBranches = () => {
-      const mainNodes = authorNodes.map(p => ({ x: p.x, z: p.z }));
-      const rawBranches = Array.isArray(aiPathFeature?.branches) ? aiPathFeature.branches : [];
-      const validBranches = rawBranches.filter((b) => {
-        if (!b || !Array.isArray(b.points) || b.points.length < 2) return false;
-        if (!Number.isInteger(b.fromMainIndex) || !Number.isInteger(b.toMainIndex)) return false;
-        if (b.fromMainIndex < 0 || b.fromMainIndex >= mainNodes.length) return false;
-        if (b.toMainIndex <= b.fromMainIndex || b.toMainIndex >= mainNodes.length) return false;
-        return true;
-      });
-
-      // The joker branch only joins the pool until it has been driven.
-      const usable = validBranches.filter(b => jokerAllowed || !b.joker);
-      const byFrom = new Map();
-      for (const branch of usable) {
-        const list = byFrom.get(branch.fromMainIndex) ?? [];
-        list.push(branch);
-        byFrom.set(branch.fromMainIndex, list);
-      }
-
-      const pickWeightedBranch = (branchesAtJunction) => {
-        const weighted = branchesAtJunction.map((b) => ({
-          branch: b,
-          weight: Number.isFinite(b.weight) ? Math.max(0, b.weight) : 1,
-        }));
-        // Keep "stay on main path" as a real option so branch weight is
-        // a preference, not an unconditional branch trigger.
-        const mainPathWeight = 1;
-        const branchWeightTotal = weighted.reduce((sum, item) => sum + item.weight, 0);
-        const totalWeight = mainPathWeight + branchWeightTotal;
-        if (totalWeight <= 0) return null;
-
-        let roll = this.driver.random() * totalWeight;
-        roll -= mainPathWeight;
-        if (roll <= 0) return null;
-
-        for (const item of weighted) {
-          roll -= item.weight;
-          if (roll <= 0) return item.branch;
-        }
-        return null;
-      };
-
-      const nodesOut = [];
-      const pushNode = (node) => {
-        const last = nodesOut[nodesOut.length - 1];
-        if (last && Math.abs(last.x - node.x) < 0.001 && Math.abs(last.z - node.z) < 0.001) return;
-        nodesOut.push({ x: node.x, z: node.z });
-      };
-
-      let i = 0;
-      while (i < mainNodes.length) {
-        pushNode(mainNodes[i]);
-
-        const candidates = byFrom.get(i) ?? [];
-        const chosen = candidates.length > 0 ? pickWeightedBranch(candidates) : null;
-        if (chosen?.joker) tookJoker = true;
-        if (chosen) {
-          for (const bp of chosen.points) pushNode(bp);
-          i = chosen.toMainIndex;
-        } else {
-          i += 1;
-        }
-      }
-
-      if (nodesOut.length > 0) pushNode(nodesOut[0]);
-      return {
-        nodes: nodesOut,
-        branchCount: validBranches.length,
-      };
-    };
-
-    const authoredPath = authorNodes ? buildAuthoredNodesWithBranches() : null;
-    const reverseAuthoredLoop = (loopNodes) => {
-      if (!Array.isArray(loopNodes) || loopNodes.length < 3) return loopNodes;
-
-      const first = loopNodes[0];
-      const last = loopNodes[loopNodes.length - 1];
-      const isClosed = Math.abs(first.x - last.x) < 0.001 && Math.abs(first.z - last.z) < 0.001;
-      const openNodes = isClosed ? loopNodes.slice(0, -1) : [...loopNodes];
-      const reversed = [...openNodes].reverse();
-      if (reversed.length > 0) {
-        reversed.push({ ...reversed[0] });
-      }
-      return reversed;
-    };
-
-    const reverseModeEnabled = Boolean(d.checkpointManager?._reverse);
-    const authoredNodes = authoredPath?.nodes ?? null;
-    const effectiveAuthoredNodes = reverseModeEnabled && authoredNodes
-      ? reverseAuthoredLoop(authoredNodes)
-      : authoredNodes;
-
-    const nodes = effectiveAuthoredNodes
-      ? effectiveAuthoredNodes
-      : [...d.checkpoints.map(cp => ({ x: cp.x, z: cp.z })), { x: d.checkpoints[0].x, z: d.checkpoints[0].z }];
-
-    const interpolateSegment = (a, b) => {
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const len = Math.sqrt(dx * dx + dz * dz);
-      if (len < 0.001) return [];
-      const steps = Math.max(1, Math.floor(len / STEP));
-      const pts = [];
-      for (let s = 0; s < steps; s++) {
-        const t = s / steps;
-        pts.push({ x: a.x + dx * t, z: a.z + dz * t });
-      }
-      return pts;
-    };
-
-    // Build the path geometry first (uniform ~STEP spacing), recording where
-    // each segment starts for checkpoint progression.
-    for (let seg = 0; seg < nodes.length - 1; seg++) {
-      d.checkpointPathIndices.push(d.path.length);
-      d.path.push(...interpolateSegment(nodes[seg], nodes[seg + 1]));
-    }
-    d.path.push({ x: nodes[0].x, z: nodes[0].z });
-
-    const P = d.path.length;
-    const win = Math.max(2, Math.round(CURVE_WINDOW_UNITS / STEP));
-
-    // Per-driver "racing line" variety: without this every AI drives the exact
-    // same pixel-perfect line, since the bake above is fully deterministic. A
-    // gentle sideways wander on straights, plus a per-driver bias toward the
-    // inside (tight) or outside (wide) of a corner scaled by how sharp it is,
-    // breaks that up without needing authored branch geometry. Offsets are
-    // computed from the untouched centerline first and applied afterward, so
-    // a neighbour's curvature read is never corrupted by an already-shifted
-    // point earlier in the same pass.
-    {
-      // Rolled once per driver and reused on every re-bake, so a per-lap branch
-      // re-roll changes the route but not the driver's line character.
-      d._lineStyle ??= {
-        wanderWavelength: WANDER_WAVELEN_MIN +
-          d.random() * (WANDER_WAVELEN_MAX - WANDER_WAVELEN_MIN),
-        wanderPhase: d.random() * 2 * Math.PI,
-        cornerBias: d.random() * 2 - 1, // -1 = wide, +1 = tight
-      };
-      const { wanderWavelength, wanderPhase, cornerBias } = d._lineStyle;
-      const wanderFreq = (2 * Math.PI) / wanderWavelength;
-
-      const offsets = new Array(P);
-      for (let i = 0; i < P - 1; i++) {
-        const a = d.path[Math.max(0, i - win)];
-        const curr = d.path[i];
-        const b = d.path[Math.min(P - 1, i + win)];
-        const inX = curr.x - a.x, inZ = curr.z - a.z;
-        const outX = b.x - curr.x, outZ = b.z - curr.z;
-        const inLen = Math.sqrt(inX * inX + inZ * inZ);
-        const outLen = Math.sqrt(outX * outX + outZ * outZ);
-        if (inLen < 0.001 || outLen < 0.001) continue;
-
-        const tx = outX / outLen, tz = outZ / outLen; // local tangent (unit)
-        const rightX = tz, rightZ = -tx;
-
-        const inDotOut = (inX * outX + inZ * outZ) / (inLen * outLen);
-        const angle = Math.acos(Math.max(-1, Math.min(1, inDotOut)));
-        const sharpness = Math.min(angle / CORNER_FULL_ANGLE, 1);
-
-        // Signed turn direction: positive = turning left (CCW), so the curve's
-        // inside is to the left of travel; negative = right turn, inside right.
-        const cross = inX * outZ - inZ * outX;
-        const insideSign = cross >= 0 ? 1 : -1;
-        const insideX = -insideSign * rightX, insideZ = -insideSign * rightZ;
-
-        // Wander fades out as the corner sharpens, so it doesn't fight the
-        // deliberate corner bias right where that bias matters most.
-        const wanderAmount = Math.sin(i * STEP * wanderFreq + wanderPhase)
-          * WANDER_AMPLITUDE * (1 - sharpness);
-        const cornerAmount = cornerBias * sharpness * CORNER_BIAS_MAX;
-
-        const offsetX = rightX * wanderAmount + insideX * cornerAmount;
-        const offsetZ = rightZ * wanderAmount + insideZ * cornerAmount;
-
-        // Never wander a waypoint into a wall/curb — drop the offset there.
-        const grid = d.worldToGrid(curr.x + offsetX, curr.z + offsetZ);
-        if (!d.isBlocked(grid.x, grid.z)) {
-          offsets[i] = { x: offsetX, z: offsetZ };
-        }
-      }
-
-      for (let i = 0; i < P - 1; i++) {
-        const off = offsets[i];
-        if (!off) continue;
-        d.path[i].x += off.x;
-        d.path[i].z += off.z;
-      }
-      // Keep the loop-closing duplicate exactly matching the (now offset) start
-      // rather than independently wandering — otherwise the lap seams visibly.
-      d.path[P - 1].x = d.path[0].x;
-      d.path[P - 1].z = d.path[0].z;
-    }
-
+    const authored = this._rollAuthoredRoute();
+    this._layWaypoints(authored?.nodes ?? [...d.checkpoints, d.checkpoints[0]]);
+    this._varyLine();
     this._avoidRampEdges();
-
-    // Corner target speed from a lateral-grip limit: the fastest the truck can
-    // hold this radius without sliding wide. We measure the path's turn angle
-    // over a fixed-distance window (independent of how densely the corner was
-    // authored) and convert it to a radius, then apply v = pace * sqrt(
-    // grip * radius). The grip budget itself tapers from LAT_GENTLE (sweepers)
-    // down to LAT_SHARP (hairpins) by the turn angle — but by the angle over
-    // BOTH a local window and a wider "sweep" window, taking whichever reads
-    // sharper. A long sweeping corner is locally gentle yet demands sustained
-    // grip and drifts wide at sweeper speed, so the wide window pulls its target
-    // down. The backward braking pass below turns these into early braking.
-    //
-    // The grip budget is also scaled by the painted terrain's real gripMultiplier
-    // (relative to BASELINE_GRIP) so corner targets track what the truck can
-    // actually carry there — without this, a track painted entirely in a
-    // higher-grip surface (e.g. asphalt) bakes corner speeds as if it were still
-    // packed dirt, leaving real speed on the table that a player exploits just by
-    // driving the physics directly.
-    const terrainManager = d.terrainManager;
-    const tirePace = 1 + CORNER_SPEED_PER_TIRE_LEVEL * (d.truck?.upgrades?.tires ?? 0);
-    // Wider window (~24u) catches sustained curvature; SWEEP_FULL_ANGLE is the
-    // deflection across it that counts as fully sharp for the grip taper.
-    const sweepWin = Math.max(win + 1, Math.round(24 / STEP));
-    const SWEEP_FULL_ANGLE = (2 * Math.PI) / 4; // 120°
-    for (let i = 0; i < P; i++) {
-      const a = d.path[Math.max(0, i - win)];
-      const curr = d.path[i];
-      const b = d.path[Math.min(P - 1, i + win)];
-      const ax = curr.x - a.x, az = curr.z - a.z;
-      const bx = b.x - curr.x, bz = b.z - curr.z;
-      const lenA = Math.sqrt(ax * ax + az * az);
-      const lenB = Math.sqrt(bx * bx + bz * bz);
-      let speed = BASE_SPEED;
-      let radius = Infinity;
-      if (lenA > 0.001 && lenB > 0.001) {
-        const dot = (ax * bx + az * bz) / (lenA * lenB);
-        const angle = Math.acos(Math.max(-1, Math.min(1, dot)));
-        if (angle > 1e-3) {
-          // Circular-arc estimate: tangent turns by `angle` over the arc length
-          // spanning the window, so radius = arcLength / angle.
-          radius = (lenA + lenB) / angle;
-          // Local sharpness (this apex) and sweep sharpness (sustained turn);
-          // grip tapers high→low by whichever reads sharper.
-          const localSharp = Math.min(angle / GRIP_TAPER_ANGLE, 1);
-          const wa = d.path[Math.max(0, i - sweepWin)];
-          const wb = d.path[Math.min(P - 1, i + sweepWin)];
-          const wax = curr.x - wa.x, waz = curr.z - wa.z;
-          const wbx = wb.x - curr.x, wbz = wb.z - curr.z;
-          const wlenA = Math.sqrt(wax * wax + waz * waz);
-          const wlenB = Math.sqrt(wbx * wbx + wbz * wbz);
-          let sweepSharp = 0;
-          if (wlenA > 0.001 && wlenB > 0.001) {
-            const wdot = (wax * wbx + waz * wbz) / (wlenA * wlenB);
-            const wAngle = Math.acos(Math.max(-1, Math.min(1, wdot)));
-            sweepSharp = Math.min(wAngle / SWEEP_FULL_ANGLE, 1);
-          }
-          const sharpness = Math.max(localSharp, sweepSharp);
-          const baseGrip = LAT_GENTLE + (LAT_SHARP - LAT_GENTLE) * sharpness;
-          const terrainFactor = cornerGripFactor(terrainManager?.getTerrainAt({ x: curr.x, z: curr.z }));
-          speed = d.pace * tirePace * Math.sqrt(baseGrip * terrainFactor * radius);
-        }
-      }
-      curr.cornerSpeed = Math.max(MIN_SPEED, Math.min(BASE_SPEED, speed));
-      // Cached for the look-ahead: how tightly the path curls here (see findLookAheadPoint).
-      curr.radius = radius;
-    }
-
-    for (let i = 0; i < d.path.length - 1; i++) {
-      const a = d.path[i];
-      const b = d.path[i + 1];
-      const dx = b.x - a.x, dz = b.z - a.z;
-      a.segLen = Math.sqrt(dx * dx + dz * dz);
-      a.heading = Math.atan2(dx, dz);
-    }
-    d.path[d.path.length - 1].segLen = 0;
-    d.path[d.path.length - 1].heading = d.path[d.path.length - 2]?.heading ?? 0;
-
+    this._setCornerSpeeds();
+    this._measureSegments();
     this.planSpeeds();
 
-    // When the Joker branch was rolled, the step's gate is whichever of its gates (normal or joker)
-    // the racing line actually runs closest to.
-    d.jokerMode = tookJoker;
-    if (tookJoker) {
-      const distSqToPath = (g) => {
-        let best = Infinity;
-        for (const p of d.path) best = Math.min(best, (p.x - g.x) ** 2 + (p.z - g.z) ** 2);
-        return best;
-      };
-      d.checkpoints = d.checkpoints.map(cp => {
-        if (!cp.jokers?.length) return cp;
-        let best = cp;
-        let bestDistSq = distSqToPath(cp);
-        for (const joker of cp.jokers) {
-          const distSq = distSqToPath(joker);
-          if (distSq < bestDistSq) { best = joker; bestDistSq = distSq; }
-        }
-        return best;
-      });
-    }
-
-    // Map each checkpoint to its nearest point on the racing line. Look-ahead
-    // targeting uses this to cap the aim point at the next required gate so the
-    // truck can't steer straight across a tight loop and skip the checkpoint
-    // inside it.
-    d.checkpointNearestPathIndex = d.checkpoints.map(cp => {
-      let bestIndex = 0;
-      let bestDistSq = Infinity;
-      for (let i = 0; i < d.path.length; i++) {
-        const dx = d.path[i].x - cp.x;
-        const dz = d.path[i].z - cp.z;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < bestDistSq) {
-          bestDistSq = distSq;
-          bestIndex = i;
-        }
-      }
-      return bestIndex;
-    });
-
-    // How far off a gate's centre the racing line actually crosses its plane.
-    // The checkpoint steer-through guidance uses this to stay out of the way:
-    // when the authored line already threads the gate, overriding the steering
-    // with a "drive at the gate centre" target just drags the truck off its line
-    // (badly so when the gate is offset from the apex of a corner).
-    d.checkpointGateLineOffset = d.checkpoints.map((cp, cpIdx) => {
-      const anchor = d.checkpointNearestPathIndex[cpIdx];
-      if (!Number.isInteger(anchor)) return Infinity;
-
-      const fwdX = Math.sin(cp.heading);
-      const fwdZ = Math.cos(cp.heading);
-      const perpX = Math.cos(cp.heading);
-      const perpZ = -Math.sin(cp.heading);
-
-      const from = Math.max(0, anchor - GATE_CROSS_SEARCH);
-      const to = Math.min(d.path.length - 2, anchor + GATE_CROSS_SEARCH);
-
-      let best = Infinity;
-      for (let i = from; i <= to; i++) {
-        const a = d.path[i];
-        const b = d.path[i + 1];
-        const alongA = (a.x - cp.x) * fwdX + (a.z - cp.z) * fwdZ;
-        const alongB = (b.x - cp.x) * fwdX + (b.z - cp.z) * fwdZ;
-        if ((alongA < 0) === (alongB < 0)) continue; // no plane crossing here
-
-        const t = Math.abs(alongA) / (Math.abs(alongA) + Math.abs(alongB) || 1);
-        const cx = a.x + (b.x - a.x) * t;
-        const cz = a.z + (b.z - a.z) * t;
-        const offset = Math.abs((cx - cp.x) * perpX + (cz - cp.z) * perpZ);
-        if (offset < best) best = offset;
-      }
-      return best;
-    });
+    d.jokerMode = authored?.tookJoker ?? false;
+    if (d.jokerMode) this._pickJokerGates();
+    // Look-ahead targeting uses this to cap the aim point at the next required
+    // gate so the truck can't steer straight across a tight loop and skip the
+    // checkpoint inside it.
+    d.checkpointNearestPathIndex = d.checkpoints.map(cp => this._nearestWaypoint(cp).index);
+    d.checkpointGateLineOffset = d.checkpoints.map((cp, i) =>
+      this._gateLineOffset(cp, d.checkpointNearestPathIndex[i]));
 
     d.currentCheckpointTarget = 0;
-    d.currentPathIndex = 0;
+    d.currentPathIndex = startPosition ? this._startIndex(startPosition) : 0;
 
-    if (startPosition && typeof startPosition.x === 'number' && typeof startPosition.z === 'number') {
-      // On a wide starting grid a lateral slot can sit geometrically closer to
-      // a different loop of track (e.g. a hairpin curling back past the start)
-      // than to the correct spot on the start straight — pure nearest-distance
-      // then locks the AI onto that wrong index and it drives backward to join
-      // it. Bias the search toward path points the truck is actually facing
-      // along; only fall back to plain nearest-distance if none qualify.
-      const hasHeading = typeof startPosition.heading === 'number';
-      const fwdX = hasHeading ? Math.sin(startPosition.heading) : 0;
-      const fwdZ = hasHeading ? Math.cos(startPosition.heading) : 0;
-
-      let bestIndex = 0;
-      let bestDistSq = Infinity;
-      let bestAlignedIndex = -1;
-      let bestAlignedDistSq = Infinity;
-      for (let i = 0; i < d.path.length; i++) {
-        const dx = d.path[i].x - startPosition.x;
-        const dz = d.path[i].z - startPosition.z;
-        const distSq = dx * dx + dz * dz;
-        if (distSq < bestDistSq) {
-          bestDistSq = distSq;
-          bestIndex = i;
-        }
-        if (hasHeading) {
-          const heading = d.path[i].heading ?? 0;
-          const alignment = Math.sin(heading) * fwdX + Math.cos(heading) * fwdZ;
-          if (alignment > 0.5 && distSq < bestAlignedDistSq) {
-            bestAlignedDistSq = distSq;
-            bestAlignedIndex = i;
-          }
-        }
-      }
-      d.currentPathIndex = bestAlignedIndex >= 0 ? bestAlignedIndex : bestIndex;
-    }
-
-    const sourceLabel = authoredPath
-      ? `author aiPath (${authorNodes.length} main nodes, ${authoredPath.branchCount} branches)`
+    const sourceLabel = authored
+      ? `author aiPath (${authored.mainCount} main nodes, ${authored.branchCount} branches)`
       : `checkpoints (${d.checkpoints.length} nodes)`;
-    console.debug(`[AIDriver] Path built from ${sourceLabel}: ${d.path.length} waypoints. startPos=${startPosition.x.toFixed(2)},${startPosition.z.toFixed(2)} idx=${d.currentPathIndex}`);
+    console.debug(`[AIDriver] Path built from ${sourceLabel}: ${d.path.length} waypoints. idx=${d.currentPathIndex}`);
 
     if (d.debugEnabled && d.scene) {
       d.updateDebugVisualization();
     }
+  }
+
+  /**
+   * The author's aiPath as a closed loop of nodes, with this lap's branches
+   * rolled in and turned round for a reversed race. Null on a track without one.
+   */
+  _rollAuthoredRoute() {
+    const d = this.driver;
+    const aiPath = d.track.features?.find(f => f.type === "aiPath");
+    const mainNodes = aiPath?.points;
+    if (!(mainNodes?.length >= 2)) return null;
+
+    const branches = (Array.isArray(aiPath.branches) ? aiPath.branches : []).filter((b) =>
+      Array.isArray(b?.points) && b.points.length >= 2
+      && Number.isInteger(b.fromMainIndex) && Number.isInteger(b.toMainIndex)
+      && b.fromMainIndex >= 0 && b.toMainIndex > b.fromMainIndex && b.toMainIndex < mainNodes.length);
+    // The joker branch only joins the pool until it has been driven.
+    const usable = branches.filter(b => d.jokerAllowed || !b.joker);
+
+    const nodes = [];
+    const pushNode = ({ x, z }) => {
+      if (nodes.length === 0 || !samePoint(nodes[nodes.length - 1], { x, z })) nodes.push({ x, z });
+    };
+
+    let tookJoker = false;
+    let i = 0;
+    while (i < mainNodes.length) {
+      pushNode(mainNodes[i]);
+      const branch = this._rollBranch(usable.filter(b => b.fromMainIndex === i));
+      if (branch) {
+        if (branch.joker) tookJoker = true;
+        branch.points.forEach(pushNode);
+        i = branch.toMainIndex;
+      } else {
+        i += 1;
+      }
+    }
+    pushNode(nodes[0]); // close the loop
+
+    // A reversed race runs the loop backwards, starting from its last node.
+    if (d.checkpointManager?._reverse && nodes.length >= 3) {
+      nodes.pop();
+      nodes.reverse();
+      nodes.push(nodes[0]);
+    }
+    return { nodes, tookJoker, mainCount: mainNodes.length, branchCount: branches.length };
+  }
+
+  /**
+   * Pick one of a junction's branches by weight, or null to stay on the main
+   * line. Staying always weighs 1, so a branch's weight is a preference, not an
+   * unconditional trigger.
+   */
+  _rollBranch(branches) {
+    if (branches.length === 0) return null;
+    const weights = branches.map(b => (Number.isFinite(b.weight) ? Math.max(0, b.weight) : 1));
+    let roll = this.driver.random() * (1 + weights.reduce((sum, w) => sum + w, 0)) - 1;
+    if (roll <= 0) return null;
+    for (let i = 0; i < branches.length; i++) {
+      roll -= weights[i];
+      if (roll <= 0) return branches[i];
+    }
+    return null;
+  }
+
+  /** Lay evenly spaced waypoints along the nodes, noting where each segment starts. */
+  _layWaypoints(nodes) {
+    const d = this.driver;
+    d.path = [];
+    d.checkpointPathIndices = [];
+    for (let seg = 0; seg < nodes.length - 1; seg++) {
+      d.checkpointPathIndices.push(d.path.length);
+      const a = nodes[seg];
+      const dx = nodes[seg + 1].x - a.x;
+      const dz = nodes[seg + 1].z - a.z;
+      const len = Math.sqrt(dx * dx + dz * dz);
+      if (len < 0.001) continue;
+      const steps = Math.max(1, Math.floor(len / this.waypointStep));
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        d.path.push({ x: a.x + dx * t, z: a.z + dz * t });
+      }
+    }
+    d.path.push({ x: nodes[0].x, z: nodes[0].z });
+  }
+
+  /** How many waypoints either side of a corner to measure its turn over. */
+  get _curveWindow() {
+    return Math.max(2, Math.round(this.curveWindowUnits / this.waypointStep));
+  }
+
+  /**
+   * Per-driver "racing line" variety: without this every AI drives the exact
+   * same pixel-perfect line, since the rest of the bake is deterministic. A
+   * gentle sideways wander on straights, plus a per-driver bias toward the
+   * inside (tight) or outside (wide) of a corner scaled by how sharp it is,
+   * breaks that up without needing authored branch geometry. Offsets are
+   * computed from the untouched centerline first and applied afterward, so
+   * a neighbour's curvature read is never corrupted by an already-shifted
+   * point earlier in the same pass.
+   */
+  _varyLine() {
+    const d = this.driver;
+    const last = d.path.length - 1;
+    // Rolled once per driver and reused on every re-bake, so a per-lap branch
+    // re-roll changes the route but not the driver's line character.
+    d._lineStyle ??= {
+      wanderWavelength: this.wanderWavelengthMin +
+        d.random() * (this.wanderWavelengthMax - this.wanderWavelengthMin),
+      wanderPhase: d.random() * 2 * Math.PI,
+      cornerBias: d.random() * 2 - 1, // -1 = wide, +1 = tight
+    };
+    const { wanderWavelength, wanderPhase, cornerBias } = d._lineStyle;
+    const wanderFreq = (2 * Math.PI) / wanderWavelength;
+
+    const offsets = d.path.slice(0, last).map((curr, i) => {
+      const turn = turnAt(d.path, i, this._curveWindow);
+      if (!turn) return null;
+      const { inX, inZ, outX, outZ, outLen, angle } = turn;
+
+      const rightX = outZ / outLen, rightZ = -(outX / outLen);
+      const sharpness = Math.min(angle / this.cornerFullAngle, 1);
+
+      // Signed turn direction: positive = turning left (CCW), so the curve's
+      // inside is to the left of travel; negative = right turn, inside right.
+      const cross = inX * outZ - inZ * outX;
+      const insideSign = cross >= 0 ? 1 : -1;
+      const insideX = -insideSign * rightX, insideZ = -insideSign * rightZ;
+
+      // Wander fades out as the corner sharpens, so it doesn't fight the
+      // deliberate corner bias right where that bias matters most.
+      const wanderAmount = Math.sin(i * this.waypointStep * wanderFreq + wanderPhase)
+        * this.wanderAmplitude * (1 - sharpness);
+      const cornerAmount = cornerBias * sharpness * this.cornerBiasMax;
+
+      const x = rightX * wanderAmount + insideX * cornerAmount;
+      const z = rightZ * wanderAmount + insideZ * cornerAmount;
+
+      // Never wander a waypoint into a wall/curb — drop the offset there.
+      const grid = d.worldToGrid(curr.x + x, curr.z + z);
+      return d.isBlocked(grid.x, grid.z) ? null : { x, z };
+    });
+
+    offsets.forEach((offset, i) => {
+      if (!offset) return;
+      d.path[i].x += offset.x;
+      d.path[i].z += offset.z;
+    });
+    // Keep the loop-closing duplicate exactly matching the (now offset) start
+    // rather than independently wandering — otherwise the lap seams visibly.
+    d.path[last].x = d.path[0].x;
+    d.path[last].z = d.path[0].z;
+  }
+
+  /**
+   * Corner target speed from a lateral-grip limit: the fastest the truck can
+   * hold this radius without sliding wide. We measure the path's turn angle
+   * over a fixed-distance window (independent of how densely the corner was
+   * authored) and convert it to a radius, then apply v = pace * sqrt(
+   * grip * radius). The grip budget itself tapers from lateralAccel (sweepers)
+   * down to lateralAccelSharp (hairpins) by the turn angle — but by the angle
+   * over BOTH a local window and a wider "sweep" window, taking whichever reads
+   * sharper. A long sweeping corner is locally gentle yet demands sustained
+   * grip and drifts wide at sweeper speed, so the wide window pulls its target
+   * down. planSpeeds turns these into early braking.
+   *
+   * The grip budget is also scaled by the painted terrain's real gripMultiplier
+   * (relative to BASELINE_GRIP) so corner targets track what the truck can
+   * actually carry there — without this, a track painted entirely in a
+   * higher-grip surface (e.g. asphalt) bakes corner speeds as if it were still
+   * packed dirt, leaving real speed on the table that a player exploits just by
+   * driving the physics directly.
+   */
+  _setCornerSpeeds() {
+    const d = this.driver;
+    const maxSpeed = this.baseSpeedFactor * d.pace;
+    const minSpeed = this.minSpeedFactor * d.pace;
+    const tirePace = 1 + CORNER_SPEED_PER_TIRE_LEVEL * (d.truck?.upgrades?.tires ?? 0);
+    const win = this._curveWindow;
+    // Wider window (~24u) catches sustained curvature.
+    const sweepWin = Math.max(win + 1, Math.round(24 / this.waypointStep));
+
+    d.path.forEach((curr, i) => {
+      const turn = turnAt(d.path, i, win);
+      let speed = maxSpeed;
+      let radius = Infinity;
+      if (turn && turn.angle > 1e-3) {
+        // Circular-arc estimate: tangent turns by `angle` over the arc length
+        // spanning the window, so radius = arcLength / angle.
+        radius = (turn.inLen + turn.outLen) / turn.angle;
+        // Local sharpness (this apex) or sweep sharpness (sustained turn),
+        // whichever reads sharper.
+        const angle = Math.max(turn.angle, turnAt(d.path, i, sweepWin)?.angle ?? 0);
+        const sharpness = Math.min(angle / GRIP_TAPER_ANGLE, 1);
+        const baseGrip = this.lateralAccel + (this.lateralAccelSharp - this.lateralAccel) * sharpness;
+        const terrainFactor = cornerGripFactor(d.terrainManager?.getTerrainAt({ x: curr.x, z: curr.z }));
+        speed = d.pace * tirePace * Math.sqrt(baseGrip * terrainFactor * radius);
+      }
+      curr.cornerSpeed = Math.max(minSpeed, Math.min(maxSpeed, speed));
+      // Cached for the look-ahead: how tightly the path curls here (see findLookAheadPoint).
+      curr.radius = radius;
+    });
+  }
+
+  /** Store each waypoint's distance and heading to the next one. */
+  _measureSegments() {
+    const { path } = this.driver;
+    for (let i = 0; i < path.length - 1; i++) {
+      const a = path[i];
+      const dx = path[i + 1].x - a.x, dz = path[i + 1].z - a.z;
+      a.segLen = Math.sqrt(dx * dx + dz * dz);
+      a.heading = Math.atan2(dx, dz);
+    }
+    const last = path[path.length - 1];
+    last.segLen = 0;
+    last.heading = path[path.length - 2]?.heading ?? 0;
+  }
+
+  /** The waypoint closest to `point`, of those `accept` allows. Index -1 if none. */
+  _nearestWaypoint(point, accept = null) {
+    let index = -1;
+    let distSq = Infinity;
+    this.driver.path.forEach((p, i) => {
+      const dx = p.x - point.x, dz = p.z - point.z;
+      const candidate = dx * dx + dz * dz;
+      if (candidate < distSq && (!accept || accept(p))) {
+        distSq = candidate;
+        index = i;
+      }
+    });
+    return { index, distSq };
+  }
+
+  /**
+   * On a lap that takes the Joker branch, a step's gate is whichever of its
+   * gates (normal or joker) the racing line actually runs closest to.
+   */
+  _pickJokerGates() {
+    const d = this.driver;
+    d.checkpoints = d.checkpoints.map(cp => {
+      let best = cp;
+      let bestDistSq = cp.jokers?.length ? this._nearestWaypoint(cp).distSq : 0;
+      for (const joker of cp.jokers ?? []) {
+        const { distSq } = this._nearestWaypoint(joker);
+        if (distSq < bestDistSq) { best = joker; bestDistSq = distSq; }
+      }
+      return best;
+    });
+  }
+
+  /**
+   * How far off a gate's centre the racing line actually crosses its plane.
+   * The checkpoint steer-through guidance uses this to stay out of the way:
+   * when the authored line already threads the gate, overriding the steering
+   * with a "drive at the gate centre" target just drags the truck off its line
+   * (badly so when the gate is offset from the apex of a corner).
+   */
+  _gateLineOffset(cp, anchor) {
+    const { path } = this.driver;
+    const fwdX = Math.sin(cp.heading), fwdZ = Math.cos(cp.heading);
+    const perpX = fwdZ, perpZ = -fwdX;
+
+    const from = Math.max(0, anchor - GATE_CROSS_SEARCH);
+    const to = Math.min(path.length - 2, anchor + GATE_CROSS_SEARCH);
+
+    let best = Infinity;
+    for (let i = from; i <= to; i++) {
+      const a = path[i];
+      const b = path[i + 1];
+      const alongA = (a.x - cp.x) * fwdX + (a.z - cp.z) * fwdZ;
+      const alongB = (b.x - cp.x) * fwdX + (b.z - cp.z) * fwdZ;
+      if ((alongA < 0) === (alongB < 0)) continue; // no plane crossing here
+
+      const t = Math.abs(alongA) / (Math.abs(alongA) + Math.abs(alongB) || 1);
+      const cx = a.x + (b.x - a.x) * t;
+      const cz = a.z + (b.z - a.z) * t;
+      best = Math.min(best, Math.abs((cx - cp.x) * perpX + (cz - cp.z) * perpZ));
+    }
+    return best;
+  }
+
+  /**
+   * The waypoint a truck at `start` should join the line at. On a wide starting
+   * grid a lateral slot can sit geometrically closer to a different loop of
+   * track (e.g. a hairpin curling back past the start) than to the correct spot
+   * on the start straight — pure nearest-distance then locks the AI onto that
+   * wrong index and it drives backward to join it. So only waypoints the truck
+   * is facing along count, unless there are none.
+   */
+  _startIndex(start) {
+    if (typeof start.heading === 'number') {
+      const fwdX = Math.sin(start.heading), fwdZ = Math.cos(start.heading);
+      const { index } = this._nearestWaypoint(start, p =>
+        Math.sin(p.heading) * fwdX + Math.cos(p.heading) * fwdZ > 0.5);
+      if (index >= 0) return index;
+    }
+    return Math.max(0, this._nearestWaypoint(start).index);
   }
 
   /**
@@ -713,14 +645,7 @@ export class AIPathPlanner {
     }
 
     d.path = waypoints;
-    for (let i = 0; i < d.path.length - 1; i++) {
-      const a = d.path[i], b = d.path[i + 1];
-      const dx = b.x - a.x, dz = b.z - a.z;
-      a.segLen = Math.sqrt(dx * dx + dz * dz);
-      a.heading = Math.atan2(dx, dz);
-    }
-    d.path[d.path.length - 1].segLen = 0;
-    d.path[d.path.length - 1].heading = d.path[d.path.length - 2]?.heading ?? 0;
+    this._measureSegments();
     d.currentPathIndex = 0;
     d._usingTelemetry = true;
     console.debug(`[AIDriver] Telemetry path loaded: ${waypoints.length} waypoints.`);
@@ -789,7 +714,7 @@ export class AIPathPlanner {
     // so the aim point reaches into the corner and turn-in starts early; the
     // shrink then engages once the truck is actually at the arc.
     //
-    // Radius is cached on the path by calculateFullPath; telemetry paths lack
+    // Radius is cached on the path by _setCornerSpeeds; telemetry paths lack
     // it, so we keep the full distance there.
     let adaptiveLookAhead = d.lookAheadDistance;
     const scanDist = Math.min(this.radiusScanDistance, d.lookAheadDistance);

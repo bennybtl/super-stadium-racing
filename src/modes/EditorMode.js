@@ -36,8 +36,6 @@ export class EditorMode extends BaseMode {
       currentTrack,
       terrainManager,
       ground,
-      groundTex,
-      specularTex,
       rebakeTerrainTexture,
       terrainIdTex,
       pixelsPerCell,

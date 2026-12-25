@@ -38,7 +38,7 @@ const SLAB_THICKNESS = 6;
 
 const OUTSKIRTS_NAMES = ["outskirtsNorth", "outskirtsSouth", "outskirtsEast", "outskirtsWest"];
 
-/** Scene name SceneBuilder gives the plain's material, so a later in-place
+/** Scene name scene-ground.js gives the plain's material, so a later in-place
  *  rebuild (which has no textures to build one from) can find it again. */
 export const OUTSKIRTS_MATERIAL_NAME = "outskirtsMat";
 

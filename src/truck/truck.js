@@ -163,7 +163,7 @@ export class Truck {
     // Night races: every truck gets a pair of forward headlights, parented to
     // the physics box (whose rotation.y tracks heading) so they sweep for
     // free. These are bundled into the scene's ClusteredLightContainer (see
-    // SceneBuilder.buildScene) rather than left as ordinary lights, since a
+    // scene-lighting.js) rather than left as ordinary lights, since a
     // full grid's worth (~10 trucks × 2) would blow every material's
     // maxSimultaneousLights budget. Clustered lights can't cast shadows, so
     // these are never registered with the ShadowCasterGroup. If clustering

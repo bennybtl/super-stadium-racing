@@ -19,7 +19,7 @@ export class TrackLightManager {
     const groundY = this._terrainQuery.surfaceHeightAt(feature.x, feature.z, this.track);
     const light = new TrackLight(feature, groundY, this.scene, this.shadows);
     // Stadium-lighting tracks (Track.stadiumLighting) reuse these poles for
-    // the daytime look too — see SceneBuilder's applyDisplaySettings, which
+    // the daytime look too — see scene-lighting.js's applyDisplaySettings, which
     // otherwise only lights them at night.
     if (this.track?.stadiumLighting && this.scene?.metadata?.night !== true) {
       light.setNight(true);

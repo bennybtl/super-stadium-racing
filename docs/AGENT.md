@@ -70,7 +70,9 @@ offroad/
     │   ├── ModeController.js        # owns the render loop; switchTo(ModeClass); championship orchestration
     │   ├── BaseMode.js              # visibility handler, respawnTruck (teleport + collision flush)
     │   ├── DriveMode.js             # shared for every driving mode — see §Modes
-    │   ├── SceneBuilder.js          # buildScene(): ground, lights, physics, all the per-track managers
+    │   ├── SceneBuilder.js          # buildScene(): camera, physics, all the per-track managers
+    │   ├── scene-lighting.js        # lights, shadows, ambient occlusion; follows Display settings
+    │   ├── scene-ground.js          # baked ground textures, terrain materials, editor rebake
     │   ├── MenuMode.js              # menu callbacks + the attract-mode demo race behind the menus
     │   ├── RaceMode.js              # single race / championship race: field, laps, timing, finish/DNF, results
     │   ├── PracticeMode.js          # free drive, one truck

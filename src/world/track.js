@@ -189,8 +189,8 @@ export class Track {
     this.allowReverse = true;
     // Arena/indoor tracks use the 4 stadium corner floodlights during the day
     // (no sun); every other track defaults to a single directional sun, which
-    // reads better on open outdoor terrain. See SceneBuilder's
-    // applyDisplaySettings.
+    // reads better on open outdoor terrain. See applyDisplaySettings
+    // in scene-lighting.js.
     this.stadiumLighting = false;
     this._reverse = false;
     // See setWeather().
