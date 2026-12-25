@@ -271,7 +271,7 @@ export class AIDriver {
     for (const [key, multiplier] of Object.entries(this.statMultipliers)) {
       if (typeof multiplier !== 'number') continue;
       if (key === 'lateralBias') {
-        this._applyLateralBiasMultiplier(state, multiplier);
+        this._applyLateralBiasMultiplier(truck, multiplier);
         continue;
       }
       if (typeof state[key] !== 'number') continue;
@@ -286,11 +286,15 @@ export class AIDriver {
    * re-resolved. Only the two params bias actually drives are written back, so
    * upgrade deltas on the others (driftThreshold) survive.
    *
-   * >1 slides more, <1 plants harder, relative to whatever the vehicle authored.
+   * >1 slides more, <1 plants harder, in proportion to the vehicle's authored
+   * bias. Applied as a shift: bias is signed and upgrades lower it, so scaling
+   * the current value would flip an upgraded truck's extra grip into slide.
    */
-  _applyLateralBiasMultiplier(state, multiplier) {
+  _applyLateralBiasMultiplier(truck, multiplier) {
+    const { state } = truck;
+    const authored = truck.vehicleDef?.handling?.lateralBias ?? DEFAULT_HANDLING.lateralBias;
     const handling = { ...DEFAULT_HANDLING, ...(state.handling ?? {}) };
-    handling.lateralBias = clamp(handling.lateralBias * multiplier, -1, 1);
+    handling.lateralBias = clamp(handling.lateralBias + Math.abs(authored) * (multiplier - 1), -1, 1);
     state.handling = handling;
 
     const resolved = resolveHandling(handling);
