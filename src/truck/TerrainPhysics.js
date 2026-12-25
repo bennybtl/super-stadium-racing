@@ -142,7 +142,7 @@ const LANDING = {
  * its wheels. `state.flipping` is the roll direction (±1), 0 when upright.
  */
 const FLIP = {
-  angle:     1.0,  // roll off the ground's angle that can tip the truck over (rad, ~57°)
+  angle:     0.82, // roll off the ground's angle that can tip the truck over (rad, ~47°)
   minSlide:  5,    // sideways speed that carries it over (m/s)
   radius:    1,    // body radius it rolls on (m): roll speed = sideways speed / radius
   minRate:   2.5,  // slowest roll, so a flip always finishes (rad/s)
@@ -360,7 +360,7 @@ export class TerrainPhysics {
     };
   }
 
-  /** Another truck's hit just changed the velocity by (dvx, dvz): roll with it if it came hard from the side. */
+  /** Hitting a truck or wall just changed the velocity by (dvx, dvz): roll with it if it came hard from the side. */
   knock(dvx, dvz) {
     const st = this.state;
     if (st.flipping) return;

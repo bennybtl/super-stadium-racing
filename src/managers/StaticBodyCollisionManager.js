@@ -365,6 +365,7 @@ export class StaticBodyCollisionManager {
     const vel = truck.state.velocity;
     const velDot = vel.x * worldNormal.x + vel.y * worldNormal.y + vel.z * worldNormal.z;
     if (velDot >= 0) return;
+    const { x: vx, z: vz } = vel;
 
     // Check if collision is head-on (within ±30 degrees of perpendicular)
     const velMagnitude = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
@@ -383,6 +384,14 @@ export class StaticBodyCollisionManager {
       // (Truck.updateSim counts them down in sim time).
       truck.state.noDriveTimer = 0.5;
       truck.state.noSteerTimer = 0.5;
+    }
+
+    // Slammed sideways into a wall (not landing on something) can tip the truck.
+    // Counted by how side-on it hit, so driving in nose first at an angle doesn't.
+    if (Math.abs(worldNormal.y) < 0.2) {
+      const { heading } = truck.state;
+      const sideOn = Math.abs(worldNormal.x * Math.cos(heading) - worldNormal.z * Math.sin(heading));
+      truck.terrainPhysics?.knock((vel.x - vx) * sideOn, (vel.z - vz) * sideOn);
     }
 
     if (retain != null && !frame.frictionApplied && Math.abs(worldNormal.y) < 0.2) {

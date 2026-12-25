@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Vector3 } from "@babylonjs/core";
 import { TerrainPhysics } from "../src/truck/TerrainPhysics.js";
+import { StaticBodyCollisionManager } from "../src/managers/StaticBodyCollisionManager.js";
 import { TruckCollisionManager } from "../src/managers/TruckCollisionManager.js";
 import { flippingFromFlags, tippingFromFlags } from "../src/sim/snapshot-wire.js";
 
@@ -65,6 +66,21 @@ describe("side hits", () => {
     expect(a.state.tipping).toBe(1); // hit from its right, shoved left
     expect(b.state.tipping).toBe(-1);
     expect(-b.state.rollRate).toBeGreaterThan(a.state.rollRate);
+  });
+
+  it("against a wall count too, but not driving along it, nosing in or landing on top", () => {
+    const hitWall = (vx, vz, normal = new Vector3(-1, 0, 0), heading = 0) => {
+      const truck = makeTruck(0, vx);
+      truck.state.velocity.z = vz;
+      truck.state.heading = heading;
+      new StaticBodyCollisionManager(null)._applyContactResponse(truck, normal, DT, {}, { allowBounce: true, retain: 0.95 });
+      return truck.state.rollRate;
+    };
+    expect(hitWall(9, 3)).toBeGreaterThan(3); // slid right into it: rolls left, away from it
+    expect(hitWall(2, 25)).toBe(0);
+    expect(hitWall(15, 0, undefined, Math.PI / 2)).toBe(0);
+    expect(hitWall(10, 10, undefined, Math.PI / 4)).toBeLessThan(1.5); // nose first, at 45°: a wobble
+    expect(hitWall(0, 0, new Vector3(0, 1, 0))).toBe(0);
   });
 
   it("are told apart from flips in snapshots", () => {
