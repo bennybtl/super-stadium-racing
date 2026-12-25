@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import { TRUCK_HALF_HEIGHT } from "../constants.js";
 import { isPointInPolygon } from "../utils/polyline-utils.js";
+import { gridSlotXZ, startGridSlot, DEFAULT_START_GRID, CHECKPOINT_GRID_BACK_OFFSET } from "../utils/start-grid.js";
 
 /**
  * Race rules that act on truck state — action zones, out-of-bounds, respawn.
@@ -185,6 +186,50 @@ export function getStartFinishCheckpoint(checkpointManager) {
     (max, f) => (f.checkpointNumber > max.checkpointNumber ? f : max),
     numbered[0],
   );
+}
+
+/**
+ * Build a starting-grid spawn function. `index` is a race index: 0 is pole,
+ * then back through the field. A `startPosition` marker places the slots (a
+ * grid of its own shape, or hand-placed positions — see start-grid.js);
+ * without one, slots are two-wide rows stacked behind the start/finish gate.
+ *
+ * The marker is ignored in a reverse race: it is only "behind the line" for the
+ * forward direction, so a reversed run grids behind the gate, whose heading the
+ * reverse rebuild has already flipped.
+ *
+ * Both are resolved per call so an edit — or a reverse rebuild — is picked up.
+ *
+ * @param {Track} track
+ * @param {CheckpointManager} checkpointManager
+ * @param {object} [fallbackCheckpoint] Used when no gate carries a number.
+ * @returns {(index: number) => { pos: Vector3, heading: number }}
+ */
+export function makeGridSpawner(track, checkpointManager, fallbackCheckpoint = null) {
+  const atGround = (x, z, heading) => ({
+    pos: new Vector3(x, track.getHeightAt(x, z) + TRUCK_HALF_HEIGHT, z),
+    heading,
+  });
+
+  return (index) => {
+    const marker = checkpointManager?._reverse ? null : track.features.find(f => f.type === 'startPosition');
+    if (marker) {
+      const slot = startGridSlot(marker, index);
+      return atGround(slot.x, slot.z, slot.heading);
+    }
+
+    const gate = getStartFinishCheckpoint(checkpointManager) ?? fallbackCheckpoint;
+    if (!gate) return atGround((index % 2) * 3, Math.floor(index / 2) * 3, 0);
+
+    const { x, z } = gridSlotXZ(index, {
+      x: gate.centerX,
+      z: gate.centerZ,
+      heading: gate.heading,
+      ...DEFAULT_START_GRID,
+      backOffset: CHECKPOINT_GRID_BACK_OFFSET,
+    });
+    return atGround(x, z, gate.heading);
+  };
 }
 
 /**

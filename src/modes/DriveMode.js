@@ -2,11 +2,10 @@ import { Vector3 } from "@babylonjs/core";
 import { TRUCK_HALF_HEIGHT } from "../constants.js";
 import {
   OutOfBoundsTracker, getActionZones, isPointInActionZone, applySlowZones, applySpeedBoostZones,
-  getStartFinishCheckpoint, respawnAtLastCheckpoint,
+  getStartFinishCheckpoint, makeGridSpawner, respawnAtLastCheckpoint,
 } from "../sim/race-rules.js";
 import { rngStream } from "../sim/rng.js";
 import { CheckpointManager } from "../managers/CheckpointManager.js";
-import { gridSlotXZ, startGridSlot, DEFAULT_START_GRID, CHECKPOINT_GRID_BACK_OFFSET } from "../utils/start-grid.js";
 import { AIDriver, AI_SKILL_PRESETS } from "../ai/AIDriver.js";
 import { BaseMode } from "./BaseMode.js";
 import { buildScene } from "./SceneBuilder.js";
@@ -437,59 +436,9 @@ export class DriveMode extends BaseMode {
     return getStartFinishCheckpoint(checkpointManager);
   }
 
-  /**
-   * The track's `startPosition` marker, if it has one and it applies.
-   *
-   * The marker is ignored in a reverse race: it is only "behind the line" for
-   * the forward direction, so a reversed run falls back to the gate — whose
-   * heading the reverse rebuild has already flipped — and grids behind that.
-   */
-  getStartPositionFeature(track, checkpointManager) {
-    if (checkpointManager?._reverse) return null;
-    return track.features.find(f => f.type === 'startPosition') ?? null;
-  }
-
-  /**
-   * Build a starting-grid spawn function. `index` is a race index: 0 is pole,
-   * then back through the field. A `startPosition` marker places the slots (a
-   * grid of its own shape, or hand-placed positions — see start-grid.js);
-   * without one, slots are two-wide rows stacked behind the start/finish gate.
-   *
-   * Both are resolved per call so an edit — or a reverse rebuild, which flips
-   * gate headings — is picked up.
-   *
-   * @param {Track} track
-   * @param {CheckpointManager} checkpointManager
-   * @param {object} [fallbackCheckpoint] Used when no gate carries a number.
-   * @returns {(index: number) => { pos: Vector3, heading: number }}
-   */
+  /** The race's starting grid: (index, 0 = pole) => { pos, heading }. */
   makeGridSpawner(track, checkpointManager, fallbackCheckpoint = null) {
-    const atGround = (x, z, heading) => ({
-      pos: new Vector3(x, track.getHeightAt(x, z) + TRUCK_HALF_HEIGHT, z),
-      heading,
-    });
-
-    return (index) => {
-      const marker = this.getStartPositionFeature(track, checkpointManager);
-      if (marker) {
-        const slot = startGridSlot(marker, index);
-        return atGround(slot.x, slot.z, slot.heading);
-      }
-
-      const gate = this.getStartFinishCheckpoint(checkpointManager) ?? fallbackCheckpoint;
-      if (!gate) {
-        return atGround((index % 2) * 3, Math.floor(index / 2) * 3, 0);
-      }
-
-      const { x, z } = gridSlotXZ(index, {
-        x: gate.centerX,
-        z: gate.centerZ,
-        heading: gate.heading,
-        ...DEFAULT_START_GRID,
-        backOffset: CHECKPOINT_GRID_BACK_OFFSET,
-      });
-      return atGround(x, z, gate.heading);
-    };
+    return makeGridSpawner(track, checkpointManager, fallbackCheckpoint);
   }
 
   /**

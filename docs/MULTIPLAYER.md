@@ -320,8 +320,9 @@ boolean left/right, so gamepads and mobile need no protocol change later).
 Open for later phases:
 - ~~**Input lead window.**~~ Widened to `+8` in Phase 5; clients stamp inputs
   one-way latency + 2 ahead.
-- **Grid** is behind the start/finish gate in join order; a track's
-  `startPosition` marker isn't applied headless yet.
+- ~~**Grid** ignored a track's `startPosition` marker.~~ Headless races now use
+  the same `makeGridSpawner` as the browser (`sim/race-rules.js`), in join order,
+  and reverse their gates when the track is reversed.
 - ~~**Deployment**~~ (done in Phase 4): the Dockerfile copied only `server/` and omitted dev deps, but
   the child needs `src/tracks|vehicles|obstacles` and a built bundle (esbuild is
   a dev dep) — a build stage is Phase 4 work.
