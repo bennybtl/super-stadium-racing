@@ -127,6 +127,8 @@ export class TruckBody {
     if (this._aiTruck && !this._disableDynamicShadows) {
       this._onDisplaySettingsChanged = () => this._setCastShadows(_aiTruckShadowsEnabled());
       window.addEventListener('offroad:display-settings-changed', this._onDisplaySettingsChanged);
+      // Race trucks go down with their scene and never get dispose() called.
+      scene.onDisposeObservable.addOnce(() => this._stopDisplaySettingsListener());
     }
     this.vehicleDef = vehicleDef;
     this._parentHalfHeight = parent.getBoundingInfo()?.boundingBox?.extendSize?.y ?? 0.4;
@@ -824,11 +826,14 @@ export class TruckBody {
 
   // ─── Disposal ─────────────────────────────────────────────────────────────
 
+  _stopDisplaySettingsListener() {
+    if (!this._onDisplaySettingsChanged) return;
+    window.removeEventListener('offroad:display-settings-changed', this._onDisplaySettingsChanged);
+    this._onDisplaySettingsChanged = null;
+  }
+
   dispose() {
-    if (this._onDisplaySettingsChanged) {
-      window.removeEventListener('offroad:display-settings-changed', this._onDisplaySettingsChanged);
-      this._onDisplaySettingsChanged = null;
-    }
+    this._stopDisplaySettingsListener();
     for (const mesh of this._parts) mesh.dispose(); // takes the silhouette children with it
     this._silhouettes.clear();
     this._silhouetteMat?.dispose();
