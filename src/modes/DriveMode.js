@@ -18,10 +18,11 @@ import { Minimap } from "../managers/Minimap.js";
 /**
  * DriveMode - shared utilities for drivable gameplay modes.
  *
- * Captures common logic used by TestMode, PracticeMode and RaceMode:
+ * Captures common logic used by the driving modes:
  * - start/finish checkpoint discovery
  * - spawn helpers
  * - slow-zone lookup and per-frame clamping
+ * - the frame loop, and the whole drive for modes with a single truck
  */
 export class DriveMode extends BaseMode {
   constructor(controller) {
@@ -187,10 +188,9 @@ export class DriveMode extends BaseMode {
   }
 
   /**
-   * Wire the per-frame plumbing every player-driven racing mode shares onto
-   * `scene`. RaceMode and NetRaceMode differ in what happens each tick
-   * (local physics + AI + DNF vs. server reconciliation + puppets) but agree on
-   * the frame envelope:
+   * Wire the per-frame plumbing every locally simulated mode shares onto
+   * `scene`. (NetRaceMode has its own: it must keep sending input while a menu
+   * is up, and its steps follow the server's ticks.)
    *
    *   onAfterRender  → record the render-pipeline span, close the profiler frame
    *   onBeforeRender → bail while the tab is hidden; clamp dt + open the profiler
@@ -208,25 +208,24 @@ export class DriveMode extends BaseMode {
    * @param {object} o
    * @param {import('@babylonjs/core').Engine}  o.engine
    * @param {import('@babylonjs/core').Scene}   o.scene
-   * @param {object}   o.uiManager
+   * @param {object}   [o.uiManager]       for the HUD race timer
    * @param {object}   o.inputManager
-   * @param {() => boolean}      o.isMenuUp           pause/menu overlay is showing
-   * @param {() => boolean}      o.isCountdownActive  pre-race 3-2-1 is running
-   * @param {() => (number|null)} o.getRaceStartMs    race-clock basis for the HUD
-   *                                                  timer, or null before the start
-   * @param {() => number} [o.getRaceClockMs=Date.now] the clock that basis is on.
-   *   Single-player passes its sim-time race clock (stops while paused / in slow
-   *   frames); multiplayer keeps the wall clock — the shared race runs in real
-   *   time whether or not this client is paused.
-   * @param {boolean} [o.runTimerWhilePaused=false]   keep ticking the HUD timer
-   *   while a menu/photo mode holds the sim. Single-player leaves this off (the
-   *   race is genuinely suspended); multiplayer sets it, since the server keeps
-   *   the race running whether or not this client is looking.
+   * @param {() => boolean}      [o.isMenuUp]           pause/menu overlay is showing
+   * @param {() => boolean}      [o.isCountdownActive]  pre-race 3-2-1 is running
+   * @param {() => (number|null)} [o.getRaceStartMs]    race-clock basis for the HUD
+   *                                                    timer, or null before the start
+   * @param {() => number} [o.getRaceClockMs]  the clock that basis is on (sim time,
+   *   so it stops while paused and in slow frames)
    * @param {() => Iterable<object>} o.getMeshes  truck meshes to interpolate
    * @param {(dt: number, input: object) => void} o.onStep
    * @param {(dt: number) => void} o.onRender
    */
-  installRaceFrameLoop({ engine, scene, uiManager, inputManager, isMenuUp, isCountdownActive, getRaceStartMs, getRaceClockMs = Date.now, runTimerWhilePaused = false, getMeshes, onStep, onRender }) {
+  installRaceFrameLoop({
+    engine, scene, uiManager, inputManager,
+    isMenuUp = () => false, isCountdownActive = () => false,
+    getRaceStartMs = () => null, getRaceClockMs,
+    getMeshes, onStep, onRender,
+  }) {
     const sim = this.fixedStep = new FixedStepLoop(getMeshes);
     const NEUTRAL = Object.freeze({ forward: false, back: false, left: false, right: false });
     const TIMER_UI_INTERVAL_MS = 50; // HUD reads MM:SS.cc; 20Hz is finer than the glyphs
@@ -261,12 +260,10 @@ export class DriveMode extends BaseMode {
         const input = this.frameProfiler.measure('input.photo', () => inputManager.getMovementInput());
         this.frameProfiler.measure('camera.photoMove', () => this.cameraController.moveFreeCamera(input, dt));
         this.frameProfiler.measure('camera.photoUpdate', () => this.cameraController.update());
-        if (runTimerWhilePaused) tickHudTimer(dt);
         frameRenderStartMs = performance.now();
         return;
       }
       if (isMenuUp()) {
-        if (runTimerWhilePaused) tickHudTimer(dt);
         frameRenderStartMs = performance.now();
         return;
       }
@@ -280,6 +277,77 @@ export class DriveMode extends BaseMode {
       sim.run(dt, (stepDt) => onStep(stepDt, input));
       onRender(dt);
       frameRenderStartMs = performance.now();
+    });
+  }
+
+  /**
+   * The whole drive for a mode with one truck and no race around it (Test,
+   * Practice, Hot Lap): input, truck, zones, out-of-bounds, collisions, props
+   * and camera. Call it once the truck is on its spawn.
+   *
+   * @param {object} o
+   * @param {object}   o.built         what buildDriveScene() returned
+   * @param {object[]} o.trucks        `[{ truck }]`, the one truck being driven
+   * @param {object}   o.inputManager
+   * @param {object}   o.staticBodyCollisionManager
+   * @param {() => void} o.respawn     put the truck back after an out-of-bounds timeout
+   * @param {object}   [o.uiManager]   shows the out-of-bounds countdown
+   * @param {() => boolean}      [o.isMenuUp]
+   * @param {(dt: number) => void} [o.onStep]    extra work at the end of each fixed step
+   * @param {(dt: number) => void} [o.onRender]  extra work each frame, before the camera
+   */
+  installSoloDriveLoop({ built, trucks, inputManager, staticBodyCollisionManager, respawn, uiManager, isMenuUp, onStep, onRender }) {
+    const {
+      scene, currentTrack: track, terrainManager, cameraController,
+      obstacleManager, decorationManager, pickupManager,
+    } = built;
+    const { truck } = trucks[0];
+    const profiler = this.frameProfiler;
+    const zones = {
+      slowZones: this.getSlowZones(track),
+      speedBoostZones: this.getSpeedBoostZones(track),
+      fireworkZones: this.getFireworkZones(track),
+    };
+    const outOfBoundsZones = this.getOutOfBoundsZones(track);
+    let debugInfo = null;
+
+    this.setupVisibilityHandler(scene, trucks);
+    this.installRaceFrameLoop({
+      engine: this.controller.engine,
+      scene,
+      uiManager,
+      inputManager,
+      isMenuUp,
+      getMeshes: () => [truck.mesh],
+      onStep: (dt, input) => {
+        debugInfo = profiler.measure('truck.update', () =>
+          truck.update(input, dt, terrainManager, track, true, null, profiler));
+        this.applyZoneEffects(scene, track, trucks, zones, dt, profiler);
+
+        const oobRemaining = profiler.measure('zones.oob', () => this.updateOutOfBoundsCountdown({
+          truckId: 'player',
+          truck,
+          outOfBoundsZones,
+          track,
+          dt,
+          durationSec: 5,
+          onTimeout: respawn,
+        }));
+        if (oobRemaining == null) uiManager?.hideOutOfBoundsCountdown();
+        else uiManager?.showOutOfBoundsCountdown(oobRemaining);
+
+        profiler.measure('collision.staticBodies', () => staticBodyCollisionManager.update(trucks, dt));
+        profiler.measure('obstacles.update', () => obstacleManager.update(trucks));
+        profiler.measure('pickups.update', () => pickupManager.update(trucks, dt));
+        onStep?.(dt);
+      },
+      onRender: (dt) => {
+        onRender?.(dt);
+        profiler.measure('decorations.update', () => decorationManager.update(trucks, dt));
+        profiler.measure('minimap', () => this.updateMinimap());
+        profiler.measure('camera.update', () => cameraController.update(truck.mesh.position, truck.state.heading, dt, truck.state.velocity));
+        profiler.measure('debug.update', () => this.debugManager.update(debugInfo, terrainManager, track, truck));
+      },
     });
   }
 

@@ -1,4 +1,3 @@
-import { Vector3 } from "@babylonjs/core";
 import { Truck } from "../truck/truck.js";
 import { InputManager } from "../managers/InputManager.js";
 import { UIManager } from "../managers/UIManager.js";
@@ -8,7 +7,6 @@ import { AudioManager } from "../managers/AudioManager.js";
 import { TruckAudioController } from "../managers/TruckAudioController.js";
 import { MusicManager } from "../managers/MusicManager.js";
 import { DriveMode } from "./DriveMode.js";
-import { FixedStepLoop } from "./fixed-step.js";
 import { basicColors } from "../constants.js";
 import { loadPlayerUpgrades } from "../managers/UpgradeStorage.js";
 
@@ -28,19 +26,12 @@ export class PracticeMode extends DriveMode {
   }
 
   async setup({ trackKey, vehicleKey = 'baja', playerColorKey = null, reverse = false, night = false }) {
-    const { engine, menuManager } = this.controller;
+    const { menuManager } = this.controller;
 
+    const built = await this.buildDriveScene(trackKey, { night, reverse });
     const {
-      scene,
-      cameraController,
-      shadows,
-      currentTrack,
-      terrainManager,
-      checkpointManager,
-      obstacleManager,
-      decorationManager,
-      pickupManager,
-    } = await this.buildDriveScene(trackKey, { night, reverse });
+      scene, cameraController, shadows, currentTrack, checkpointManager, obstacleManager, pickupManager,
+    } = built;
     // Note: Pickups are disabled by default via buildScene. We don't spawn them here.
 
     // Rebuild checkpoints with reverse flag (SceneBuilder already called createCheckpoints
@@ -51,7 +42,7 @@ export class PracticeMode extends DriveMode {
     }
 
     this.scene = scene;
-    const frameProfiler = this.initFrameProfiler('PracticeMode');
+    this.initFrameProfiler('PracticeMode');
 
     const audioManager = await AudioManager.create(scene);
     this.audioManager = audioManager;
@@ -89,8 +80,6 @@ export class PracticeMode extends DriveMode {
     playerTruck.state.heading = heading;
     playerTruck.mesh.rotation.y = heading;
 
-    const trucks = [{ truck: playerTruck }];
-
     // Reset physics state to prevent gravity accumulation during async scene setup
     this.respawnTruck(playerTruck, spawnPos, heading);
 
@@ -101,6 +90,7 @@ export class PracticeMode extends DriveMode {
     const debugManager = new DebugManager(scene);
     this.debugManager = debugManager;
     const staticBodyCollisionManager = new StaticBodyCollisionManager(scene);
+    const respawn = () => this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
 
     // Input — ESC opens pause menu
     this.cameraController = cameraController;
@@ -113,7 +103,7 @@ export class PracticeMode extends DriveMode {
     inputManager.onToggleVehicleDebug(() => debugManager.toggleVehicleOverlay());
     inputManager.onReset(() => {
       obstacleManager.rebuild();
-      this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
+      respawn();
     });
 
     // Wire up pause callbacks
@@ -131,81 +121,14 @@ export class PracticeMode extends DriveMode {
       this.controller.switchToMode('menu');
     };
 
-    // Pre-filter 'slowZone' action zones for per-frame position checks
-    const slowZones = this.getSlowZones(currentTrack);
-    const outOfBoundsZones = this.getOutOfBoundsZones(currentTrack);
-    const speedBoostZones = this.getSpeedBoostZones(currentTrack);
-    const fireworkZones = this.getFireworkZones(currentTrack);
-
-    // Setup visibility handler to prevent physics accumulation
-    this.setupVisibilityHandler(scene, trucks);
-    let frameRenderStartMs = 0;
-
-    // Simple game loop
-    scene.onAfterRenderObservable.add(() => {
-      if (frameRenderStartMs > 0) {
-        frameProfiler.addDuration('render.pipeline', performance.now() - frameRenderStartMs);
-        frameRenderStartMs = 0;
-      }
-      frameProfiler.endFrame();
-    });
-
-    const sim = this.fixedStep = new FixedStepLoop(() => [playerTruck.mesh]);
-    let debugInfo = null;
-
-    scene.onBeforeRenderObservable.add(() => {
-      if (document.hidden) return;
-
-      const dt = this.getClampedDeltaTime(engine, 0.1);
-      frameProfiler.beginFrame(dt);
-      if (this._photoModeActive) {
-        const input = frameProfiler.measure('input.photo', () => inputManager.getMovementInput());
-        frameProfiler.measure('camera.photoMove', () => this.cameraController.moveFreeCamera(input, dt));
-        frameProfiler.measure('camera.photoUpdate', () => this.cameraController.update());
-        frameRenderStartMs = performance.now();
-        return;
-      }
-      if (menuManager.isPaused) {
-        frameRenderStartMs = performance.now();
-        return;
-      }
-
-      const input = frameProfiler.measure('input', () => inputManager.getMovementInput());
-
-      sim.run(dt, (dt) => {
-        debugInfo = frameProfiler.measure(
-          'truck.update',
-          () => playerTruck.update(input, dt, terrainManager, currentTrack, true, null, frameProfiler)
-        );
-
-        frameProfiler.measure('zones.slow', () => this.applySlowZones(trucks, slowZones));
-        frameProfiler.measure('zones.boost', () => this.applySpeedBoostZones(trucks, speedBoostZones));
-        frameProfiler.measure('zones.fireworks', () => this.updateFireworkZones(scene, currentTrack, trucks, fireworkZones, dt));
-
-        const oobRemaining = frameProfiler.measure('zones.oob', () => this.updateOutOfBoundsCountdown({
-          truckId: 'player',
-          truck: playerTruck,
-          outOfBoundsZones,
-          track: currentTrack,
-          dt,
-          durationSec: 5,
-          onTimeout: () => {
-            this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
-          },
-        }));
-        if (oobRemaining == null) uiManager.hideOutOfBoundsCountdown();
-        else uiManager.showOutOfBoundsCountdown(oobRemaining);
-
-        frameProfiler.measure('collision.staticBodies', () => staticBodyCollisionManager.update(trucks, dt));
-        frameProfiler.measure('obstacles.update', () => obstacleManager.update(trucks, dt));
-        frameProfiler.measure('pickups.update', () => pickupManager.update(trucks, dt));
-      });
-
-      frameProfiler.measure('decorations.update', () => decorationManager.update(trucks, dt));
-      frameProfiler.measure('minimap', () => this.updateMinimap());
-      frameProfiler.measure('camera.update', () => cameraController.update(playerTruck.mesh.position, playerTruck.state.heading, dt, playerTruck.state.velocity));
-      frameProfiler.measure('debug.update', () => debugManager.update(debugInfo, terrainManager, currentTrack, playerTruck));
-      frameRenderStartMs = performance.now();
+    this.installSoloDriveLoop({
+      built,
+      trucks: [{ truck: playerTruck }],
+      inputManager,
+      staticBodyCollisionManager,
+      respawn,
+      uiManager,
+      isMenuUp: () => menuManager.isPaused,
     });
 
     return scene;

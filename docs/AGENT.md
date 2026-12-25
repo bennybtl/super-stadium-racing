@@ -157,14 +157,15 @@ starts rendering). `BaseMode` → `DriveMode` → the concrete driving modes.
   / `getOutOfBoundsZones`, `applyZoneEffects`, `updateOutOfBoundsCountdown`
 - `makeAIDriverFactory` — the good/ok/bad skill ladder (Race + Menu)
 - `runCountdownSequence` — the 3-2-1-GO choreography (Race + Online)
-- `installRaceFrameLoop({ isMenuUp, isCountdownActive, getRaceStartMs, runTimerWhilePaused, getMeshes, onStep, onRender })`
+- `installRaceFrameLoop({ isMenuUp, isCountdownActive, getRaceStartMs, getMeshes, onStep, onRender })`
   — the per-frame envelope (dt clamp, profiler frame, photo-mode camera, menu
   bail, HUD-timer throttle). Each mode supplies `onStep(SIM_DT, input)` (the
   simulation: trucks, collisions, zones, checkpoints, laps) and `onRender(dt)`
-  (camera, HUD, decorations, puppets).
-- **Fixed timestep** (`modes/fixed-step.js`): every driving loop — including
-  Practice/HotLap/Test/Menu, which have their own loops — advances the sim in
-  1/60 s steps via `FixedStepLoop.run(frameDt, step)`, then leaves truck meshes
+  (camera, HUD, decorations).
+- `installSoloDriveLoop({ built, trucks, respawn, onStep, onRender, … })` — the
+  whole drive for one truck on `installRaceFrameLoop`: Test, Practice, Hot Lap
+- **Fixed timestep** (`modes/fixed-step.js`): every locally simulated loop
+  (Menu has its own) advances the sim in 1/60 s steps via `FixedStepLoop.run(frameDt, step)`, then leaves truck meshes
   on a pose interpolated between the last two steps. Anything that must see
   the true sim pose belongs in the step; anything visual per-frame goes after.
 - `respawnAtLastCheckpoint(truck, { … })` — teleport back to the last cleared gate
@@ -179,7 +180,7 @@ checkpoint arrow. On finish: `menuManager.showSingleRaceResults` (single race)
 or `championship.onRaceComplete` (cup). Results rows carry `vehicleKey` + `color`
 so the podium can render each finisher's truck.
 
-**`NetRaceMode`** — online race: the server runs the sim; this client predicts its own truck (`Prediction`) and interpolates the rest from snapshots (`NetClient`). `runTimerWhilePaused: true` — a live server race doesn't stop for this client's pause menu. See `docs/MULTIPLAYER.md`.
+**`NetRaceMode`** — online race: the server runs the sim; this client predicts its own truck (`Prediction`) and interpolates the rest from snapshots (`NetClient`). It has its own frame loop: a live server race doesn't stop for this client's pause menu, so input keeps going out. See `docs/MULTIPLAYER.md`.
 
 **`MenuMode`** — builds the attract-mode demo (a random track, AI-only field,
 endless resultless race) that the menus sit on top of; falls back to a blank

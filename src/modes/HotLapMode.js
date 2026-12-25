@@ -9,7 +9,6 @@ import { MusicManager } from "../managers/MusicManager.js";
 import { HotLapTracker } from "../managers/HotLapTracker.js";
 import { CheckpointArrow } from "../managers/CheckpointArrow.js";
 import { DriveMode } from "./DriveMode.js";
-import { FixedStepLoop } from "./fixed-step.js";
 import { basicColors } from "../constants.js";
 import { loadPlayerUpgrades } from "../managers/UpgradeStorage.js";
 
@@ -31,19 +30,12 @@ export class HotLapMode extends DriveMode {
   }
 
   async setup({ trackKey, vehicleKey = 'baja', playerColorKey = null, reverse = false, night = false }) {
-    const { engine, menuManager } = this.controller;
+    const { menuManager } = this.controller;
 
+    const built = await this.buildDriveScene(trackKey, { night, reverse });
     const {
-      scene,
-      cameraController,
-      shadows,
-      currentTrack,
-      terrainManager,
-      checkpointManager,
-      obstacleManager,
-      decorationManager,
-      pickupManager,
-    } = await this.buildDriveScene(trackKey, { night, reverse });
+      scene, cameraController, shadows, currentTrack, checkpointManager, obstacleManager, pickupManager,
+    } = built;
 
     this.scene = scene;
     const frameProfiler = this.initFrameProfiler('HotLapMode');
@@ -89,7 +81,6 @@ export class HotLapMode extends DriveMode {
     playerTruck.state.heading = heading;
     playerTruck.mesh.rotation.y = heading;
 
-    const trucks = [{ truck: playerTruck, isPlayer: true }];
     this.respawnTruck(playerTruck, spawnPos, heading);
 
     // -- UI --
@@ -127,13 +118,14 @@ export class HotLapMode extends DriveMode {
     const debugManager = new DebugManager(scene);
     this.debugManager = debugManager;
     const staticBodyCollisionManager = new StaticBodyCollisionManager(scene);
+    const respawn = () => this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
 
     // Full reset back to the staging line (also re-primes the lap tracker).
     const resetHotLap = () => {
       this.hotLap.reset();
       pushTruckStatus(0, false);
       obstacleManager.rebuild();
-      this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
+      respawn();
     };
 
     this.cameraController = cameraController;
@@ -152,81 +144,19 @@ export class HotLapMode extends DriveMode {
     };
     menuManager.onExit = () => this.controller.switchToMode('menu');
 
-    const slowZones = this.getSlowZones(currentTrack);
-    const outOfBoundsZones = this.getOutOfBoundsZones(currentTrack);
-    const speedBoostZones = this.getSpeedBoostZones(currentTrack);
-    const fireworkZones = this.getFireworkZones(currentTrack);
-
-    this.setupVisibilityHandler(scene, trucks);
-
-    let frameRenderStartMs = 0;
-
-    scene.onAfterRenderObservable.add(() => {
-      if (frameRenderStartMs > 0) {
-        frameProfiler.addDuration('render.pipeline', performance.now() - frameRenderStartMs);
-        frameRenderStartMs = 0;
-      }
-      frameProfiler.endFrame();
-    });
-
-    const sim = this.fixedStep = new FixedStepLoop(() => [playerTruck.mesh]);
-    let debugInfo = null;
-
-    scene.onBeforeRenderObservable.add(() => {
-      if (document.hidden) return;
-
-      const dt = this.getClampedDeltaTime(engine, 0.1);
-      frameProfiler.beginFrame(dt);
-
-      if (this._photoModeActive) {
-        const input = frameProfiler.measure('input.photo', () => inputManager.getMovementInput());
-        frameProfiler.measure('camera.photoMove', () => this.cameraController.moveFreeCamera(input, dt));
-        frameProfiler.measure('camera.photoUpdate', () => this.cameraController.update());
-        frameRenderStartMs = performance.now();
-        return;
-      }
-      if (menuManager.isPaused) {
-        frameRenderStartMs = performance.now();
-        return;
-      }
-
-      const input = frameProfiler.measure('input', () => inputManager.getMovementInput());
-      sim.run(dt, (dt) => {
-        debugInfo = frameProfiler.measure(
-          'truck.update',
-          () => playerTruck.update(input, dt, terrainManager, currentTrack, true, null, frameProfiler),
-        );
-
-        frameProfiler.measure('zones.slow', () => this.applySlowZones(trucks, slowZones));
-        frameProfiler.measure('zones.boost', () => this.applySpeedBoostZones(trucks, speedBoostZones));
-        frameProfiler.measure('zones.fireworks', () => this.updateFireworkZones(scene, currentTrack, trucks, fireworkZones, dt));
-
-        const oobRemaining = frameProfiler.measure('zones.oob', () => this.updateOutOfBoundsCountdown({
-          truckId: 'player',
-          truck: playerTruck,
-          outOfBoundsZones,
-          track: currentTrack,
-          dt,
-          durationSec: 5,
-          onTimeout: () => this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager),
-        }));
-        if (oobRemaining == null) uiManager.hideOutOfBoundsCountdown();
-        else uiManager.showOutOfBoundsCountdown(oobRemaining);
-
-        frameProfiler.measure('collision.staticBodies', () => staticBodyCollisionManager.update(trucks, dt));
-        frameProfiler.measure('obstacles.update', () => obstacleManager.update(trucks, dt));
-        frameProfiler.measure('pickups.update', () => pickupManager.update(trucks, dt));
-        frameProfiler.measure('hotlap.update', () => this.hotLap.update(playerTruck, dt));
-      });
-
-      frameProfiler.measure('hotlap.ghost', () => this.hotLap.updateGhost(dt, sim.renderLag * 1000));
-      frameProfiler.measure('decorations.update', () => decorationManager.update(trucks, dt));
-      frameProfiler.measure('minimap', () => this.updateMinimap());
-      frameProfiler.measure('checkpointArrow.update', () => this.checkpointArrow.update(playerTruck.mesh));
-
-      frameProfiler.measure('debug.update', () => debugManager.update(debugInfo, terrainManager, currentTrack, playerTruck));
-      frameProfiler.measure('camera.update', () => cameraController.update(playerTruck.mesh.position, playerTruck.state.heading, dt, playerTruck.state.velocity));
-      frameRenderStartMs = performance.now();
+    this.installSoloDriveLoop({
+      built,
+      trucks: [{ truck: playerTruck, isPlayer: true }],
+      inputManager,
+      staticBodyCollisionManager,
+      respawn,
+      uiManager,
+      isMenuUp: () => menuManager.isPaused,
+      onStep: (dt) => frameProfiler.measure('hotlap.update', () => this.hotLap.update(playerTruck, dt)),
+      onRender: (dt) => {
+        frameProfiler.measure('hotlap.ghost', () => this.hotLap.updateGhost(dt, this.fixedStep.renderLag * 1000));
+        frameProfiler.measure('checkpointArrow.update', () => this.checkpointArrow.update(playerTruck.mesh));
+      },
     });
 
     return scene;

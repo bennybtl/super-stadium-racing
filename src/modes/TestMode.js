@@ -1,8 +1,6 @@
-import { Vector3 } from "@babylonjs/core";
 import { Truck } from "../truck/truck.js";
 import { InputManager } from "../managers/InputManager.js";
 import { DriveMode } from "./DriveMode.js";
-import { FixedStepLoop } from "./fixed-step.js";
 import { loadPlayerUpgrades } from "../managers/UpgradeStorage.js";
 import { DebugManager } from "../managers/DebugManager.js";
 import { StaticBodyCollisionManager } from "../managers/StaticBodyCollisionManager.js";
@@ -22,21 +20,11 @@ export class TestMode extends DriveMode {
   }
 
   async setup({ trackKey, returnToEditor, reverse = false, vehicleKey = 'baja' }) {
-    const { engine } = this.controller;
-
-    const {
-      scene,
-      cameraController,
-      shadows,
-      currentTrack,
-      terrainManager,
-      checkpointManager,
-      obstacleManager,
-      decorationManager,
-    } = await this.buildDriveScene(trackKey, { reverse });
+    const built = await this.buildDriveScene(trackKey, { reverse });
+    const { scene, cameraController, shadows, currentTrack, checkpointManager } = built;
 
     this.scene = scene;
-    const frameProfiler = this.initFrameProfiler('TestMode');
+    this.initFrameProfiler('TestMode');
 
     // Rebuild checkpoints for the test direction (SceneBuilder built forward
     // order; see RaceMode for why this can't just be an opt into buildScene).
@@ -68,66 +56,19 @@ export class TestMode extends DriveMode {
     this.debugManager = new DebugManager();
     this.setupDebugToggle(inputManager, this.debugManager);
     this.setupInfiniteNitro(inputManager, playerTruck);
-    inputManager.onReset(() => this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager));
+    const staticBodyCollisionManager = new StaticBodyCollisionManager(scene);
+    const respawn = () => this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
+    inputManager.onReset(respawn);
 
     // Back button (top-left)
     this._createBackButton(returnToEditor);
 
-    // Simple game loop
-    const trucks = [{ truck: playerTruck }];
-    const staticBodyCollisionManager = new StaticBodyCollisionManager(scene);
-
-    // Setup visibility handler to prevent physics accumulation
-    this.setupVisibilityHandler(scene, trucks);
-    const outOfBoundsZones = this.getOutOfBoundsZones(currentTrack);
-    const fireworkZones = this.getFireworkZones(currentTrack);
-    let frameRenderStartMs = 0;
-
-    scene.onAfterRenderObservable.add(() => {
-      if (frameRenderStartMs > 0) {
-        frameProfiler.addDuration('render.pipeline', performance.now() - frameRenderStartMs);
-        frameRenderStartMs = 0;
-      }
-      frameProfiler.endFrame();
-    });
-
-    const sim = this.fixedStep = new FixedStepLoop(() => [playerTruck.mesh]);
-    let debugInfo = null;
-
-    scene.onBeforeRenderObservable.add(() => {
-      if (document.hidden) return;
-
-      const dt = this.getClampedDeltaTime(engine, 0.1);
-      frameProfiler.beginFrame(dt);
-      const input = frameProfiler.measure('input', () => inputManager.getMovementInput());
-      sim.run(dt, (dt) => {
-        debugInfo = frameProfiler.measure(
-          'truck.update',
-          () => playerTruck.update(input, dt, terrainManager, currentTrack, true, null, frameProfiler)
-        );
-
-        frameProfiler.measure('zones.fireworks', () => this.updateFireworkZones(scene, currentTrack, trucks, fireworkZones, dt));
-
-        frameProfiler.measure('zones.oob', () => this.updateOutOfBoundsCountdown({
-          truckId: 'player',
-          truck: playerTruck,
-          outOfBoundsZones,
-          track: currentTrack,
-          dt,
-          durationSec: 5,
-          onTimeout: () => {
-            this.respawnTruck(playerTruck, spawnPos, heading, staticBodyCollisionManager);
-          },
-        }));
-
-        frameProfiler.measure('collision.staticBodies', () => staticBodyCollisionManager.update(trucks, dt));
-        frameProfiler.measure('obstacles.update', () => obstacleManager.update(trucks));
-      });
-
-      frameProfiler.measure('decorations.update', () => decorationManager.update(trucks, dt));
-      frameProfiler.measure('camera.update', () => cameraController.update(playerTruck.mesh.position, playerTruck.state.heading, dt, playerTruck.state.velocity));
-      frameProfiler.measure('debug.update', () => this.debugManager.update(debugInfo, terrainManager, currentTrack, playerTruck));
-      frameRenderStartMs = performance.now();
+    this.installSoloDriveLoop({
+      built,
+      trucks: [{ truck: playerTruck }],
+      inputManager,
+      staticBodyCollisionManager,
+      respawn,
     });
 
     return scene;
