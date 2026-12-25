@@ -464,7 +464,7 @@ export class TruckBody {
 
     let sampledWheelBaseY = this._hasWheelSamples ? this._sampledWheelBaseY : null;
     const nearGround = penetration !== null && penetration > -this._wheelFollowHoverGap;
-    if (sampleSurfaceY && !state.flipping && (groundedness >= this._wheelFollowMinGroundedness || nearGround)) {
+    if (sampleSurfaceY && !state.flipping && !state.tipping && (groundedness >= this._wheelFollowMinGroundedness || nearGround)) {
       const parentY = this.parent.position.y;
       const fromY = parentY + 2;
       const world = this.parent.getWorldMatrix();
@@ -507,7 +507,7 @@ export class TruckBody {
     if (terrainY === null) return;
     let target = 0;
     const m = this.parent.getWorldMatrix().m;
-    if (state.flipping) {
+    if (state.flipping || state.tipping) {
       let lowest = 0;
       for (const [x, y] of FLIP_OUTLINE) lowest = Math.min(lowest, x * m[1] + y * m[5]);
       target = Math.max(0, terrainY - lowest - this.parent.position.y);

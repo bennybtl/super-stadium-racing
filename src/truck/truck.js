@@ -21,7 +21,7 @@ import { SPLASH_MIN_DEPTH } from "../constants.js";
 import { UPGRADES } from "../managers/UpgradeStorage.js";
 import { TERRAIN_TYPES } from "../world/terrain.js";
 import { captureFields, restoreFields } from "../sim/sim-state.js";
-import { flippingFromFlags } from "../sim/snapshot-wire.js";
+import { flippingFromFlags, tippingFromFlags } from "../sim/snapshot-wire.js";
 
 // --- AI terrain-sampling LOD -------------------------------------------------
 // AI trucks only need the expensive multi-probe floor sampling near bridges,
@@ -316,6 +316,7 @@ export class Truck {
       airTime: 0,
       crooked: 0,
       flipping: 0,
+      tipping: 0,
       isSpinningOut: false,
       slipAngle: 0,
       handbrake: 0,        // how much of the player's handbrake is in effect, 0..1
@@ -442,6 +443,7 @@ export class Truck {
     st.flightPitch = s.p ?? 0;
     st.terrainRoll = s.rl ?? 0;
     st.flipping = flippingFromFlags(s.flags);
+    st.tipping = tippingFromFlags(s.flags);
     st.slipAngle = s.sl ?? 0;
     st.throttle = s.th ?? 0;
     st.boostActive = (s.flags & 2) !== 0;

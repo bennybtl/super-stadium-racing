@@ -151,6 +151,18 @@ const FLIP = {
   done:      0.6,  // roll left when the wheels are back down (rad)
 };
 
+/**
+ * A hard hit from the side rolls the truck up onto two wheels, away from the
+ * hit. It drops back down unless it gets as far as FLIP.angle still sliding,
+ * when it goes over. `state.tipping` is the roll direction (±1), 0 when not.
+ */
+const KNOCK = {
+  minSide: 4,    // sideways speed change that starts to lift the wheels (m/s)
+  roll:    1.1,  // roll speed for each m/s past that (rad/s)
+  maxRoll: 7,    // fastest roll a hit can give (rad/s)
+  settle:  16,   // how hard the truck's weight pulls it back down (rad/s²)
+};
+
 /** Wrap an angle to ±π. */
 const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -243,7 +255,7 @@ export class TerrainPhysics {
     this._smoothedGroundedness = 0;
     this.state.flightPitch = this.state.terrainRoll = 0;
     this.state.pitchRate = this.state.rollRate = 0;
-    this.state.airTime = this.state.crooked = this.state.flipping = 0;
+    this.state.airTime = this.state.crooked = this.state.flipping = this.state.tipping = 0;
     this._bumpAccumulator = 0;
     this._normalSampleTimer = 0;
   }
@@ -337,7 +349,7 @@ export class TerrainPhysics {
     // wheels, not how compressed the spring is. The velocity strip above keeps
     // the compression-based value: with this wider one it holds a landing truck
     // up in the air.
-    const contact = steepFalseReading || this.state.flipping
+    const contact = steepFalseReading || this.state.flipping || this.state.tipping
       ? 0
       : clamp01((penetration + CONTACT.noneGap) / (CONTACT.noneGap - CONTACT.fullGap));
 
@@ -346,6 +358,17 @@ export class TerrainPhysics {
       controlGroundedness: contact,
       penetration,
     };
+  }
+
+  /** Another truck's hit just changed the velocity by (dvx, dvz): roll with it if it came hard from the side. */
+  knock(dvx, dvz) {
+    const st = this.state;
+    if (st.flipping) return;
+    const side = dvx * Math.cos(st.heading) - dvz * Math.sin(st.heading);
+    const roll = Math.min(KNOCK.maxRoll, (Math.abs(side) - KNOCK.minSide) * KNOCK.roll);
+    if (roll <= 0) return;
+    st.tipping = -Math.sign(side); // shoved right rolls negative, as in _slideRoll
+    st.rollRate = st.tipping * roll;
   }
 
   /**
@@ -661,6 +684,10 @@ export class TerrainPhysics {
     if (gap > CONTACT.fullGap || (gap > SPRING.proximityThreshold && leaving)) {
       // The nose is drawn toward the flight path (away from it in reverse),
       // fading out at low speed so a straight drop doesn't lurch.
+      if (st.tipping) {
+        st.tipping = 0;
+        st.rollRate = Math.max(-AIR_SPIN.maxRate, Math.min(AIR_SPIN.maxRate, st.rollRate));
+      }
       const fwdSign = st.velocity.dot(forward) >= 0 ? 1 : -1;
       const weight = clamp01((hSpeed - PITCH.minPitchSpeed) / (PITCH.pitchSpeedRamp - PITCH.minPitchSpeed));
       const pathPitch = Math.atan2(st.velocity.y, Math.max(hSpeed, 0.1)) * fwdSign * weight;
@@ -690,6 +717,10 @@ export class TerrainPhysics {
     st.airTime = 0;
     if (st.flipping) {
       this._rollOver(deltaTime, badNormal ? 0 : roll, pitch);
+      return;
+    }
+    if (st.tipping) {
+      this._rock(deltaTime, badNormal ? 0 : roll, pitch);
       return;
     }
     if (st.crooked > 0) {
@@ -729,6 +760,24 @@ export class TerrainPhysics {
     const slides = Math.abs(roll) * FLIP.radius >= FLIP.minSlide;
     if (Math.abs(rollOff) > Math.PI / 2) return slides ? Math.sign(roll) : this.state.flipping || lean;
     return slides && Math.sign(roll) === lean ? lean : 0;
+  }
+
+  /** One step on two wheels after a hit: the truck's weight pulls it back down, or it goes over. */
+  _rock(deltaTime, groundRoll, groundPitch) {
+    const st = this.state;
+    st.rollRate -= st.tipping * KNOCK.settle * deltaTime;
+    st.terrainRoll = wrapAngle(st.terrainRoll + st.rollRate * deltaTime);
+    st.pitchRate = 0;
+    st.flightPitch += (groundPitch - st.flightPitch) * (1 - Math.exp(-PITCH.smoothingRate * deltaTime));
+
+    const rollOff = wrapAngle(st.terrainRoll - groundRoll);
+    if (rollOff * st.tipping > FLIP.angle) {
+      st.flipping = this._flipDirection(rollOff);
+      st.tipping = 0;
+      if (!st.flipping) st.crooked = 1; // not sliding enough to go over
+    } else if (rollOff * st.tipping <= 0 && st.rollRate * st.tipping < 0) {
+      st.tipping = st.rollRate = 0;
+    }
   }
 
   /** One step of a flip: roll with the slide until the wheels come round to the ground. */

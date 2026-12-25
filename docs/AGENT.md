@@ -327,7 +327,9 @@ frame`), amber < 50 / red < 30. The `FrameProfiler` console report localizes.
   they keep the takeoff spin (`AIR_SPIN`), a crooked landing costs grip and speed
   (`LANDING`), and one leaning far over while sliding toward its low side rolls
   with the slide, at the speed it slides, back onto its
-  wheels (`FLIP`, `state.flipping`, snapshot flags 16/32).
+  wheels (`FLIP`, `state.flipping`, snapshot flags 16/32). A hard side
+  hit from another truck (`TerrainPhysics.knock`) rocks it onto two wheels
+  (`KNOCK`, `state.tipping`, flags 64/128), and over if it's hard enough.
 - **`DriftPhysics`** / **`DriftTuning`** — horizontal traction. `DriftTuning`'s
   four knobs are the only intended drift interface; they expand into the raw
   grip/slip/drag params.

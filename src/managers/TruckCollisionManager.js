@@ -199,6 +199,7 @@ export class TruckCollisionManager {
 
     const relVelN = (velA.x - velB.x) * nx + (velA.z - velB.z) * nz;
     if (relVelN >= 0) return; // already separating after position fix
+    const { x: ax, z: az } = velA, { x: bx, z: bz } = velB;
 
     // Impulse with restitution, split by mass
     const impulse = -(1 + RESTITUTION) * relVelN;
@@ -216,6 +217,9 @@ export class TruckCollisionManager {
     velA.z -= tz * bleed * a;
     velB.x += tx * bleed * b;
     velB.z += tz * bleed * b;
+
+    tA.terrainPhysics?.knock(velA.x - ax, velA.z - az);
+    tB.terrainPhysics?.knock(velB.x - bx, velB.z - bz);
   }
 
   /**

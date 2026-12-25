@@ -250,7 +250,7 @@ export class RaceSimulation {
   /**
    * Flat, serializable race state: clock, race flags, and per truck its pose,
    * velocity, progress, a flags bitfield (1 grounded, 2 nitro, 4 finished,
-   * 8 speed pad, 16/32 flipping right/left) and the few sim values clients need to present a truck they
+   * 8 speed pad, 16/32 flipping and 64/128 tipping right/left) and the few sim values clients need to present a truck they
    * don't simulate: chassis pitch/roll, slip angle, throttle, steer.
    */
   getSnapshot() {
@@ -280,10 +280,12 @@ export class RaceSimulation {
           speedBoostTimer: st.speedBoostActive ? st.speedBoostTimer : 0,
           noDriveTimer: st.noDriveTimer ?? 0,
           noSteerTimer: st.noSteerTimer ?? 0,
+          rollRate: st.tipping ? st.rollRate : 0,
           suspension: st.suspensionCompression ?? 0,
           flags: (td.truck.simFrame.isGrounded ? 1 : 0) | (boostActive ? 2 : 0)
             | (gs.raceFinished ? 4 : 0) | (speedBoostActive ? 8 : 0)
-            | (st.flipping > 0 ? 16 : st.flipping < 0 ? 32 : 0),
+            | (st.flipping > 0 ? 16 : st.flipping < 0 ? 32 : 0)
+            | (st.tipping > 0 ? 64 : st.tipping < 0 ? 128 : 0),
         };
       }),
     };
