@@ -1,4 +1,3 @@
-import { Vector3 } from "@babylonjs/core";
 import { TRUCK_HALF_HEIGHT } from "../constants.js";
 import {
   OutOfBoundsTracker, getActionZones, isPointInActionZone, applySlowZones, applySpeedBoostZones,
@@ -439,26 +438,6 @@ export class DriveMode extends BaseMode {
   /** The race's starting grid: (index, 0 = pole) => { pos, heading }. */
   makeGridSpawner(track, checkpointManager, fallbackCheckpoint = null) {
     return makeGridSpawner(track, checkpointManager, fallbackCheckpoint);
-  }
-
-  /**
-   * Spawn just behind a checkpoint heading by `backOffset` world units.
-   */
-  getSpawnBehindCheckpoint(track, checkpoint, truckHeight, backOffset = 6) {
-    if (!checkpoint) {
-      return {
-        pos: new Vector3(0, truckHeight, 0),
-        heading: 0,
-      };
-    }
-
-    const h = checkpoint.heading;
-    const x = checkpoint.centerX + Math.sin(h) * -backOffset;
-    const z = checkpoint.centerZ + Math.cos(h) * -backOffset;
-    return {
-      pos: new Vector3(x, track.getHeightAt(x, z) + truckHeight, z),
-      heading: h,
-    };
   }
 
   /**

@@ -2,6 +2,12 @@
 
 _Review date: 2026-09-23 · last status update 2026-09-24 · branch `better-rocks`_
 
+> **Since this review:** the Colyseus relay it describes (`DriveRoom`,
+> `MultiplayerMode`, `hostChanged`, `test/drive-room.test.js`) was removed.
+> Multiplayer is now server-authoritative race lobbies — see
+> [docs/MULTIPLAYER.md](docs/MULTIPLAYER.md). A3, A4, C3 and C5 below are
+> history where they mention the relay.
+
 Complements `CLEANUP.md` (refactor plan, still valid — not repeated here).
 
 **Health now:** `npm test` 116/116 · `npm run check` (all 9 check scripts, incl. physics) green and
@@ -120,7 +126,7 @@ _Follow-ups:_
   speed) ahead of the rendered truck — hasn't been noticeable so far.
 
 **C2. Bundle size. — 🟨 (a)+(b) DONE 2026-09-24.**
-- (a) Vendor chunks: babylon 6.1 MB, colyseus 118 KB, vue 79 KB, havok 34 KB.
+- (a) Vendor chunks: babylon 6.1 MB, colyseus 118 KB (since removed), vue 79 KB, havok 34 KB.
 - Found: the vehicle/obstacle/decoration loaders inlined every OBJ as a raw string
   (1.1 MB, and shipped again as the `.obj` asset). Now `fetchMeshDefaultColors`
   (`utils/mtl-parser.js`) fetches the model URL; Babylon's later load hits cache.
@@ -195,5 +201,4 @@ host name updated); 3 of the tests fail without the fix.
 ## Suggested order (remaining)
 
 1. B1 gamepad when un-deferred (B2 steering easing already exists).
-2. Same setup() breakup for MultiplayerMode when it's next touched.
-3. D-list polish ideas (sign breeze, per-vehicle handling, test-drive-from-here…).
+2. D-list polish ideas (sign breeze, per-vehicle handling, test-drive-from-here…).

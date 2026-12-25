@@ -528,19 +528,6 @@ export class AiPathEditor {
     this._notifyPanelChanged();
   }
 
-  clearBranches() {
-    const feature = this.editor.currentTrack?.features?.find(f => f.type === 'aiPath');
-    if (!feature || !Array.isArray(feature.branches) || feature.branches.length === 0) return;
-    this.editor.saveSnapshot();
-    feature.branches = [];
-    this.activeBranchId = null;
-    this.deselect();
-    this._rebuildHandles(feature);
-    this._rebuildLine(feature);
-    this._scheduleTerrainRebuild();
-    this._notifyPanelChanged();
-  }
-
   getPanelState() {
     const feature = this.editor.currentTrack?.features?.find(f => f.type === 'aiPath');
     const branches = Array.isArray(feature?.branches)

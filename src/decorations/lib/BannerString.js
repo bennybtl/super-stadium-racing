@@ -385,11 +385,6 @@ export class BannerString {
     this._buildMeshes(newWidth, this.feature.poleHeight ?? DEFAULT_POLE_HEIGHT);
   }
 
-  setPoleHeight(newHeight) {
-    this.feature.poleHeight = newHeight;
-    this._buildMeshes(this.feature.width, newHeight);
-  }
-
   /**
    * World-space Y of the top of the string — the pole tops (the rope sags below
    * them). The editor parks its gizmo handle just above this.

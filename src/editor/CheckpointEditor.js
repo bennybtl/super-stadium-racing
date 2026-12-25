@@ -288,16 +288,6 @@ export class CheckpointEditor {
       this.editor._editorStore.selectedType = null;
   }
 
-  // ── Barrel repositioning ──────────────────────────────────────────────────
-
-  /**
-   * Move barrel1 and barrel2 to match the current feature.width, re-dropping
-   * them onto the terrain (X offset + slope-following Y offset).
-   */
-  repositionBarrels(checkpointData) {
-    checkpointData.reseatBarrels();
-  }
-
   // ── Checkpoint reordering ─────────────────────────────────────────────────
 
   /**
