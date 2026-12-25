@@ -94,6 +94,13 @@ export const ROCK_COLOR_OPTIONS = [
   { value: 'sandstone', label: 'Sandstone' },
 ];
 
+// Per-race weather (Track.setWeather).
+export const WEATHERS = [
+  { value: 'clear',  label: 'Clear' },
+  { value: 'rain',   label: 'Rain' },
+  { value: 'winter', label: 'Winter' },
+];
+
 export const TERRAIN_COLORS = {
   asphalt: new Color3(0.2, 0.2, 0.25),
   loamy_dirt: new Color3(0.39, 0.23, 0.13),
@@ -103,6 +110,7 @@ export const TERRAIN_COLORS = {
   water: new Color3(0.34, 0.18, 0.08),
   rocky: new Color3(0.42, 0.30, 0.22),
   grass: new Color3(0.05, 0.4, 0.1),
+  ice: new Color3(0.27, 0.40, 0.49),
 };
 
 export const TRACK_SIGN_BRANDS = [

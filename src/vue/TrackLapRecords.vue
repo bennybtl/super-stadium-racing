@@ -17,7 +17,7 @@
     >
       <div class="bg-slate-950/95 border-3 border-red-500 rounded-3xl p-10 min-w-[420px] max-w-[600px] shadow-[0_12px_48px_rgba(0,0,0,0.7)]">
         <h2 class="text-red-400 uppercase tracking-[0.28em] text-sm text-center mb-2">Lap Records</h2>
-        <p class="text-center text-xs text-slate-400 tracking-[0.18em] mb-6">{{ trackName }}</p>
+        <p class="text-center text-xs text-slate-400 tracking-[0.18em] mb-6">{{ trackName }}{{ weatherLabel ? ` (${weatherLabel})` : '' }}</p>
 
         <p v-if="!forward.length && !reverse.length" class="text-center text-slate-400 italic uppercase tracking-wide mb-7">
           No lap records yet.
@@ -59,11 +59,16 @@
 <script setup>
 import { ref, computed, watch } from 'vue';
 import { formatLapTime } from './formatTime.js';
-import { loadHotLapRecords } from '../managers/HotLapStorage.js';
+import { hotLapTrackKey, hotLapWeatherLabel, loadHotLapRecords } from '../managers/HotLapStorage.js';
 
 const props = defineProps({
   trackKey: { type: String, default: null },
+  weather: { type: String, default: 'clear' },
 });
+
+const recordsKey = computed(() => hotLapTrackKey(props.trackKey, props.weather));
+
+const weatherLabel = computed(() => hotLapWeatherLabel(props.weather));
 
 const showModal = ref(false);
 const forward = ref([]);
@@ -80,7 +85,7 @@ const showBoardLabels = computed(() => forward.value.length > 0 && reverse.value
 const bestMs = computed(() => {
   bestBump.value; // reactive dependency so the button refreshes after the modal closes
   if (!props.trackKey) return null;
-  return loadHotLapRecords(props.trackKey, false)[0]?.lapTimeMs ?? null;
+  return loadHotLapRecords(recordsKey.value, false)[0]?.lapTimeMs ?? null;
 });
 const bestBump = ref(0);
 
@@ -91,8 +96,8 @@ function truckName(truckType) {
 const trackName = computed(() => window.trackLoader?.getTrack?.(props.trackKey)?.name ?? props.trackKey);
 
 function open() {
-  forward.value = loadHotLapRecords(props.trackKey, false);
-  reverse.value = loadHotLapRecords(props.trackKey, true);
+  forward.value = loadHotLapRecords(recordsKey.value, false);
+  reverse.value = loadHotLapRecords(recordsKey.value, true);
   showModal.value = true;
 }
 

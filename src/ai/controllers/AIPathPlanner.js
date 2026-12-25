@@ -17,6 +17,18 @@ const BASELINE_GRIP = TERRAIN_TYPES.PACKED_DIRT.gripMultiplier;
 // packed dirt (asphalt) scales the target up above baseline.
 const MIN_TERRAIN_GRIP_FACTOR = 1;
 
+/**
+ * Corner grip on a terrain relative to packed dirt. Rain and snow come off after
+ * the floor, so rivals slow for them on every surface. Ice skips the floor: it is
+ * far too slick to take at dirt pace.
+ */
+export function cornerGripFactor(terrain) {
+  if (!Number.isFinite(terrain?.gripMultiplier)) return 1;
+  if (terrain === TERRAIN_TYPES.ICE) return terrain.gripMultiplier / BASELINE_GRIP;
+  const dry = Math.max(MIN_TERRAIN_GRIP_FACTOR, (terrain.dryGrip ?? terrain.gripMultiplier) / BASELINE_GRIP);
+  return dry * (terrain.weatherGrip ?? 1);
+}
+
 // Extra corner speed per tire upgrade level. Far less than the grip the tires
 // add: much more than this and rivals run wide into walls.
 const CORNER_SPEED_PER_TIRE_LEVEL = 0.01;
@@ -446,10 +458,7 @@ export class AIPathPlanner {
           }
           const sharpness = Math.max(localSharp, sweepSharp);
           const baseGrip = LAT_GENTLE + (LAT_SHARP - LAT_GENTLE) * sharpness;
-          const terrainGripMultiplier = terrainManager?.getTerrainAt({ x: curr.x, z: curr.z })?.gripMultiplier;
-          const terrainFactor = Number.isFinite(terrainGripMultiplier)
-            ? Math.max(MIN_TERRAIN_GRIP_FACTOR, terrainGripMultiplier / BASELINE_GRIP)
-            : 1;
+          const terrainFactor = cornerGripFactor(terrainManager?.getTerrainAt({ x: curr.x, z: curr.z }));
           speed = d.pace * tirePace * Math.sqrt(baseGrip * terrainFactor * radius);
         }
       }

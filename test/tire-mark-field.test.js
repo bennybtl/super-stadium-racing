@@ -26,7 +26,7 @@ function texel(field, x, z) {
   const k = (j * field.width + i) * 4;
   return [...field.data.subarray(k, k + 4)];
 }
-const end = (x, z, terrain, strength = 1) => ({ x, z, strength, response: markResponseForTerrain(terrain) });
+const end = (x, z, terrain, strength = 1) => ({ x, z, strength, response: markResponseForTerrain({ name: terrain }) });
 
 describe("TireMarkField", () => {
   it("presses a groove with a lip either side, on a non-square track", () => {

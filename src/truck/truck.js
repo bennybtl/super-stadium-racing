@@ -19,7 +19,7 @@ import { TruckBody } from "./TruckBody.js";
 import { TRUCK_HEIGHT, TRUCK_WIDTH, TRUCK_DEPTH, TRUCK_COLLISION_STEP_LIFT } from "../constants.js"; // used as fallback defaults only
 import { SPLASH_MIN_DEPTH } from "../constants.js";
 import { UPGRADES } from "../managers/UpgradeStorage.js";
-import { TERRAIN_TYPES } from "../world/terrain.js";
+import { TERRAIN_TYPES, wetTerrain } from "../world/terrain.js";
 import { captureFields, restoreFields } from "../sim/sim-state.js";
 import { flippingFromFlags, tippingFromFlags } from "../sim/snapshot-wire.js";
 
@@ -43,6 +43,7 @@ const AI_TERRAIN_LOW_DETAIL_DIST = 75; // metres
 // reading as a drift. 0 restores center-pivot rotation.
 const YAW_PIVOT_FORWARD = 1.5; // ≈ front axle (TruckBody frontAxle)
 // Forward speed above which stamping on the brakes starts laying rubber (m/s).
+const SNOW_TRACK_STRENGTH = 0.8;
 const TIRE_MARK_BRAKE_SPEED = 7;
 // Fixed wiring on the sim subsystems — never part of a captured state.
 const SIM_STATE_SKIP = new Set(["state", "random", "_terrainQuery", "_continuityOptions"]);
@@ -632,7 +633,7 @@ export class Truck {
       // terrain instead (tunnel floors do).
       terrain = (onNaturalGround && terrainManager)
         ? terrainManager.getTerrainAt(this.mesh.position)
-        : (floorSurface?.terrain ?? TERRAIN_TYPES.PACKED_DIRT);
+        : (floorSurface?.terrain ?? (track?.isRaining ? wetTerrain(TERRAIN_TYPES.PACKED_DIRT) : TERRAIN_TYPES.PACKED_DIRT));
       terrainGripMultiplier = terrain.gripMultiplier;
       terrainDragMultiplier = terrain.dragMultiplier;
       terrainRoughness = terrain.roughness ?? 0;
@@ -846,9 +847,11 @@ export class Truck {
         const brakeMark = (input.back || this.state.handbrake > 0) && fwdSpeed > TIRE_MARK_BRAKE_SPEED
           ? Math.min(1, (fwdSpeed - TIRE_MARK_BRAKE_SPEED) / 8)
           : 0;
+        // Rolling is enough to leave a track in snow.
+        const snowTrack = onNaturalGround && terrain?.snow && hSpeed > 0.5 ? SNOW_TRACK_STRENGTH : 0;
         // Water leaves no rubber; bridge decks do, so this checks the painted
         // terrain only where the truck is actually on it.
-        const onWater = onNaturalGround && terrain?.name === 'water';
+        const onWater = onNaturalGround && (terrain?.name === 'water' || terrain?.puddle);
         // groundedness alone isn't enough here: it's smoothed over several frames
         // (see TerrainPhysics.js) so grip/pitch don't flicker on bumps, but that
         // lag means it reads "grounded" for a beat after a real launch. sampleY()
@@ -860,7 +863,7 @@ export class Truck {
         this.tireMarks.update(track?._sharedTireMarks, {
           position: this.mesh.position,
           heading: this.state.heading,
-          strength: canMark ? Math.max(driftMark, brakeMark) : 0,
+          strength: canMark ? Math.max(driftMark, brakeMark, snowTrack) : 0,
         });
       });
 

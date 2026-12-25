@@ -9,6 +9,8 @@ import {
 import HavokPhysics from "@babylonjs/havok";
 import { TerrainManager } from "../world/terrain.js";
 import { applySteepGrassTerrainRemap, applySteepWaterTerrainRemap } from "../world/terrain-utils.js";
+import { applyRain } from "../world/puddles.js";
+import { applySnow } from "../world/snow.js";
 import { DriveSurfaceManager } from "../managers/DriveSurfaceManager.js";
 import { CheckpointManager } from "../managers/CheckpointManager.js";
 import { WallManager } from "../managers/WallManager.js";
@@ -76,6 +78,8 @@ export function buildSimTerrain(scene, track) {
   }
   applySteepGrassTerrainRemap(terrainManager, track);
   applySteepWaterTerrainRemap(terrainManager, track);
+  if (track.isRaining) applyRain(terrainManager, track);
+  if (track.isWinter) applySnow(terrainManager, track);
 
   const ground = MeshBuilder.CreateGround(
     "ground",

@@ -15,6 +15,7 @@
         <div class="flex items-center gap-2">
           <span class="truncate font-bold uppercase tracking-wide text-white">{{ t.name }}</span>
           <span v-if="t.reverse" class="shrink-0 rounded bg-[#ffe06622] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#ffe066]">Rev</span>
+          <span v-if="t.weatherLabel" class="shrink-0 rounded bg-[#8ab4f822] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#8ab4f8]">{{ t.weatherLabel }}</span>
         </div>
         <div class="mt-1 flex items-center justify-between gap-3">
           <div class="min-w-0 flex-1 truncate font-mono text-sm text-[#8ab4f8] tabular-nums">
@@ -51,7 +52,7 @@
 import { ref } from 'vue';
 import ConfirmDialog from '../ConfirmDialog.vue';
 import { formatLapTime } from '../formatTime.js';
-import { listHotLapTracks, deleteHotLapRecords } from '../../managers/HotLapStorage.js';
+import { listHotLapTracks, deleteHotLapRecords, parseHotLapTrackKey, hotLapWeatherLabel } from '../../managers/HotLapStorage.js';
 
 const tracks = ref([]);
 const pendingDelete = ref(null);
@@ -63,8 +64,10 @@ function trackName(trackKey) {
 function refresh() {
   tracks.value = listHotLapTracks()
     .map(t => {
-      const name = trackName(t.trackKey);
-      return { ...t, name, label: name + (t.reverse ? ' (Reverse)' : '') };
+      const { trackKey, weather } = parseHotLapTrackKey(t.trackKey);
+      const name = trackName(trackKey);
+      const weatherLabel = hotLapWeatherLabel(weather);
+      return { ...t, name, weatherLabel, label: name + (weatherLabel ? ` (${weatherLabel})` : '') + (t.reverse ? ' (Reverse)' : '') };
     })
     .sort((a, b) => a.label.localeCompare(b.label));
 }

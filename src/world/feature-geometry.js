@@ -1,4 +1,4 @@
-import { expandPolyline, isPointInPolygon } from "../utils/polyline-utils.js";
+import { distToPolyline, expandPolyline, isPointInPolygon } from "../utils/polyline-utils.js";
 
 /**
  * Where a feature reaches: the parameters that set its extent, and the exact
@@ -407,7 +407,8 @@ function boundsOf(pts, pad = 0) {
 
 /**
  * A feature's footprint: `contains(x, z)` is true exactly where the feature
- * alters terrain height, plus an `outline` and `bounds` for overlap tests.
+ * alters terrain height, plus an `outline` and `bounds` for overlap tests, and
+ * `distanceOutside(x, z)`, how far a point `contains` rejects lies from the edge.
  * Returns null for feature types whose extent this doesn't model — callers must
  * treat that as "reach unknown" rather than "reaches nothing".
  *
@@ -419,13 +420,14 @@ function boundsOf(pts, pad = 0) {
 export function featureFootprint(feature) {
   const shape = footprintShape(feature);
   if (!shape) return null;
-  const { outline, bounds, contains } = shape;
+  const { outline, bounds, contains, distanceOutside } = shape;
   // Every caller tests points spread over the whole body's raster, so most
   // queries are nowhere near this feature. Four comparisons reject those before
   // the real test runs — which for a polyHill is a scan over every rim edge.
   return {
     outline,
     bounds,
+    distanceOutside,
     contains: (x, z) => (
       x >= bounds.minX && x <= bounds.maxX &&
       z >= bounds.minZ && z <= bounds.maxZ &&
@@ -458,6 +460,7 @@ function footprintShape(feature) {
         const r = hillRadiusScale(jitter, seed, nx, nz);
         return nx * nx + nz * nz < r * r;
       },
+      distanceOutside: (x, z) => distToPolyline(x, z, outline, true),
     };
   }
 
@@ -485,6 +488,12 @@ function footprintShape(feature) {
         const edgeDz = Math.max(0, Math.abs(lz) - innerHalfDepth);
         return edgeDx * edgeDx + edgeDz * edgeDz < band * band;
       },
+      distanceOutside: (x, z) => {
+        const { lx, lz } = toSquareHillLocal(feature, x, z);
+        const edgeDx = Math.max(0, Math.abs(lx) - innerHalfWidth);
+        const edgeDz = Math.max(0, Math.abs(lz) - innerHalfDepth);
+        return Math.max(0, Math.hypot(edgeDx, edgeDz) - band);
+      },
     };
   }
 
@@ -507,6 +516,12 @@ function footprintShape(feature) {
       const p = warpPolyHillPoint(warp, x, z);
       const wx = p.x, wz = p.z;
       return isPointInPolygon(wx, wz, rim) || withinPolylineDistance(wx, wz, rim, halfWidth);
+    },
+    // From the rim, not the outline: the outline's normals are only right for
+    // roughly convex shapes, and rivers curve.
+    distanceOutside: (x, z) => {
+      const p = warpPolyHillPoint(warp, x, z);
+      return Math.max(0, distToPolyline(p.x, p.z, rim, true) - halfWidth);
     },
   };
 }

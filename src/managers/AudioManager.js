@@ -197,12 +197,14 @@ export class AudioManager {
     this._loopingSounds.add(key);
   }
 
-  stopLoop(key) {
+  /** @param {number} [fade] - seconds to fade out over, so a loud loop doesn't end in a click */
+  stopLoop(key, fade = 0) {
     if (!this._loopingSounds.has(key)) {
       return;
     }
 
-    this.stopSound(key);
+    if (fade > 0) this.setSoundVolume(key, 0);
+    this.stopSound(key, fade);
     this._loopingSounds.delete(key);
   }
 
@@ -235,13 +237,13 @@ export class AudioManager {
     sound.pitch = pitch;
   }
 
-  stopSound(key) {
+  stopSound(key, delay = 0) {
     const sound = this._sounds.get(key);
     if (!sound) return;
     if (sound.state === "Stopped") return;
 
     try {
-      sound.stop();
+      sound.stop({ waitTime: delay });
     } catch (error) {
       console.warn(`[AudioManager] stopSound failed for ${key}:`, error);
     }

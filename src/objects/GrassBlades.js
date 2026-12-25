@@ -40,6 +40,8 @@ const DEFAULTS = {
   sink: 0.05, // push the tuft root this far below the ground (m)
   tiltMax: 0.13, // max random lean off vertical (rad)
 
+  snowTint: 0.8, // winter: how far blades are frosted toward SNOW_COLOR
+
   driveClearance: 6, // keep this far from the AI path (and its branches)
   boundsPadding: 4, // stay this far inside the track edge
 
@@ -57,6 +59,9 @@ const DEFAULTS = {
   areaDensity: 0.02, // candidate points per square unit
   areaAccept: 0.4, // fraction of open-ground candidates kept
 };
+
+// Matches terrainSnowColor in ground-shader.js.
+const SNOW_COLOR = [0.5, 0.53, 0.57];
 
 /** True when any grass terrain is in play — a cheap gate so all-dirt tracks
  *  skip the candidate loop entirely. */
@@ -121,7 +126,7 @@ export async function scatterGrassBlades(scene, track, options = {}) {
       z,
       y: track.getHeightAt(x, z),
       wallDistNorm,
-      color: groundColor(terrain),
+      color: groundColor(terrain, track.isRaining),
     });
   };
 
@@ -224,7 +229,8 @@ export async function scatterGrassBlades(scene, track, options = {}) {
     const r = gr * shade + dry * 0.35;
     const g = gg * shade + dry * 0.22;
     const bch = gb * shade;
-    colorBuckets[v].push(r, g, bch, 1.0);
+    const frost = track.isWinter ? cfg.snowTint : 0;
+    colorBuckets[v].push(...[r, g, bch].map((c, i) => c + (SNOW_COLOR[i] - c) * frost), 1.0);
   }
 
   for (let v = 0; v < variants; v++) {

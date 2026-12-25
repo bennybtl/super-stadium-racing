@@ -41,7 +41,10 @@ export class SharedTireMarksManager {
     this._unsaved = false;
     this._lastSaveAt = performance.now();
 
-    this.ready = loadTireMarkStreaks(this._trackKey).then((saved) => {
+    // Winter starts every race on fresh snow, and its tracks are not saved: they
+    // would come back as skid marks in clear weather.
+    this._persist = !track.isWinter;
+    this.ready = !this._persist ? Promise.resolve() : loadTireMarkStreaks(this._trackKey).then((saved) => {
       for (const streak of saved) this._replay(streak.points);
       if (saved.length > 0) this.field.uploadAll();
       // Anything completed while loading is newer than the save.
@@ -103,12 +106,13 @@ export class SharedTireMarksManager {
       x, y, z, offsetX, offsetZ,
       onGround: kind === "ground" && this.field.contains(x, z),
       strength: Math.min(1, alpha / MAX_ALPHA),
-      response: markResponseForTerrain(this._terrainManager?.getTerrainAt?.({ x, z })?.name),
+      response: markResponseForTerrain(this._terrainManager?.getTerrainAt?.({ x, z })),
     };
   }
 
   /** Called by TireMarkWriter once a truck's streak ends — persistence bookkeeping only, already drawn live. */
   recordCompletedStreak(points) {
+    if (!this._persist) return;
     this._streaks.push({ points });
     if (this._streaks.length > TIRE_MARKS_MAX_STREAKS) this._streaks.shift();
     this._unsaved = true;

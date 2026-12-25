@@ -226,7 +226,8 @@ function createWaterFoamRibbon(name, contour, y, sgn, widths, scene, kind) {
 export function buildWaterBodies(currentTrack, scene) {
   const allFeatures = currentTrack.features ?? [];
   const kindedBodies = [
-    ...groupIntoBodies(currentTrack, allFeatures.filter(isWaterFeature)).map((body) => ({ body, kind: 'water' })),
+    // Frozen water is part of the ground (Track.setWeather), so it has no surface.
+    ...groupIntoBodies(currentTrack, currentTrack.isWinter ? [] : allFeatures.filter(isWaterFeature)).map((body) => ({ body, kind: 'water' })),
     ...groupIntoBodies(currentTrack, allFeatures.filter(isMudFeature)).map((body) => ({ body, kind: 'mud' })),
   ];
   if (kindedBodies.length === 0) return;

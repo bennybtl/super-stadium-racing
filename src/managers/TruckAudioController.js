@@ -17,14 +17,11 @@ import nitro2Url from "../assets/sounds/nitro2.wav?url";
 import nitro3Url from "../assets/sounds/nitro3.wav?url";
 import airhorn1Url from "../assets/sounds/airhorn1.wav?url";
 
-const PRESETS = {
-  bac: "bac",
-  v8: "v8",
-};
-
 const MAX_SPEED_FALLBACK = 25;
-/** Seconds off the ground before the skid cuts out; rides over small bumps. */
-const SKID_AIR_GRACE = 0.1;
+const SPLASH_DRIVE_VOLUME = 0.55;   // at speed
+const SPLASH_LANDING_VOLUME = 0.3;
+/** Seconds off the ground before the skid cuts out and the engine revs free; rides over small bumps. */
+const AIR_GRACE = 0.1;
 
 export class TruckAudioController {
   constructor(audioManager, engineAudio) {
@@ -40,8 +37,8 @@ export class TruckAudioController {
     this._wasInDeepWater = false;
   }
 
-  static async create(audioManager, preset = PRESETS.bac) {
-    const engineAudio = await EngineAudio.create(audioManager, preset);
+  static async create(audioManager, engine) {
+    const engineAudio = await EngineAudio.create(audioManager, engine);
     const controller = new TruckAudioController(audioManager, engineAudio);
 
     await audioManager.loadSound("sliding1", sliding1Url, {
@@ -201,7 +198,7 @@ export class TruckAudioController {
 
   _playSplashLanding() {
     if (!this._audioManager) return;
-    this._playSound("splashLanding", 0.5);
+    this._playSound("splashLanding", SPLASH_LANDING_VOLUME);
   }
 
   /**
@@ -223,12 +220,13 @@ export class TruckAudioController {
     const previousGroundedness = this._prevGroundedness;
     const terrainName = currentTerrain?.name ?? "default";
 
-    this._engineAudio?.update(hSpeed ?? speed, !!input?.forward, deltaTime, maxSpeed);
-
     const driftIntensity = Math.max(0, (state.slipAngle ?? 0) - (state.driftThreshold ?? 0.3));
     // slipAngle holds its takeoff value in the air, so it can't end the skid itself.
     this._airTime = tiresDown ? 0 : this._airTime + deltaTime;
-    if (speed > 0.5 && driftIntensity > 0.02 && this._airTime < SKID_AIR_GRACE) {
+    const airborne = this._airTime >= AIR_GRACE;
+    this._engineAudio?.update(hSpeed ?? speed, !!input?.forward, deltaTime, maxSpeed, airborne);
+
+    if (speed > 0.5 && driftIntensity > 0.02 && !airborne) {
       const spinoutBoost = state.isSpinningOut ? 2.0 : 1.0;
       this._startDriftAudio();
       const driftAudioLevel = Math.max(0, Math.min(1, driftIntensity * 4.0 * spinoutBoost));
@@ -255,7 +253,7 @@ export class TruckAudioController {
     if (inDeepWater && isGrounded && speed > 1) {
       this._startSplashDriveAudio();
       const splashDriveLevel = Math.max(0, Math.min(1, (speed - 1.0) / 10.0));
-      this._setVolume("splashDriving", Math.max(0.15, splashDriveLevel) * 0.95);
+      this._setVolume("splashDriving", Math.max(0.15, splashDriveLevel) * SPLASH_DRIVE_VOLUME);
     } else {
       this._stopSplashDriveAudio();
     }
@@ -294,6 +292,13 @@ export class TruckAudioController {
 
   playReload() {
     this._playSound("reload", 1);
+  }
+
+  /** Silence the running loops; the next update brings back the ones still needed. */
+  pause() {
+    this._stopDriftAudio();
+    this._stopSplashDriveAudio();
+    this._engineAudio?.pause();
   }
 
   stop() {

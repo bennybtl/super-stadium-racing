@@ -23,6 +23,9 @@ import { DecorationManager } from "../managers/DecorationManager.js";
 import { isModelFeature } from "../decorations/decorations-registry.js";
 import { DecalManager } from "../managers/DecalManager.js";
 import { buildWaterBodies } from "../objects/Water.js";
+import { bakeShoreMask } from "../world/shoreline.js";
+import { createPrecipitation } from "../objects/Precipitation.js";
+import { randomSeed } from "../sim/rng.js";
 import { createWakeField } from "../managers/WakeFieldManager.js";
 import { createWaterDepthSampler, createMudDepthSampler } from "../objects/water-field.js";
 import { scatterDirtChunks } from "../objects/DirtChunks.js";
@@ -104,6 +107,14 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // assignments made at light creation time (those are just off-screen defaults
   // and get overwritten before the first frame renders).
   const LIGHT_AMBIENT_DAY = 0.35;
+  const LIGHT_SUN_DAY = 2.2;
+  // Rain: heavy cloud.
+  const LIGHT_AMBIENT_RAIN = 0.65;
+  const LIGHT_SUN_RAIN = 0.9;
+  // Winter day: overcast. Softer sun, more (and cooler) sky light, so shadows on
+  // snow stay pale. terrainSnowColor in ground-shader.js is tuned to this sum.
+  const LIGHT_AMBIENT_WINTER = 0.7;
+  const LIGHT_SUN_WINTER = 1.3;
   const LIGHT_AMBIENT_NIGHT = 0.18;
   const LIGHT_MOON_NIGHT = 0.22;
   // Stadium-lighting day tracks: same recipe as night (ambient floor + the
@@ -141,6 +152,10 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // the track. Tracks that opt out (allowReverse: false) always build forward,
   // regardless of what the caller asks for.
   currentTrack.setReverse(opts.reverse === true && currentTrack.allowReverse !== false);
+  // Weather is a per-race setting too. Always set, since the track is shared and
+  // may still have the last race's. Puddles land somewhere new each time unless
+  // the caller pins the seed.
+  currentTrack.setWeather(opts.weather ?? "clear", opts.weatherSeed ?? randomSeed());
 
   // -- Simulation: physics, terrain grid, ground geometry, drive surfaces --
   await enableSimPhysics(scene);
@@ -361,17 +376,18 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
     // Default day: a single directional sun, which reads better on open
     // outdoor terrain than lights that only make sense under a roof or at
     // night.
-    scene.clearColor = new Color4(0.15, 0.12, 0.1, 1);
-    ambient.intensity = LIGHT_AMBIENT_DAY;
-    ambient.diffuse = new Color3(1, 1, 1);
-    ambient.groundColor = new Color3(0.1, 0.1, 0.1);
+    const weather = scene.metadata?.weather;
+    scene.clearColor = new Color4(...({ winter: [0.62, 0.68, 0.75], rain: [0.3, 0.33, 0.37] }[weather] ?? [0.15, 0.12, 0.1]), 1);
+    ambient.intensity = { winter: LIGHT_AMBIENT_WINTER, rain: LIGHT_AMBIENT_RAIN }[weather] ?? LIGHT_AMBIENT_DAY;
+    ambient.diffuse = new Color3(...({ winter: [0.85, 0.92, 1.05], rain: [0.88, 0.95, 1.05] }[weather] ?? [1, 1, 1]));
+    ambient.groundColor = new Color3(...({ winter: [0.4, 0.43, 0.48], rain: [0.25, 0.27, 0.3] }[weather] ?? [0.1, 0.1, 0.1]));
     if (ssaoPipeline && _ssaoAttached) {
       scene.postProcessRenderPipelineManager.detachCamerasFromRenderPipeline('ssao', camera);
       _ssaoAttached = false;
     }
 
     _sunLight.setEnabled(true);
-    _sunLight.intensity = 2.2;
+    _sunLight.intensity = { winter: LIGHT_SUN_WINTER, rain: LIGHT_SUN_RAIN }[weather] ?? LIGHT_SUN_DAY;
     if (shadowDetail === 'off') {
       shadows.removeLight(_sunLight);
     } else {
@@ -383,6 +399,7 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // Night is a per-race setting (like reverse), not a track property — the
   // caller passes it through from the race config.
   scene.metadata.night = opts.night === true;
+  scene.metadata.weather = currentTrack.weather;
 
   // Vehicle headlights (Truck.js): every truck gets a pair, and a starting
   // grid of ~10 trucks means 20 real spotlights — way past what any
@@ -433,6 +450,7 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
     getTerrainTypeIndexByName,
   } = await import('../shaders/ground-shader.js');
 
+  bakeShoreMask(terrainManager, currentTrack);
   const terrainIdData = buildTerrainIdTexturePixelData(terrainManager);
   const terrainIdTex = RawTexture.CreateRGBATexture(
     terrainIdData.data,
@@ -683,13 +701,16 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // Published for anything that needs to know how deep the water is at a point —
   // splash effects, most of all. Shared so each truck doesn't build its own, and
   // scene-scoped so it can never outlive the track it was built from.
-  scene.metadata.waterDepthAt = createWaterDepthSampler(currentTrack);
+  // Frozen water is ground: nothing to splash in.
+  scene.metadata.waterDepthAt = currentTrack.isWinter ? () => 0 : createWaterDepthSampler(currentTrack);
   // Same, for muddy-water pools — kept separate from waterDepthAt so splash
   // effects can still tell a mud puddle from real water.
   scene.metadata.mudDepthAt = createMudDepthSampler(currentTrack);
   // The wake field the trucks stamp into while wading. Published the same way
   // and for the same reason; empty on a track with neither water nor mud.
   createWakeField(currentTrack, scene);
+
+  createPrecipitation(scene, camera, currentTrack.weather, { night: scene.metadata.night });
 
   // Procedural dirt-chunk scatter (along walls / outside the AI drive path).
   // Disabled per-track for on-road / paved tracks.

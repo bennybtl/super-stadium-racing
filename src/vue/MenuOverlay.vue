@@ -192,7 +192,7 @@
             @update:selectedVehicle="store.selectPlayerVehicle($event)"
             @update:selectedColor="store.selectPlayerColor($event)"
           />
-          <RaceConfig :show-reverse="false" :show-night="false" />
+          <RaceConfig :show-reverse="false" :show-night="false" :show-weather="false" />
           <div v-if="store.champPackId === REMIX_PACK_ID" class="mb-6 flex flex-row justify-center gap-8">
             <select
               class="rounded-[10px] border-2 border-[#444] bg-[#101010] px-3 py-2.5 text-base font-bold uppercase italic tracking-[0.1em] text-white transition duration-200 hover:scale-[1.01] hover:border-white hover:text-[#ffe066]"
@@ -212,6 +212,7 @@
               <option value="off">Night: Off</option>
               <option value="on">Night: On</option>
             </select>
+            <WeatherSelect include-random :modelValue="store.champWeather" @update:modelValue="store.setChampWeather($event)" />
           </div>
           <div class="flex flex-row gap-2">
             <button class="menu-button menu-button-muted pointer-events-auto px-10 flex-grow py-4 text-2xl" @click="store.back('start')">Back</button>
@@ -319,7 +320,7 @@
             @update:modelValue="store.setSelectedTrack($event)"
           />
           <div class="flex justify-center mb-6">
-            <TrackLapRecords :trackKey="store.selectedTrack" />
+            <TrackLapRecords :trackKey="store.selectedTrack" :weather="store.selectedWeather" />
           </div>
           <div v-if="store.pitData.pitMode === 'single race'">
             <RaceConfig />
@@ -327,6 +328,7 @@
           <div v-else-if="store.pitData.pitMode === 'hot lap' || store.pitData.pitMode === 'practice'" class="flex justify-center gap-2">
             <ReverseToggle />
             <NightToggle />
+            <WeatherSelect :modelValue="store.selectedWeather" @update:modelValue="store.setSelectedWeather($event)" />
           </div>
         </div>
         <template v-if="setupStep == 'selectTruck'">
@@ -396,6 +398,7 @@ import TruckSelection from './TruckSelection.vue';
 import RaceConfig from './RaceConfig.vue';
 import ReverseToggle from './ReverseToggle.vue';
 import NightToggle from './NightToggle.vue';
+import WeatherSelect from './WeatherSelect.vue';
 import TrackLapRecords from './TrackLapRecords.vue';
 import TruckSetup from './TruckSetup.vue';
 import RacePodium3D from './RacePodium3D.vue';

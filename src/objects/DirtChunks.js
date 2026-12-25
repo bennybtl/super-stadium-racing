@@ -44,7 +44,7 @@ const DEFAULTS = {
 
   // Dirt chunks look wrong on these surfaces, so skip any region whose
   // terrain type is one of these (matched by terrain type name).
-  excludeTerrain: ["grass", "asphalt"],
+  excludeTerrain: ["grass", "asphalt", "ice"],
 
   // Wall drifts: clumps piled against the wall base, patchy along its length.
   wallMinOffset: 0.2, // chunks stay at least this far off the wall line
@@ -153,7 +153,7 @@ export function scatterDirtChunks(scene, track, options = {}) {
     const terrain = track.getTerrainTypeAt(x, z);
     if (excluded.has(terrain?.name)) return;
 
-    placements.push({ x, z, y: track.getHeightAt(x, z), near, core, tone, color: groundColor(terrain) });
+    placements.push({ x, z, y: track.getHeightAt(x, z), near, core, tone, color: groundColor(terrain, track.isRaining) });
   };
 
   // 1) Drifts against the walls. Walk each side of each wall by arc length; a

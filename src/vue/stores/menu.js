@@ -16,6 +16,7 @@ export const useMenuStore = defineStore('menu', () => {
   const selectedAIVehicleType = ref('random');
   const selectedReverse = ref(false);
   const selectedNight = ref(false);
+  const selectedWeather = ref('clear');
   const selectedVehicle = ref('baja');
   const selectedPlayerColor = ref(null);
   // Current gameplay mode: null | 'practice' | 'single race'
@@ -47,6 +48,8 @@ export const useMenuStore = defineStore('menu', () => {
   // Resolved to a concrete boolean once, at cup start (see MenuMode.js).
   const champReverseMode = ref('random');
   const champNightMode   = ref('random');
+  // ...and its weather: a WEATHERS value or 'random'.
+  const champWeather     = ref('clear');
   // True when a saved in-progress cup exists (drives the Resume button).
   const hasActiveChampionship = ref(false);
   const loadingVisible = ref(false);
@@ -85,6 +88,7 @@ export const useMenuStore = defineStore('menu', () => {
   function setSelectedAIVehicleType(key) { if (!_bridge.value) return; _bridge.value.setSelectedAIVehicleType(key); }
   function setSelectedReverse(val) { selectedReverse.value = !!val; if (_bridge.value) _bridge.value.selectedReverse = !!val; }
   function setSelectedNight(val) { selectedNight.value = !!val; if (_bridge.value) _bridge.value.selectedNight = !!val; }
+  function setSelectedWeather(val) { selectedWeather.value = val; if (_bridge.value) _bridge.value.selectedWeather = val; }
   function showPitMenu(pitMode = 'single race') {
     if (pitMode === 'single race') mode.value = 'single race';
     _bridge.value?.showPitMenu(pitMode);
@@ -161,6 +165,7 @@ export const useMenuStore = defineStore('menu', () => {
   function setChampPackId(id)      { champPackId.value = id; }
   function setChampReverseMode(v)  { champReverseMode.value = v; }
   function setChampNightMode(v)    { champNightMode.value = v; }
+  function setChampWeather(v)      { champWeather.value = v; }
   function startChampionship()     { mode.value = 'championship'; _bridge.value?.onStartChampionship(); }
   function continueChampionship()  { _bridge.value?.onContinueChampionship(); }
   function resumeChampionship()    { mode.value = 'championship'; _bridge.value?.onResumeChampionship(); }
@@ -174,9 +179,9 @@ export const useMenuStore = defineStore('menu', () => {
 
   return {
     screen, isPaused, trackList, vehicleList, selectedTrack, selectedLaps, selectedAIDrivers, selectedAIVehicleType, selectedVehicle, selectedPlayerColor, mode,
-    selectedReverse, selectedNight, navDirection, setNavDirection, liveBackdrop,
+    selectedReverse, selectedNight, selectedWeather, navDirection, setNavDirection, liveBackdrop,
     pitData, singleRaceData, championshipData, upgrades,
-    champInitials, champPackId, activePackIds, champReverseMode, champNightMode, hasActiveChampionship,
+    champInitials, champPackId, activePackIds, champReverseMode, champNightMode, champWeather, hasActiveChampionship,
     loadingVisible, loadingMessage,
     settingsReturnScreen,
     setBridge,
@@ -187,11 +192,12 @@ export const useMenuStore = defineStore('menu', () => {
     showOnlineLobby, showOnlineRoom, startOnlineRace,
     setSelectedReverse,
     setSelectedNight,
+    setSelectedWeather,
     resume, reset, exit,
     editorResume, editorSave, editorLoad, editorExit,
     settings, back, refreshTrackList,
     purchaseUpgrade, resetUpgrades, resetProgression, unlockAllContent, unlockAllTrucksContent, unlockPackContent,selectPlayerColor, startHotLapMode, startSingleRace, singleRaceExit,
-    showChampionshipSetup, setChampInitials, setChampPackId, setChampReverseMode, setChampNightMode, startChampionship, continueChampionship, resumeChampionship, retireChampionship, championshipExit,
+    showChampionshipSetup, setChampInitials, setChampPackId, setChampReverseMode, setChampNightMode, setChampWeather, startChampionship, continueChampionship, resumeChampionship, retireChampionship, championshipExit,
     setMode,
     setLoading,
   };

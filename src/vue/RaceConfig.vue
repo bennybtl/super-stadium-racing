@@ -36,6 +36,9 @@
       <div v-if="showNight">
         <NightToggle />
       </div>
+      <div v-if="showWeather">
+        <WeatherSelect :modelValue="store.selectedWeather" @update:modelValue="store.setSelectedWeather($event)" />
+      </div>
     </div>
   </div>
 </template>
@@ -45,12 +48,14 @@
   import { useMenuStore } from './store.js';
   import ReverseToggle from './ReverseToggle.vue';
   import NightToggle from './NightToggle.vue';
+  import WeatherSelect from './WeatherSelect.vue';
 
-  // `showReverse` / `showNight` toggle the reverse-direction and night
-  // controls (both hidden for cups, except Night for Remix Championship).
+  // `showReverse` / `showNight` / `showWeather` toggle those controls (all hidden
+  // for cups; Remix Championship has its own selects).
   defineProps({
     showReverse: { type: Boolean, default: true },
     showNight: { type: Boolean, default: true },
+    showWeather: { type: Boolean, default: true },
   });
 
   const store = useMenuStore();

@@ -30,10 +30,14 @@ const MARK_RESPONSE = {
   grass: GRASS_RESPONSE,
   weedy_grass: GRASS_RESPONSE,
   water: { relief: 0, dark: 0, gloss: 0 },
+  ice: { relief: 0, dark: 0.2, gloss: 0.3 },
 };
+// The shader deepens grooves in snow and wears through to the ground.
+const SNOW_RESPONSE = { relief: 1, dark: 0.35, gloss: 0 };
 
-export function markResponseForTerrain(name) {
-  return MARK_RESPONSE[name] ?? PACKED_DIRT_RESPONSE;
+export function markResponseForTerrain(terrain) {
+  if (terrain?.snow) return SNOW_RESPONSE;
+  return MARK_RESPONSE[terrain?.name] ?? PACKED_DIRT_RESPONSE;
 }
 
 // Cross-section, in half-widths from the centreline.

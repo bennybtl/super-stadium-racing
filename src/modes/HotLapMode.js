@@ -6,6 +6,7 @@ import { StaticBodyCollisionManager } from "../managers/StaticBodyCollisionManag
 import { AudioManager } from "../managers/AudioManager.js";
 import { TruckAudioController } from "../managers/TruckAudioController.js";
 import { MusicManager } from "../managers/MusicManager.js";
+import { hotLapTrackKey } from "../managers/HotLapStorage.js";
 import { HotLapTracker } from "../managers/HotLapTracker.js";
 import { CheckpointArrow } from "../managers/CheckpointArrow.js";
 import { DriveMode } from "./DriveMode.js";
@@ -29,10 +30,11 @@ export class HotLapMode extends DriveMode {
     this.checkpointArrow = null;
   }
 
-  async setup({ trackKey, vehicleKey = 'baja', playerColorKey = null, reverse = false, night = false }) {
+  async setup({ trackKey, vehicleKey = 'baja', playerColorKey = null, reverse = false, night = false, weather = 'clear' }) {
     const { menuManager } = this.controller;
 
-    const built = await this.buildDriveScene(trackKey, { night, reverse });
+    // Pinned seed: a hot lap's puddles stay put, so times and ghosts compare.
+    const built = await this.buildDriveScene(trackKey, { night, weather, weatherSeed: 1, reverse });
     const {
       scene, cameraController, shadows, currentTrack, checkpointManager, obstacleManager, pickupManager,
     } = built;
@@ -103,7 +105,7 @@ export class HotLapMode extends DriveMode {
     this.hotLap = new HotLapTracker(scene, {
       checkpointManager,
       uiManager,
-      trackKey,
+      trackKey: hotLapTrackKey(trackKey, weather),
       reverse,
       vehicleKey,
       vehicleDef,
