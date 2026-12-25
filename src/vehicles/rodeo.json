@@ -3,7 +3,7 @@
   "name": "Rodeo",
   "description": "Agile and playful. Sharpest turn-in, with easy-to-catch slides.",
   "mass": 0.9,
-  "engineAudio": "bac",
+  "engineAudio": "turbo_four",
   "modelFile": "rodeo.obj",
   "defaultColor": [0.8, 0.2, 0.1],
   "colorableMeshes": ["rodeo_Material.001"],

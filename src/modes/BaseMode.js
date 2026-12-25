@@ -65,6 +65,8 @@ export class BaseMode {
   setupVisibilityHandler(scene, trucks) {
     const handleVisibilityChange = () => {
       if (document.hidden) {
+        // Frames stop while hidden, but sound wouldn't.
+        this.pauseVehicleAudio?.();
         // Tab is hidden - pause physics to prevent accumulation
         if (scene.physicsEnabled) {
           const engine = scene.getPhysicsEngine();

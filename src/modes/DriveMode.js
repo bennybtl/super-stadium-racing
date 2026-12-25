@@ -141,6 +141,12 @@ export class DriveMode extends BaseMode {
     });
   }
 
+  /** Silence engines and tires while the game stands still; their next update restarts them. */
+  pauseVehicleAudio() {
+    this.truckAudioController?.pause();
+    this.rivalEngines?.pause();
+  }
+
   togglePhotoMode() {
     if (!this.cameraController) return;
     this._photoModeActive = !this._photoModeActive;
@@ -253,6 +259,8 @@ export class DriveMode extends BaseMode {
 
       const dt = this.getClampedDeltaTime(engine, 0.1);
       this.frameProfiler.beginFrame(dt);
+
+      if (this._photoModeActive || isMenuUp()) this.pauseVehicleAudio();
 
       if (this._photoModeActive) {
         const input = this.frameProfiler.measure('input.photo', () => inputManager.getMovementInput());

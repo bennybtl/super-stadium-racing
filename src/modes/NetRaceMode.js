@@ -3,6 +3,7 @@ import { InputManager } from "../managers/InputManager.js";
 import { UIManager } from "../managers/UIManager.js";
 import { AudioManager } from "../managers/AudioManager.js";
 import { TruckAudioController } from "../managers/TruckAudioController.js";
+import { RivalEngines } from "../managers/RivalEngines.js";
 import { MusicManager, playTheme, stopTheme } from "../managers/MusicManager.js";
 import { DriveMode } from "./DriveMode.js";
 import { basicColors } from "../constants.js";
@@ -44,6 +45,7 @@ export class NetRaceMode extends DriveMode {
     this.inputManager = null;
     this.audioManager = null;
     this.truckAudioController = null;
+    this.rivalEngines = null;
     this.musicManager = null;
     this._unsubscribers = [];
   }
@@ -91,6 +93,7 @@ export class NetRaceMode extends DriveMode {
       return { ...p, colorKey, truck, isSelf: p.id === selfId, seen: false, lap: 0, finished: false };
     });
     const self = racers.find((r) => r.isSelf);
+    this.rivalEngines = await RivalEngines.create(audioManager, racers.filter((r) => !r.isSelf).map((r) => r.truck));
 
     // -- HUD --
     const uiManager = new UIManager();
@@ -183,6 +186,7 @@ export class NetRaceMode extends DriveMode {
       net.on('results', ({ rows }) => {
         resultsShown = true;
         this.truckAudioController?.stop();
+        this.rivalEngines?.stop();
         uiManager.hideAll();
         menuManager.showSingleRaceResults({
           trackKey,
@@ -283,6 +287,7 @@ export class NetRaceMode extends DriveMode {
         r.finished = (sample.flags & 4) !== 0;
         r.boosts = sample.n;
       }
+      this.rivalEngines?.update(self.truck.mesh.position, dt);
 
       for (const pose of net.snapshots.sampleObstacles(renderTick)) obstacleManager.applyPose(pose);
       pickupManager.animate(dt);
@@ -325,6 +330,8 @@ export class NetRaceMode extends DriveMode {
     if (this.audioManager) {
       this.truckAudioController?.stop();
       this.truckAudioController = null;
+      this.rivalEngines?.stop();
+      this.rivalEngines = null;
       this.musicManager?.stop();
       this.musicManager = null;
       this.audioManager.dispose();

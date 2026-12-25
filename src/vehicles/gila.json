@@ -3,7 +3,7 @@
   "name": "Gila",
   "description": "High-speed cruiser. Planted in corners, but slow to get going.",
   "mass": 1.1,
-  "engineAudio": "bac",
+  "engineAudio": "turbo_six",
   "modelFile": "gila.obj",
   "defaultColor": [0.8, 0.2, 0.1],
   "colorableMeshes": ["body.002_Material"],

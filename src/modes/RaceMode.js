@@ -10,6 +10,7 @@ import { DriveMode } from "./DriveMode.js";
 import { TelemetryRecorder } from "../managers/TelemetryRecorder.js";
 import { AudioManager } from "../managers/AudioManager.js";
 import { TruckAudioController } from "../managers/TruckAudioController.js";
+import { RivalEngines } from "../managers/RivalEngines.js";
 import { MusicManager, playTheme, stopTheme } from "../managers/MusicManager.js";
 import { setupAIDrivers } from "../ai/setupAIDrivers.js";
 import { loadPlayerUpgrades, jitterUpgrades } from "../managers/UpgradeStorage.js";
@@ -46,6 +47,7 @@ export class RaceMode extends DriveMode {
     this.debugManager = null;
     this.audioManager = null;
     this.truckAudioController = null;
+    this.rivalEngines = null;
     this.musicManager = null;
     this.positionLabels = null;
     this.floatingText = null;
@@ -275,6 +277,7 @@ export class RaceMode extends DriveMode {
       ...aiTruckDataList,
     ];
     r.playerTruckData = r.trucks[0];
+    this.rivalEngines = await RivalEngines.create(r.audioManager, aiTruckDataList.map(td => td.truck));
     aiTruckDataList.forEach((td, i) => {
       const d = aiDrivers[i];
       if (!d) return;
@@ -464,10 +467,11 @@ export class RaceMode extends DriveMode {
     const r = this._race;
     r.checkpointManager.clearPlayerCheckpointHighlight();
 
-    // Stop the player engine loop immediately when the race ends.
+    // Stop the engine loops immediately when the race ends.
     // The post-race summary screen is shown before this mode is torn down,
     // so waiting for teardown would leave the engine audio running there.
     this.truckAudioController?.stop();
+    this.rivalEngines?.stop();
 
     const rows = buildRaceResultRows(finishOrder, r.trucks);
     // The post-race screen (single-race results or the championship pit) is
@@ -507,6 +511,7 @@ export class RaceMode extends DriveMode {
     fp.measure('trucks.presentation', () => trucks.forEach((td) =>
       td.truck.updatePresentation(dt, r.terrainManager, r.currentTrack, player.truck.mesh.position, fp)
     ));
+    fp.measure('audio.rivals', () => this.rivalEngines?.update(player.truck.mesh.position, dt));
     fp.measure('zones.fireworks', () =>
       this.updateFireworkZones(r.scene, r.currentTrack, trucks, r.fireworkZones, dt)
     );
@@ -650,6 +655,8 @@ export class RaceMode extends DriveMode {
     if (this.audioManager) {
       this.truckAudioController?.stop();
       this.truckAudioController = null;
+      this.rivalEngines?.stop();
+      this.rivalEngines = null;
       this.musicManager?.stop();
       this.musicManager = null;
       this.audioManager.dispose();

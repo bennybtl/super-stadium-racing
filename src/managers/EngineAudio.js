@@ -1,149 +1,151 @@
-import onHighUrl from "../assets/sounds/bac-on-high.wav?url";
-import onLowUrl from "../assets/sounds/bac-on-low.wav?url";
-import offHighUrl from "../assets/sounds/bac-off-high.wav?url";
-import offLowUrl from "../assets/sounds/bac-off-low.wav?url";
-import v8OnHighUrl from "../assets/sounds/v8_on_high.wav?url";
-import v8OnLowUrl from "../assets/sounds/v8_on_low.wav?url";
-import v8OffHighUrl from "../assets/sounds/v8_off_high.wav?url";
-import v8OffLowUrl from "../assets/sounds/v8_off_low.wav?url";
+import ENGINES from "../assets/sounds/engines/engine-loops.json";
 
-const PRESETS = {
-  bac: {
-    on_high:  onHighUrl,
-    on_low:   onLowUrl,
-    off_high: offHighUrl,
-    off_low:  offLowUrl,
-  },
-  v8: {
-    on_high:  v8OnHighUrl,
-    on_low:   v8OnLowUrl,
-    off_high: v8OffHighUrl,
-    off_low:  v8OffLowUrl,
-  },
-};
+// Seamless loops of a simulated engine held at fixed revs, on and off the
+// throttle. Regenerate or add engines with scripts/generateEngineLoops.mjs.
+const LOOP_URLS = import.meta.glob("../assets/sounds/engines/*.ogg", { query: "?url", import: "default", eager: true });
+const DEFAULT_ENGINE = "v8";
+const LOADS = ["on", "off"];
 
-// All BAC Mono samples are recorded at ~1000 RPM and pitch-shifted via playbackRate.
-// Formula matches engine-audio-master: detune(cents) = (rpm - sampleRpm) * 0.2
-// playbackRate = 2^(detune / 1200)
-const SAMPLE_RPM = 1000;
-const RPM_PITCH_FACTOR = 0.2;
+// Virtual gearbox: the truck has no engine physics, so revs come from speed.
+const GEAR_TOPS = [0.38, 0.65, 1];   // fraction of maxSpeed at which each gear hits SHIFT_UP
+const SHIFT_UP = 0.93;               // fraction of redline
+const SHIFT_DOWN = 0.72;             // drop a gear once the lower one would rev below this
+const SHIFT_CUT = 0.09;              // seconds off the gas during an upshift
+const LAUNCH_REVS = 0.38;            // clutch slip: full gas never pulls below this
+const DEFAULT_MAX_SPEED = 25;        // m/s fallback if not provided
 
-// Virtual RPM model — arcade truck has no real engine physics
-const IDLE_RPM = 800;
-const MAX_RPM = 6500;
-const NUM_GEARS = 3;
-const DEFAULT_MAX_SPEED = 25; // m/s fallback if not provided
+// How fast revs and load follow their targets, per second.
+const RPM_RATE = 12;
+const RPM_RATE_AIR = 5;              // nothing but the flywheel to hold it back
+const LOAD_RATE = 16;
 
-// On upshift, RPM drops by this fraction (e.g. 0.55 = drops to 55% of current RPM)
-const UPSHIFT_RPM_RETAIN = 0.55;
+const STOP_FADE = 0.03;              // seconds
 
-// Equal-power crossfade thresholds (RPM) between low and high samples
-const RPM_XFADE_START = 2500;
-const RPM_XFADE_END = 4000;
-
-// Smoothing: how fast RPM tracks the target (higher = faster response)
-const RPM_RISE_SPEED = 4.0;  // when throttle on
-const RPM_FALL_SPEED = 6.0;  // when coasting / decel
-
-/**
- * Equal-power crossfade.
- * Returns gain1 (favours "high" end) and gain2 (favours "low" end).
- */
-function crossFade(value, start, end) {
-  const x = Math.max(0, Math.min(1, (value - start) / (end - start)));
-  return {
-    gain1: Math.cos((1.0 - x) * 0.5 * Math.PI),
-    gain2: Math.cos(x * 0.5 * Math.PI),
-  };
-}
-
-function rpmToPlaybackRate(rpm) {
-  const detuneCents = (rpm - SAMPLE_RPM) * RPM_PITCH_FACTOR;
-  return Math.pow(2, detuneCents / 1200);
-}
+const approach = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
 
 export class EngineAudio {
-  constructor(audioManager) {
+  /**
+   * @param {object} [options]
+   * @param {string} [options.key]   - sound key prefix, unique per engine playing; "eng" puts it on the engine volume slider
+   * @param {number} [options.pitch] - playback pitch, to tell apart trucks sharing an engine
+   */
+  constructor(audioManager, engine = DEFAULT_ENGINE, { key = "eng", pitch = 1 } = {}) {
     this._am = audioManager;
-    this._smoothRpm = IDLE_RPM;
+    this._name = ENGINES[engine] ? engine : DEFAULT_ENGINE;
+    this._engine = ENGINES[this._name];
+    this._loops = LOADS.flatMap((load) => this._engine.loops.map((loop, i) => ({ key: `${key}_${load}_${i}`, load, i, loop })));
+    this._pitch = pitch;
+    this.volume = 1;
+    this._rpm = this._engine.idle;
+    this._load = 0;
+    this._gear = 0;
+    this._shiftCut = 0;
     this._started = false;
-    this._lastGear = 0;
+    this._stopped = false;
+    this._volumes = new Map();
   }
 
-  static async create(audioManager, preset = 'bac') {
-    const ea = new EngineAudio(audioManager);
-    const urls = PRESETS[preset] ?? PRESETS.bac;
-
-    await audioManager.loadSound("eng_on_high",  urls.on_high,  { loop: true, autoplay: false, volume: 1 });
-    await audioManager.loadSound("eng_on_low",   urls.on_low,   { loop: true, autoplay: false, volume: 1 });
-    await audioManager.loadSound("eng_off_high", urls.off_high, { loop: true, autoplay: false, volume: 1 });
-    await audioManager.loadSound("eng_off_low",  urls.off_low,  { loop: true, autoplay: false, volume: 1 });
-
+  /** @param {EngineAudio} [options.shareWith] - loaded engine of the same kind whose decoded audio to reuse */
+  static async create(audioManager, engine, { shareWith = null, ...options } = {}) {
+    const ea = new EngineAudio(audioManager, engine, options);
+    // Silent until the first update, as every loop starts at once.
+    await Promise.all(ea._loops.map(({ key, load, i }, n) => {
+      const shared = shareWith && audioManager.getSound(shareWith._loops[n].key)?.buffer;
+      const url = LOOP_URLS[`../assets/sounds/engines/${ea._name}_${load}_${i}.ogg`];
+      return audioManager.loadSound(key, shared || url, { loop: true, volume: 0 });
+    }));
     return ea;
   }
 
-  async _start() {
-    if (this._started) return;
+  /**
+   * Every loop begins at the same point in the engine's cycle and always plays at rpm / its own
+   * rpm, so all of them stay in step and neighbours blend without beating. That
+   * only holds if they start together: no awaiting in between.
+   */
+  _start() {
     this._started = true;
-    await this._am.playLoop("eng_on_high",  { volume: 1, loopStart: 0, loopEnd: 0 });
-    await this._am.playLoop("eng_on_low",   { volume: 1, loopStart: 0, loopEnd: 0 });
-    await this._am.playLoop("eng_off_high", { volume: 1, loopStart: 0, loopEnd: 0 });
-    await this._am.playLoop("eng_off_low",  { volume: 1, loopStart: 0, loopEnd: 0 });
+    this._volumes.clear();
+    for (const { key, loop } of this._loops) {
+      this._am.setSoundPlaybackRate(key, (this._rpm * this._pitch) / loop.rpm);
+      this._am.playLoop(key, { volume: 1, loopStart: loop.start, loopEnd: loop.end, startOffset: loop.start });
+    }
   }
 
   /**
    * Call every frame.
-   * @param {number} speed     - horizontal speed in m/s
-   * @param {boolean} throttle - true when the player is pressing forward/throttle
-   * @param {number} dt        - delta time in seconds
+   * @param {number} speed      - horizontal speed in m/s
+   * @param {boolean} throttle  - true when the player is pressing forward/throttle
+   * @param {number} dt         - delta time in seconds
    * @param {number} [maxSpeed] - vehicle's current maxSpeed (e.g. from truck.state.maxSpeed)
+   * @param {boolean} [airborne] - wheels off the ground, so the engine spins free
    */
-  update(speed, throttle, dt, maxSpeed = DEFAULT_MAX_SPEED) {
-    if (!this._started) {
-      this._start();
-      return;
-    }
-    // ---- Virtual RPM from speed ----
-    const absSpeed = Math.max(0, speed);
-    const gearSpan = maxSpeed / NUM_GEARS;
-    const gear = Math.min(NUM_GEARS - 1, Math.floor(absSpeed / gearSpan));
-    const speedInGear = absSpeed - gear * gearSpan;
-    const targetRpm = IDLE_RPM + (speedInGear / gearSpan) * (MAX_RPM - IDLE_RPM);
-
-    // Upshift: drop RPM to simulate gear change
-    if (gear > this._lastGear) {
-      this._smoothRpm *= UPSHIFT_RPM_RETAIN;
-    }
-    this._lastGear = gear;
-
-    // Smooth RPM toward target
-    const rpmSpeed = throttle ? RPM_RISE_SPEED : RPM_FALL_SPEED;
-    this._smoothRpm += (targetRpm - this._smoothRpm) * Math.min(1, rpmSpeed * dt);
-
-    const rpm = this._smoothRpm;
-    const playbackRate = rpmToPlaybackRate(rpm);
-
-    // ---- Crossfades ----
-    const { gain1: highGain, gain2: lowGain } = crossFade(rpm, RPM_XFADE_START, RPM_XFADE_END);
-    const throttleBlend = throttle ? 1 : 0;
-    const { gain1: onGain, gain2: offGain } = crossFade(throttleBlend, 0, 1);
-
-    // Volume constant matches bac_mono config volume: 0.5
-    const masterVol = 0.5;
-    this._am.setSoundVolume("eng_on_high",  onGain  * highGain * masterVol);
-    this._am.setSoundVolume("eng_on_low",   onGain  * lowGain  * masterVol);
-    this._am.setSoundVolume("eng_off_high", offGain * highGain * masterVol);
-    this._am.setSoundVolume("eng_off_low",  offGain * lowGain  * masterVol);
-
-    this._am.setSoundPlaybackRate("eng_on_high",  playbackRate);
-    this._am.setSoundPlaybackRate("eng_on_low",   playbackRate);
-    this._am.setSoundPlaybackRate("eng_off_high", playbackRate);
-    this._am.setSoundPlaybackRate("eng_off_low",  playbackRate);
+  update(speed, throttle, dt, maxSpeed = DEFAULT_MAX_SPEED, airborne = false) {
+    if (this._stopped) return;
+    if (!this._started) this._start();
+    this._updateRevs(Math.abs(speed) / maxSpeed, throttle, dt, airborne);
+    this._mix();
   }
 
+  _updateRevs(speedRatio, throttle, dt, airborne) {
+    const { idle, redline } = this._engine;
+    const revsIn = (gear) => (speedRatio / GEAR_TOPS[gear]) * SHIFT_UP * redline;
+
+    let target;
+    if (airborne) {
+      target = throttle ? redline : this._rpm * 0.9;
+    } else {
+      if (this._gear < GEAR_TOPS.length - 1 && revsIn(this._gear) > SHIFT_UP * redline) {
+        this._gear++;
+        this._shiftCut = SHIFT_CUT;
+      } else if (this._gear > 0 && revsIn(this._gear - 1) < SHIFT_DOWN * redline) {
+        this._gear--;
+      }
+      target = Math.max(revsIn(this._gear), throttle ? LAUNCH_REVS * redline : idle);
+    }
+    target = Math.min(redline, Math.max(idle, target));
+
+    this._shiftCut = Math.max(0, this._shiftCut - dt);
+    this._rpm = approach(this._rpm, target, airborne ? RPM_RATE_AIR : RPM_RATE, dt);
+    this._load = approach(this._load, throttle && !this._shiftCut ? 1 : 0, LOAD_RATE, dt);
+  }
+
+  _mix() {
+    const { loops } = this._engine;
+    // Position on the ladder of loops, whose revs are evenly spaced in pitch.
+    const last = loops.length - 1;
+    const span = Math.log(loops[last].rpm / loops[0].rpm);
+    const pos = Math.max(0, Math.min(last, (Math.log(this._rpm / loops[0].rpm) / span) * last));
+
+    for (const { key, load, i, loop } of this._loops) {
+      const near = Math.max(0, 1 - Math.abs(pos - i));
+      const share = load === "on" ? this._load : 1 - this._load;
+      // Neighbours are mostly in step, so they need a blend between linear and equal-power.
+      const volume = near ** 0.75 * Math.sqrt(share) * this.volume;
+      this._am.setSoundPlaybackRate(key, (this._rpm * this._pitch) / loop.rpm);
+      if (volume !== this._volumes.get(key)) {
+        this._volumes.set(key, volume);
+        this._am.setSoundVolume(key, volume);
+      }
+    }
+  }
+
+  /** Jump straight to the revs for this speed instead of climbing from the last ones. */
+  snapTo(speed, throttle, maxSpeed = DEFAULT_MAX_SPEED) {
+    this._gear = 0;
+    // One gear per call, then settle.
+    for (let i = 0; i <= GEAR_TOPS.length; i++) this._updateRevs(Math.abs(speed) / maxSpeed, throttle, 1, false);
+  }
+
+  /** Stop the loops; the next update starts them again. */
+  pause() {
+    if (!this._started) return;
+    this._started = false;
+    for (const { key } of this._loops) this._am.stopLoop(key, STOP_FADE);
+  }
+
+  /** Stop for good. */
   stop() {
-    ["eng_on_high", "eng_on_low", "eng_off_high", "eng_off_low"].forEach(key => {
-      this._am.stopLoop(key);
-    });
+    this.pause();
+    this._stopped = true;
   }
 }
