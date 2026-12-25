@@ -41,11 +41,612 @@
     "speed": 24.3993,
     "distance": 46.6964
   },
+  "surface_rocky": {
+    "speed": 23.666,
+    "distance": 45.6529
+  },
+  "surface_grass": {
+    "speed": 20.8907,
+    "distance": 41.6007
+  },
+  "surface_mud": {
+    "speed": 13.6407,
+    "distance": 30.2816
+  },
+  "brake_asphalt": {
+    "startSpeed": 28.4415,
+    "speedAfter1s": 3.2434
+  },
+  "brake_grass": {
+    "startSpeed": 20.8907,
+    "speedAfter1s": 7.3632
+  },
   "jump": {
     "airtime": 0.9833,
     "apex": 3.9376,
     "takeoffSpeed": 21.0177,
     "landingSpeed": 21.4966,
     "endZ": 50.0968
+  },
+  "handbrake": {
+    "headingChange": 1.55,
+    "courseChange": 0.0425,
+    "maxSlipAngle": 1.3787,
+    "bounce": 0,
+    "endSpeed": 12.1806
+  },
+  "crooked_landing": {
+    "flipTime": 0,
+    "endSpeed": 7.6259,
+    "endRoll": 0,
+    "endX": -14.0482,
+    "endZ": -32.4298
+  },
+  "flip": {
+    "flipTime": 0.5667,
+    "endSpeed": 6.2427,
+    "endRoll": -0.0001,
+    "endX": -13.2449,
+    "endZ": -35.5364
+  },
+  "baja_stock_flat": {
+    "speed@4s": 38.304,
+    "stopDistance": 24.7028
+  },
+  "baja_stock_turn": {
+    "headingChange": 1.689,
+    "courseChange": 1.5685,
+    "maxSlipAngle": 0.1198,
+    "bounce": 0.0016,
+    "endSpeed": 32.5851
+  },
+  "baja_stock_turn_asphalt": {
+    "headingChange": 1.6839,
+    "courseChange": 1.5916,
+    "maxSlipAngle": 0.092,
+    "bounce": 0,
+    "endSpeed": 36.0988
+  },
+  "baja_stock_turn_rocky": {
+    "headingChange": 1.7274,
+    "courseChange": 1.2294,
+    "maxSlipAngle": 0.4814,
+    "bounce": 0.1641,
+    "endSpeed": 28.6107
+  },
+  "baja_stock_turn_downhill": {
+    "headingChange": 1.6729,
+    "courseChange": 0.7984,
+    "maxSlipAngle": 0.8754,
+    "bounce": 0.4881,
+    "endSpeed": 33.3032
+  },
+  "baja_stock_climb": {
+    "speed@5s": 22.6098,
+    "distance": 91.3318
+  },
+  "baja_stock_sidehill": {
+    "slippedDown": 0.1632,
+    "speed": 34.3238
+  },
+  "baja_stock_jump": {
+    "airtime": 1.4,
+    "apex": 6.7225,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 62.8077,
+    "endSpeed": 32.4817
+  },
+  "baja_stock_jump_shoulder": {
+    "airtime": 1.1167,
+    "apex": 4.4817,
+    "maxRoll": 0.7112,
+    "endX": 10.4989,
+    "endZ": 69.401,
+    "endSpeed": 32.9501
+  },
+  "baja_maxed_flat": {
+    "speed@4s": 52.668,
+    "stopDistance": 34.0778
+  },
+  "baja_maxed_turn": {
+    "headingChange": 2.0106,
+    "courseChange": 1.9325,
+    "maxSlipAngle": 0.0779,
+    "bounce": 0.0128,
+    "endSpeed": 48.195
+  },
+  "baja_maxed_turn_asphalt": {
+    "headingChange": 2.0102,
+    "courseChange": 1.9468,
+    "maxSlipAngle": 0.0631,
+    "bounce": 0,
+    "endSpeed": 52.6563
+  },
+  "baja_maxed_turn_rocky": {
+    "headingChange": 2.0233,
+    "courseChange": 1.926,
+    "maxSlipAngle": 0.0965,
+    "bounce": 0.0909,
+    "endSpeed": 43.9839
+  },
+  "baja_maxed_turn_downhill": {
+    "headingChange": 1.9924,
+    "courseChange": 1.8818,
+    "maxSlipAngle": 0.1054,
+    "bounce": 0.4921,
+    "endSpeed": 43.8408
+  },
+  "baja_maxed_climb": {
+    "speed@5s": 22.3166,
+    "distance": 100.4917
+  },
+  "baja_maxed_sidehill": {
+    "slippedDown": 0.0058,
+    "speed": 49.8992
+  },
+  "baja_maxed_jump": {
+    "airtime": 1.2,
+    "apex": 5.4297,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 109.921,
+    "endSpeed": 49.8906
+  },
+  "baja_maxed_jump_shoulder": {
+    "airtime": 1,
+    "apex": 3.9596,
+    "maxRoll": 0.6898,
+    "endX": 9.8232,
+    "endZ": 117.7266,
+    "endSpeed": 50.0925
+  },
+  "coati_stock_flat": {
+    "speed@4s": 34.713,
+    "stopDistance": 18.5365
+  },
+  "coati_stock_turn": {
+    "headingChange": 1.8694,
+    "courseChange": 1.6253,
+    "maxSlipAngle": 0.238,
+    "bounce": 0,
+    "endSpeed": 32.7211
+  },
+  "coati_stock_turn_asphalt": {
+    "headingChange": 1.8694,
+    "courseChange": 1.7641,
+    "maxSlipAngle": 0.1047,
+    "bounce": 0,
+    "endSpeed": 34.6762
+  },
+  "coati_stock_turn_rocky": {
+    "headingChange": 1.8694,
+    "courseChange": 0.8571,
+    "maxSlipAngle": 0.9913,
+    "bounce": 0.1645,
+    "endSpeed": 31.031
+  },
+  "coati_stock_turn_downhill": {
+    "headingChange": 1.8539,
+    "courseChange": 0.7284,
+    "maxSlipAngle": 1.1131,
+    "bounce": 0.4899,
+    "endSpeed": 33.4906
+  },
+  "coati_stock_climb": {
+    "speed@5s": 20.5415,
+    "distance": 86.2065
+  },
+  "coati_stock_sidehill": {
+    "slippedDown": 0.2393,
+    "speed": 34.7129
+  },
+  "coati_stock_jump": {
+    "airtime": 1.1833,
+    "apex": 5.357,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 71.103,
+    "endSpeed": 34.713
+  },
+  "coati_stock_jump_shoulder": {
+    "airtime": 0.95,
+    "apex": 3.7069,
+    "maxRoll": 0.6512,
+    "endX": 9.6019,
+    "endZ": 78.7629,
+    "endSpeed": 34.713
+  },
+  "coati_maxed_flat": {
+    "speed@4s": 49.077,
+    "stopDistance": 26.3233
+  },
+  "coati_maxed_turn": {
+    "headingChange": 2.2141,
+    "courseChange": 2.1275,
+    "maxSlipAngle": 0.0864,
+    "bounce": 0.0047,
+    "endSpeed": 48.9831
+  },
+  "coati_maxed_turn_asphalt": {
+    "headingChange": 2.2141,
+    "courseChange": 2.1452,
+    "maxSlipAngle": 0.0686,
+    "bounce": 0,
+    "endSpeed": 49.0546
+  },
+  "coati_maxed_turn_rocky": {
+    "headingChange": 2.2141,
+    "courseChange": 2.0989,
+    "maxSlipAngle": 0.1144,
+    "bounce": 0.0944,
+    "endSpeed": 41.8878
+  },
+  "coati_maxed_turn_downhill": {
+    "headingChange": 2.1865,
+    "courseChange": 2.0871,
+    "maxSlipAngle": 0.124,
+    "bounce": 0.4924,
+    "endSpeed": 43.4299
+  },
+  "coati_maxed_climb": {
+    "speed@5s": 20.9145,
+    "distance": 95.9419
+  },
+  "coati_maxed_sidehill": {
+    "slippedDown": 0.053,
+    "speed": 49.077
+  },
+  "coati_maxed_jump": {
+    "airtime": 0.9333,
+    "apex": 4.2175,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 120.9018,
+    "endSpeed": 49.077
+  },
+  "coati_maxed_jump_shoulder": {
+    "airtime": 0.8833,
+    "apex": 3.4233,
+    "maxRoll": 0.6514,
+    "endX": 9.2196,
+    "endZ": 126.9682,
+    "endSpeed": 47.6571
+  },
+  "gila_stock_flat": {
+    "speed@4s": 37.6915,
+    "stopDistance": 19.0658
+  },
+  "gila_stock_turn": {
+    "headingChange": 1.7428,
+    "courseChange": 1.6492,
+    "maxSlipAngle": 0.0931,
+    "bounce": 0,
+    "endSpeed": 32.6905
+  },
+  "gila_stock_turn_asphalt": {
+    "headingChange": 1.7194,
+    "courseChange": 1.6421,
+    "maxSlipAngle": 0.077,
+    "bounce": 0,
+    "endSpeed": 36.5043
+  },
+  "gila_stock_turn_rocky": {
+    "headingChange": 1.7823,
+    "courseChange": 1.6163,
+    "maxSlipAngle": 0.1628,
+    "bounce": 0.1645,
+    "endSpeed": 27.42
+  },
+  "gila_stock_turn_downhill": {
+    "headingChange": 1.7187,
+    "courseChange": 1.0041,
+    "maxSlipAngle": 0.7131,
+    "bounce": 0.489,
+    "endSpeed": 31.7855
+  },
+  "gila_stock_climb": {
+    "speed@5s": 18.1897,
+    "distance": 75.2103
+  },
+  "gila_stock_sidehill": {
+    "slippedDown": 0.2182,
+    "speed": 33.5302
+  },
+  "gila_stock_jump": {
+    "airtime": 1.0667,
+    "apex": 4.6226,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 60.7495,
+    "endSpeed": 32.9475
+  },
+  "gila_stock_jump_shoulder": {
+    "airtime": 0.9167,
+    "apex": 3.5631,
+    "maxRoll": 0.6207,
+    "endX": 9.3273,
+    "endZ": 67.1723,
+    "endSpeed": 33.5165
+  },
+  "gila_maxed_flat": {
+    "speed@4s": 55.287,
+    "stopDistance": 28.0826
+  },
+  "gila_maxed_turn": {
+    "headingChange": 2.0492,
+    "courseChange": 1.9812,
+    "maxSlipAngle": 0.0677,
+    "bounce": 0.0047,
+    "endSpeed": 49.1142
+  },
+  "gila_maxed_turn_asphalt": {
+    "headingChange": 2.0432,
+    "courseChange": 1.9879,
+    "maxSlipAngle": 0.055,
+    "bounce": 0,
+    "endSpeed": 53.8488
+  },
+  "gila_maxed_turn_rocky": {
+    "headingChange": 2.0775,
+    "courseChange": 1.9946,
+    "maxSlipAngle": 0.0824,
+    "bounce": 0.0944,
+    "endSpeed": 42.7909
+  },
+  "gila_maxed_turn_downhill": {
+    "headingChange": 2.0342,
+    "courseChange": 1.9498,
+    "maxSlipAngle": 0.089,
+    "bounce": 0.4911,
+    "endSpeed": 44.6733
+  },
+  "gila_maxed_climb": {
+    "speed@5s": 20.4043,
+    "distance": 89.7224
+  },
+  "gila_maxed_sidehill": {
+    "slippedDown": 0.0493,
+    "speed": 49.68
+  },
+  "gila_maxed_jump": {
+    "airtime": 0.85,
+    "apex": 3.7733,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 113.0811,
+    "endSpeed": 51.5255
+  },
+  "gila_maxed_jump_shoulder": {
+    "airtime": 0.7833,
+    "apex": 3.1154,
+    "maxRoll": 0.6104,
+    "endX": 8.7119,
+    "endZ": 120.1992,
+    "endSpeed": 51.7887
+  },
+  "rodeo_stock_flat": {
+    "speed@4s": 37.107,
+    "stopDistance": 22.3911
+  },
+  "rodeo_stock_turn": {
+    "headingChange": 2.047,
+    "courseChange": 1.8515,
+    "maxSlipAngle": 0.1937,
+    "bounce": 0,
+    "endSpeed": 31.4386
+  },
+  "rodeo_stock_turn_asphalt": {
+    "headingChange": 2.0458,
+    "courseChange": 1.9361,
+    "maxSlipAngle": 0.1092,
+    "bounce": 0,
+    "endSpeed": 35.1163
+  },
+  "rodeo_stock_turn_rocky": {
+    "headingChange": 2.0821,
+    "courseChange": 0.9686,
+    "maxSlipAngle": 1.0911,
+    "bounce": 0.1645,
+    "endSpeed": 26.8047
+  },
+  "rodeo_stock_turn_downhill": {
+    "headingChange": 2.0251,
+    "courseChange": 0.7746,
+    "maxSlipAngle": 1.2324,
+    "bounce": 0.4906,
+    "endSpeed": 30.3879
+  },
+  "rodeo_stock_climb": {
+    "speed@5s": 17.7042,
+    "distance": 76.5695
+  },
+  "rodeo_stock_sidehill": {
+    "slippedDown": 0.2603,
+    "speed": 34.6771
+  },
+  "rodeo_stock_jump": {
+    "airtime": 1.1167,
+    "apex": 4.9465,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 66.0188,
+    "endSpeed": 33.9633
+  },
+  "rodeo_stock_jump_shoulder": {
+    "airtime": 0.95,
+    "apex": 3.6951,
+    "maxRoll": 0.6331,
+    "endX": 9.5531,
+    "endZ": 72.651,
+    "endSpeed": 34.5651
+  },
+  "rodeo_maxed_flat": {
+    "speed@4s": 51.471,
+    "stopDistance": 31.1729
+  },
+  "rodeo_maxed_turn": {
+    "headingChange": 2.3889,
+    "courseChange": 2.3003,
+    "maxSlipAngle": 0.0886,
+    "bounce": 0.0047,
+    "endSpeed": 47.0136
+  },
+  "rodeo_maxed_turn_asphalt": {
+    "headingChange": 2.3889,
+    "courseChange": 2.3206,
+    "maxSlipAngle": 0.068,
+    "bounce": 0,
+    "endSpeed": 51.4438
+  },
+  "rodeo_maxed_turn_rocky": {
+    "headingChange": 2.3989,
+    "courseChange": 2.2765,
+    "maxSlipAngle": 0.1214,
+    "bounce": 0.0944,
+    "endSpeed": 42.2428
+  },
+  "rodeo_maxed_turn_downhill": {
+    "headingChange": 2.3648,
+    "courseChange": 2.2376,
+    "maxSlipAngle": 0.1309,
+    "bounce": 0.4948,
+    "endSpeed": 42.5806
+  },
+  "rodeo_maxed_climb": {
+    "speed@5s": 21.8307,
+    "distance": 97.2318
+  },
+  "rodeo_maxed_sidehill": {
+    "slippedDown": 0.0587,
+    "speed": 50.2818
+  },
+  "rodeo_maxed_jump": {
+    "airtime": 0.9167,
+    "apex": 4.0779,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 116.1922,
+    "endSpeed": 51.471
+  },
+  "rodeo_maxed_jump_shoulder": {
+    "airtime": 0.85,
+    "apex": 3.2969,
+    "maxRoll": 0.6362,
+    "endX": 8.9923,
+    "endZ": 121.2705,
+    "endSpeed": 51.471
+  },
+  "solano_stock_flat": {
+    "speed@4s": 41.7037,
+    "stopDistance": 20.032
+  },
+  "solano_stock_turn": {
+    "headingChange": 2.0372,
+    "courseChange": 1.4641,
+    "maxSlipAngle": 0.5532,
+    "bounce": 0,
+    "endSpeed": 32.3433
+  },
+  "solano_stock_turn_asphalt": {
+    "headingChange": 2.0068,
+    "courseChange": 1.8889,
+    "maxSlipAngle": 0.1174,
+    "bounce": 0,
+    "endSpeed": 37.4126
+  },
+  "solano_stock_turn_rocky": {
+    "headingChange": 2.0752,
+    "courseChange": 0.8676,
+    "maxSlipAngle": 1.184,
+    "bounce": 0.1645,
+    "endSpeed": 29.3454
+  },
+  "solano_stock_turn_downhill": {
+    "headingChange": 1.9949,
+    "courseChange": 0.6917,
+    "maxSlipAngle": 1.2849,
+    "bounce": 0.4914,
+    "endSpeed": 33.7098
+  },
+  "solano_stock_climb": {
+    "speed@5s": 18.2451,
+    "distance": 80.64
+  },
+  "solano_stock_sidehill": {
+    "slippedDown": 0.2681,
+    "speed": 37.4269
+  },
+  "solano_stock_jump": {
+    "airtime": 1.1667,
+    "apex": 5.2951,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 72.5961,
+    "endSpeed": 36.8358
+  },
+  "solano_stock_jump_shoulder": {
+    "airtime": 0.9833,
+    "apex": 3.8775,
+    "maxRoll": 0.6763,
+    "endX": 9.8798,
+    "endZ": 77.8887,
+    "endSpeed": 36.7885
+  },
+  "solano_maxed_flat": {
+    "speed@4s": 57.456,
+    "stopDistance": 27.1655
+  },
+  "solano_maxed_turn": {
+    "headingChange": 2.3469,
+    "courseChange": 2.2523,
+    "maxSlipAngle": 0.0946,
+    "bounce": 0.0047,
+    "endSpeed": 49.3778
+  },
+  "solano_maxed_turn_asphalt": {
+    "headingChange": 2.3448,
+    "courseChange": 2.2732,
+    "maxSlipAngle": 0.0712,
+    "bounce": 0,
+    "endSpeed": 55.8284
+  },
+  "solano_maxed_turn_rocky": {
+    "headingChange": 2.3852,
+    "courseChange": 2.2528,
+    "maxSlipAngle": 0.1315,
+    "bounce": 0.0944,
+    "endSpeed": 42.8527
+  },
+  "solano_maxed_turn_downhill": {
+    "headingChange": 2.3362,
+    "courseChange": 2.2078,
+    "maxSlipAngle": 0.1429,
+    "bounce": 0.4938,
+    "endSpeed": 43.9212
+  },
+  "solano_maxed_climb": {
+    "speed@5s": 22.9629,
+    "distance": 100.3748
+  },
+  "solano_maxed_sidehill": {
+    "slippedDown": 0.0616,
+    "speed": 52.9116
+  },
+  "solano_maxed_jump": {
+    "airtime": 0.8667,
+    "apex": 3.9294,
+    "maxRoll": 0.0053,
+    "endX": -0.0058,
+    "endZ": 125.1768,
+    "endSpeed": 54.2273
+  },
+  "solano_maxed_jump_shoulder": {
+    "airtime": 0.9,
+    "apex": 3.1926,
+    "maxRoll": 0.6231,
+    "endX": 9.2947,
+    "endZ": 130.447,
+    "endSpeed": 40.9866
   }
 }

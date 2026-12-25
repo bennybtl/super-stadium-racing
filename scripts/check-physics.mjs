@@ -13,7 +13,8 @@
 // Determinism: the sim runs on fixed steps, Math.random is replaced with a
 // seeded PRNG (TerrainPhysics roughness bumps), and Date.now follows sim time
 // (Controls' steer/drive lockout timers). Tracks are synthetic and defined
-// here, so editing the real tracks never touches this check.
+// here, so editing the real tracks never touches this check. The shipped trucks
+// are read from src/vehicles, so retuning one does (only its own entries).
 //
 // Besides the goldens, a few invariants are checked outright: no NaN, the
 // truck never sinks into the ground, speed stays within top-speed limits.
@@ -39,6 +40,7 @@ export { Truck } from ${JSON.stringify(join(root, 'src', 'truck', 'truck.js'))};
 export { TerrainPhysics } from ${JSON.stringify(join(root, 'src', 'truck', 'TerrainPhysics.js'))};
 export { DriftPhysics } from ${JSON.stringify(join(root, 'src', 'truck', 'DriftPhysics.js'))};
 export { Controls, SOFT_CAP_FACTOR } from ${JSON.stringify(join(root, 'src', 'truck', 'Controls.js'))};
+export { UPGRADES } from ${JSON.stringify(join(root, 'src', 'managers', 'UpgradeStorage.js'))};
 export { Track } from ${JSON.stringify(join(root, 'src', 'world', 'track.js'))};
 export { SIM_DT } from ${JSON.stringify(join(root, 'src', 'modes', 'fixed-step.js'))};
 export { TRUCK_WIDTH, TRUCK_HEIGHT, TRUCK_DEPTH } from ${JSON.stringify(join(root, 'src', 'constants.js'))};
@@ -62,7 +64,7 @@ await esbuild.build({
 });
 const {
   Truck, TerrainPhysics, DriftPhysics, Controls, SOFT_CAP_FACTOR, Track, SIM_DT, Vector3,
-  TRUCK_WIDTH, TRUCK_HEIGHT, TRUCK_DEPTH,
+  TRUCK_WIDTH, TRUCK_HEIGHT, TRUCK_DEPTH, UPGRADES,
 } =
   await import(pathToFileURL(bundlePath).href);
 
@@ -83,6 +85,10 @@ Math.random = () => {
 const makeTrack = (defaultTerrainType, features = []) =>
   Track.fromJSON(JSON.stringify({ name: 'physics-check', width: 240, depth: 240, defaultTerrainType, features }));
 
+/** A track whose ground is `heightAt(x, z)`, for slopes no feature makes exactly. */
+const shapedTrack = (terrain, heightAt) => Object.assign(makeTrack(terrain), { getHeightAt: heightAt });
+const grade = (deg) => Math.tan((deg * Math.PI) / 180);
+
 const TRACKS = {
   flat: makeTrack('packed_dirt'),
   asphalt: makeTrack('asphalt'),
@@ -91,6 +97,13 @@ const TRACKS = {
   ramp: makeTrack('packed_dirt', [
     { type: 'hill', centerX: 0, centerZ: 0, radiusX: 14, radiusZ: 9, angle: 0, height: 3.2 },
   ]),
+  rocky: makeTrack('rocky'),
+  grass: makeTrack('grass'),
+  mud: makeTrack('mud'),
+  // Constant slopes: along the run (starting at z = -40), and across it.
+  climb: shapedTrack('packed_dirt', (x, z) => Math.max(0, z + 40) * grade(20)),
+  descent: shapedTrack('packed_dirt', (x, z) => -Math.max(0, z + 40) * grade(15)),
+  sidehill: shapedTrack('packed_dirt', (x) => -x * grade(20)),
 };
 
 // Stands in for the game's TerrainQuery: the ground mesh is a registered drive
@@ -118,16 +131,17 @@ const NOOP = { update() {} };
  * surface sampler); visual subsystems are no-op stubs. If the constructor's
  * sim wiring changes, change it here too.
  */
-function makeTruck(track, { x = 0, z = -60, heading = 0 } = {}) {
+function makeTruck(track, { x = 0, z = -60, heading = 0, def = null, upgrades = {} } = {}) {
   const t = Object.create(Truck.prototype);
   Object.assign(t, {
     scene: { metadata: {} },
     driver: null,
-    vehicleDef: null,
-    vehicleName: 'Truck',
-    upgrades: {},
-    // Dimensions as the constructor derives them without a vehicleDef.
-    width: TRUCK_WIDTH, height: TRUCK_HEIGHT, depth: TRUCK_DEPTH,
+    vehicleDef: def,
+    vehicleName: def?.name ?? 'Truck',
+    upgrades,
+    width: def?.physicsBox?.width ?? TRUCK_WIDTH,
+    height: def?.physicsBox?.height ?? TRUCK_HEIGHT,
+    depth: def?.physicsBox?.depth ?? TRUCK_DEPTH,
   });
   t.halfHeight = t.height / 2;
   t.radius = Math.sqrt((t.width / 2) ** 2 + (t.depth / 2) ** 2);
@@ -218,6 +232,25 @@ const fresh = (track, opts) => {
   rngState = 12345;
   return makeTruck(track, opts);
 };
+
+/** Hold `steer` for `seconds` and report how the truck turned. */
+function turnFrom(tr, label, track, seconds, steer) {
+  const h0 = tr.state.heading;
+  let maxSlip = 0, bounce = 0;
+  run(label, tr, track, seconds, () => steer, (t, tk) => {
+    const p = tk.mesh.position;
+    maxSlip = Math.max(maxSlip, tk.state.slipAngle);
+    bounce = Math.max(bounce, p.y - tk.halfHeight - track.getHeightAt(p.x, p.z));
+  });
+  const v = tr.state.velocity;
+  return {
+    headingChange: r4(tr.state.heading - h0),
+    courseChange: r4(Math.atan2(v.x, v.z)),
+    maxSlipAngle: r4(maxSlip),
+    bounce: r4(bounce),
+    endSpeed: r4(hSpeed(tr)),
+  };
+}
 
 const results = {};
 
@@ -310,10 +343,19 @@ const results = {};
 }
 
 // 7. Surface grip/drag: 3 s of throttle on other surfaces.
-for (const name of ['asphalt', 'looseDirt']) {
+for (const name of ['asphalt', 'looseDirt', 'rocky', 'grass', 'mud']) {
   const tr = fresh(TRACKS[name]);
   run(name, tr, TRACKS[name], 3, () => GAS);
   results[`surface_${name}`] = { speed: r4(hSpeed(tr)), distance: r4(tr.mesh.position.z + 60) };
+}
+
+//    And stopping on them: braking scales with grip.
+for (const name of ['asphalt', 'grass']) {
+  const tr = fresh(TRACKS[name]);
+  run(`brake ${name}`, tr, TRACKS[name], 3, () => GAS);
+  const v0 = hSpeed(tr);
+  run(`brake ${name}`, tr, TRACKS[name], 1, () => input({ back: true }));
+  results[`brake_${name}`] = { startSpeed: r4(v0), speedAfter1s: r4(hSpeed(tr)) };
 }
 
 // 8. Jump: full throttle over the hill. Airtime, apex, and horizontal speed
@@ -343,6 +385,100 @@ for (const name of ['asphalt', 'looseDirt']) {
   };
 }
 
+// 9. Handbrake turn: the slide it starts, and how much speed it costs.
+{
+  const tr = fresh(TRACKS.flat, { z: -80 });
+  run('handbrake', tr, TRACKS.flat, 3, () => GAS);
+  results.handbrake = turnFrom(tr, 'handbrake', TRACKS.flat, 1, input({ right: true, handbrake: true }));
+}
+
+// 10. Dropped from 3 m leaning to its left while sliding left: a moderate lean
+//     lands crooked, a steep one flips it.
+for (const [name, lean] of [['crooked_landing', 0.8], ['flip', 1.2]]) {
+  const tr = fresh(TRACKS.flat);
+  tr.mesh.position.y += 3;
+  tr.state.terrainRoll = lean;
+  tr.state.velocity.set(-12, 0, 15);
+  let flipTime = 0;
+  run(name, tr, TRACKS.flat, 2.5, () => input(), (t, tk) => { if (tk.state.flipping) flipTime += SIM_DT; });
+  results[name] = {
+    flipTime: r4(flipTime), endSpeed: r4(hSpeed(tr)), endRoll: r4(tr.state.terrainRoll),
+    endX: r4(tr.mesh.position.x), endZ: r4(tr.mesh.position.z),
+  };
+}
+
+// 11. The shipped trucks, stock and with every upgrade maxed, on flat, sloped
+//     and rough ground. Kept to the few numbers that describe how each drives.
+const VEHICLES = ['baja', 'coati', 'gila', 'rodeo', 'solano'];
+const MAXED = Object.fromEntries(UPGRADES.filter((u) => u.maxLevel).map((u) => [u.id, u.maxLevel]));
+
+for (const vehicle of VEHICLES) {
+  const def = JSON.parse(readFileSync(join(root, 'src', 'vehicles', `${vehicle}.json`), 'utf8'));
+  for (const [tune, upgrades] of [['stock', {}], ['maxed', MAXED]]) {
+    const name = `${vehicle}_${tune}`;
+    const start = (track, opts) => fresh(track, { def, upgrades, ...opts });
+    const GAS_RIGHT = input({ forward: true, right: true });
+
+    // Accelerate, then brake to a stop.
+    {
+      const track = TRACKS.flat;
+      const tr = start(track);
+      run(`${name} flat`, tr, track, 4, () => GAS);
+      const speed = hSpeed(tr);
+      const z0 = tr.mesh.position.z;
+      let stopZ = null;
+      run(`${name} flat`, tr, track, 5, () => input({ back: true }), (t, tk) => {
+        if (stopZ === null && hSpeed(tk) < 0.5) stopZ = tk.mesh.position.z;
+      });
+      results[`${name}_flat`] = { 'speed@4s': r4(speed), stopDistance: stopZ === null ? null : r4(stopZ - z0) };
+    }
+
+    // Full-lock turn under throttle: on dirt, on asphalt, over rocks, downhill.
+    for (const [label, track, runUp] of [
+      ['turn', TRACKS.flat, 2], ['turn_asphalt', TRACKS.asphalt, 2],
+      ['turn_rocky', TRACKS.rocky, 2], ['turn_downhill', TRACKS.descent, 2.5],
+    ]) {
+      const tr = start(track);
+      run(`${name} ${label}`, tr, track, runUp, () => GAS);
+      results[`${name}_${label}`] = turnFrom(tr, `${name} ${label}`, track, 1.5, GAS_RIGHT);
+    }
+
+    // Straight up a 20 degree slope, starting at rest on it.
+    {
+      const track = TRACKS.climb;
+      const tr = start(track, { z: -30 });
+      run(`${name} climb`, tr, track, 5, () => GAS);
+      results[`${name}_climb`] = { 'speed@5s': r4(hSpeed(tr)), distance: r4(tr.mesh.position.z + 30) };
+    }
+
+    // Across a 20 degree slope with the wheel straight: how far it slips down.
+    {
+      const track = TRACKS.sidehill;
+      const tr = start(track);
+      run(`${name} sidehill`, tr, track, 3, () => GAS);
+      results[`${name}_sidehill`] = { slippedDown: r4(tr.mesh.position.x), speed: r4(hSpeed(tr)) };
+    }
+
+    // Over the hill, straight and then across its shoulder, which rolls the truck.
+    for (const [label, x] of [['jump', 0], ['jump_shoulder', 7]]) {
+      const track = TRACKS.ramp;
+      const tr = start(track, { x, z: -50 });
+      let air = 0, apex = 0, maxRoll = 0;
+      run(`${name} ${label}`, tr, track, 5, () => GAS, (t, tk) => {
+        const p = tk.mesh.position;
+        const clearance = p.y - tk.halfHeight - track.getHeightAt(p.x, p.z);
+        if (clearance > 0.15) air += SIM_DT;
+        apex = Math.max(apex, clearance);
+        maxRoll = Math.max(maxRoll, Math.abs(tk.state.terrainRoll));
+      });
+      results[`${name}_${label}`] = {
+        airtime: r4(air), apex: r4(apex), maxRoll: r4(maxRoll),
+        endX: r4(tr.mesh.position.x), endZ: r4(tr.mesh.position.z), endSpeed: r4(hSpeed(tr)),
+      };
+    }
+  }
+}
+
 // ── Compare / record ─────────────────────────────────────────────────────────
 if (update) {
   writeFileSync(goldenPath, JSON.stringify(results, null, 2) + '\n');
@@ -367,9 +503,8 @@ for (const [scenario, metrics] of Object.entries(results)) {
     if (!same) diffs.push(`${k}: ${gv} → ${v}`);
   }
   if (diffs.length) fail(`${scenario}\n        ${diffs.join('\n        ')}`);
-  else console.log(`ok    ${scenario}`);
 }
 console.log(failures
   ? `\n${failures} physics check(s) failed — if the handling change is intended, re-record with --update`
-  : '\nall physics checks pass');
+  : `ok    all ${Object.keys(results).length} physics scenarios match`);
 process.exit(failures ? 1 : 0);

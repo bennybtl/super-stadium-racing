@@ -483,8 +483,11 @@ Origin at track centre. **+X East, +Z North, +Y Up.** `heading` 0 = +Z,
   `check:terrain` / `check:water` · `check:eztree` / `check:cactus` /
   `check:rocks` · `check:physics`.
 - **`check:physics`** drives the real `Truck.update()` through scripted
-  scenarios (accel, brake, coast, turn, slalom, nitro, surfaces, jump) on
-  synthetic tracks and diffs outcomes against `scripts/physics-golden.json`.
+  scenarios on synthetic tracks and diffs outcomes against
+  `scripts/physics-golden.json`: accel, brake, turn, slalom, nitro, handbrake,
+  surfaces, jump, crooked landing and flip with the default truck, then every
+  shipped truck, stock and fully upgraded, on flat, rocky, uphill, downhill and
+  side slopes and over a jump.
   **Any handling/tuning change fails it by design** — if intended, re-record with
   `npm run check:physics -- --update` and commit the golden with the change. Its
   `makeTruck` mirrors the sim wiring of the Truck constructor; keep them in step.
