@@ -125,6 +125,15 @@ const EMITTER_SPECS = {
     gravity: [0, -16, 0], dir1: [-1.4, 1.1, -0.8], dir2: [1.4, 1.8, 0.8],
     angular: [0, Math.PI * 1.5], power: [1.8, 4.0], updateSpeed: 0.01,
   },
+  // Powder thrown out and back by wheels ploughing through snow.
+  snow: {
+    paired: true, sideCenter: 1.1, capacity: 320, renderingGroupId: 1,
+    emitBox: { min: [-0.3, -0.7, -2.8], max: [0.3, -0.2, -1.0] },
+    color: { c1: [0.95, 0.97, 1.0, 0.8], c2: [0.82, 0.87, 0.94, 0.55], dead: [0.8, 0.85, 0.92, 0] },
+    size: [0.4, 1.5], life: [0.25, 0.6],
+    gravity: [0, -12, 0], dir1: [-1.8, 1.0, -1.6], dir2: [1.8, 2.2, 0.2],
+    angular: [0, Math.PI * 1.5], power: [2, 4.5], updateSpeed: 0.01,
+  },
   // Big white burst pulses when churning through deep water.
   deep: {
     texture: "water",
@@ -170,6 +179,10 @@ export class ParticleEffects {
       this._buildEmitter("mudSplashL", EMITTER_SPECS.mud, -1),
       this._buildEmitter("mudSplashR", EMITTER_SPECS.mud, 1),
     ];
+    this.snowSprayParticles = [
+      this._buildEmitter("snowSprayL", EMITTER_SPECS.snow, -1),
+      this._buildEmitter("snowSprayR", EMITTER_SPECS.snow, 1),
+    ];
     this.deepSplashParticles = [
       this._buildEmitter("deepSplashL", EMITTER_SPECS.deep, -1),
       this._buildEmitter("deepSplashR", EMITTER_SPECS.deep, 1),
@@ -178,13 +191,13 @@ export class ParticleEffects {
 
     this._systems = [
       this.driftParticles, this.landingDustParticles, ...this.roosterParticles,
-      ...this.splashParticles, ...this.mudSplashParticles, ...this.deepSplashParticles,
+      ...this.splashParticles, ...this.mudSplashParticles, ...this.snowSprayParticles, ...this.deepSplashParticles,
       this.nitroParticles,
     ];
     /** Systems stopped by _stopIdleSystems. */
     this._idle = new Set();
 
-    this._currentTerrainName = null;
+    this._currentTerrain = null;
     this._wasInDeepWater = false;
     this._deepSplashPulseTimer = 0;
     this._deepSplashPulseCooldown = 0;
@@ -340,10 +353,10 @@ export class ParticleEffects {
     // Swap terrain-tinted colours when terrain changes — read directly from the
     // terrain definition. Off the ground the last colour is kept, so brief hops
     // don't flicker the smoke back to the default tint.
-    if (terrain && terrainName !== this._currentTerrainName) {
-      this._currentTerrainName = terrainName;
+    if (terrain && terrain !== this._currentTerrain) {
+      this._currentTerrain = terrain;
 
-      const color = terrain?.smokeColor ?? terrain?.color ?? TERRAIN_TYPES.PACKED_DIRT.color;
+      const color = terrain.smokeColor ?? terrain.color ?? TERRAIN_TYPES.PACKED_DIRT.color;
       this.setDriftColor(color);
       this.setRoosterColor(color);
       this.setLandingDustColor(color);
@@ -425,7 +438,7 @@ export class ParticleEffects {
     // riding the painted ground: the depth query is XZ-only, so without that gate
     // a truck jumping over a lake, or crossing a bridge above one, would splash.
     const waterDepth = terrain ? this._waterDepthUnderTruck() : 0;
-    const isInWater = !!terrain && (waterDepth > SPLASH_MIN_DEPTH || terrainName === 'water');
+    const isInWater = !!terrain && (waterDepth > SPLASH_MIN_DEPTH || terrainName === 'water' || terrain.puddle);
     const isInMud = terrainName === 'mud';
     // A mud puddle deep enough to actually be drawn as a pool (not just dry
     // slippery mud) — gates the wake field below, kept separate from isInMud
@@ -455,6 +468,12 @@ export class ParticleEffects {
     } else {
       for (const p of this.mudSplashParticles) p.emitRate = 0;
     }
+
+    // Snow sprays harder the more the truck is sliding.
+    const snowRate = terrain?.snow && isGrounded && speed > 1
+      ? Math.min(speed, 25) * 28 * (1 + Math.min(1, state.slipAngle * 2)) * effectiveScale
+      : 0;
+    for (const p of this.snowSprayParticles) p.emitRate = snowRate;
 
     // Mud gets the same reactive wake ripples as water (see WaterSurfacePlugin
     // in water-shader.js) without picking up water's blue splash spray — that's

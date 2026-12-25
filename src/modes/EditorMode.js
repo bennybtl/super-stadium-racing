@@ -9,6 +9,7 @@ import {
   applySteepGrassTerrainRemap,
   applySteepWaterTerrainRemap,
 } from "../world/terrain-utils.js";
+import { bakeShoreMask } from "../world/shoreline.js";
 
 /**
  * EditorMode – track editing interface.
@@ -196,6 +197,7 @@ export class EditorMode extends BaseMode {
       console.debug('[EditorMode] rebuildTerrainTexture: re-baking...', flags);
       if (flags.grid) {
         syncTerrainGrid();
+        bakeShoreMask(terrainManager, currentTrack);
         updateTerrainIdTexture(terrainIdTex, terrainManager);
         // A tunnel floor takes after the ground at its start.
         if (currentTrack.features.some((f) => f.type === 'tunnel')) rebuild.tunnel(null);
@@ -252,6 +254,9 @@ export class EditorMode extends BaseMode {
       // Same for the wake field: its bounds come from the bodies that just moved.
       // It disposes the previous one, so this does not stack up observers.
       createWakeField(currentTrack, scene);
+      // And the soaked ground round their edges.
+      bakeShoreMask(terrainManager, currentTrack);
+      updateTerrainIdTexture(terrainIdTex, terrainManager);
     };
     const waterRebuild = debounced(_rebuildWaterNow, 120);
     rebuild.water = (immediate = false) => {

@@ -13,7 +13,7 @@ import { featureFootprint } from "../world/feature-geometry.js";
  * `level - terrainHeight`.
  *
  * The height field is sampled from the *ground mesh lattice* (bilinear), not
- * from `track.getHeightAt` directly, so the waterline matches the terrain the
+ * from `track.getBedHeightAt` directly, so the waterline matches the terrain the
  * player actually sees. The ground mesh is a coarse grid (Track.getGroundLattice);
  * tracing the analytic field instead puts the shoreline where the terrain
  * would be if it were smooth, which is not where it is drawn.
@@ -23,7 +23,7 @@ import { featureFootprint } from "../world/feature-geometry.js";
 
 /**
  * Bilinear sampler over the ground lattice. Lattice nodes are filled in lazily
- * from `track.getHeightAt` (the same call SceneBuilder uses to displace the
+ * from `track.getBedHeightAt` (what SceneBuilder uses to displace the
  * ground vertices), so a body only pays for the nodes it actually touches and
  * bodies sharing a region share the cache.
  */
@@ -40,7 +40,7 @@ export function createTerrainSampler(track) {
   const node = (i, j) => {
     const k = j * n + i;
     if (!known[k]) {
-      nodes[k] = track.getHeightAt(minX + i * cellX, minZ + j * cellZ);
+      nodes[k] = track.getBedHeightAt(minX + i * cellX, minZ + j * cellZ);
       known[k] = 1;
     }
     return nodes[k];
@@ -197,7 +197,7 @@ function featureInteriorPoint(feature, footprint) {
  */
 function featureWaterLevel(track, feature, footprint) {
   const p = featureInteriorPoint(feature, footprint);
-  const ambient = track.getHeightAt(p.x, p.z, (other) => {
+  const ambient = track.getBedHeightAt(p.x, p.z, (other) => {
     if (other === feature) return true;
     // No footprint means we can't tell where it reaches, so it stays in the
     // ambient rather than being assumed to sit inside the pool.
@@ -307,6 +307,44 @@ function createDepthSampler(track, isMatchingFeature) {
 /** Depth of real water (blue lakes/pools) at a point. See createDepthSampler. */
 export function createWaterDepthSampler(track) {
   return createDepthSampler(track, isWaterFeature);
+}
+
+// Where the ground beside a pool is lower than its surface, the ice slopes down
+// to meet it rather than ending in a ledge: metres of drop per metre, and how
+// far out that can reach.
+const ICE_APRON_SLOPE = 0.3;
+const ICE_APRON_REACH = 9;
+
+/**
+ * The track's water, frozen (see Track.setWeather):
+ *   heightAt(x, z)  top of the ice, or -Infinity away from any water. Ice only
+ *                   shows where the bed is below this; a footprint includes its
+ *                   dry banks.
+ *   covers(x, z)    whether a water body's footprint contains the point.
+ */
+export function createIceSampler(track) {
+  const bodies = groupIntoBodies(track, (track?.features ?? []).filter(isWaterFeature));
+  const inBounds = ({ minX, maxX, minZ, maxZ }, x, z, pad) =>
+    x >= minX - pad && x <= maxX + pad && z >= minZ - pad && z <= maxZ + pad;
+  const contains = (body, x, z) =>
+    inBounds(body.bounds, x, z, 0) && body.footprints.some((footprint) => footprint.contains(x, z));
+
+  return {
+    covers: (x, z) => bodies.some((body) => contains(body, x, z)),
+    heightAt(x, z) {
+      let height = -Infinity;
+      for (const body of bodies) {
+        if (body.level <= height || !inBounds(body.bounds, x, z, ICE_APRON_REACH)) continue;
+        if (contains(body, x, z)) {
+          height = body.level;
+          continue;
+        }
+        const dist = Math.min(...body.footprints.map((footprint) => footprint.distanceOutside(x, z)));
+        if (dist < ICE_APRON_REACH) height = Math.max(height, body.level - dist * ICE_APRON_SLOPE);
+      }
+      return height;
+    },
+  };
 }
 
 /** Depth of a muddy-water pool at a point. See createDepthSampler. */

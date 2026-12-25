@@ -3,7 +3,7 @@
  */
 
 import { TERRAIN_TYPES } from "./terrain.js";
-import { expandPolyline } from "../utils/polyline-utils.js";
+import { distToPolyline, expandPolyline } from "../utils/polyline-utils.js";
 import { createWaterDepthSampler } from "../objects/water-field.js";
 import { clamp, lerp, smoothstep } from "../utils/math-utils.js";
 import { bridgeDeckHeightAt } from "./feature-geometry.js";
@@ -246,6 +246,8 @@ export function applySteepGrassTerrainRemap(terrainManager, track, options = {})
   }
 }
 
+/** Per-cell texels: R = terrain type index, G = the weather mask
+ *  (winter: snow depth, rain: puddles), B = nearness to a wet edge (shoreline.js). */
 export function buildTerrainIdTexturePixelData(terrainManager) {
   const n = terrainManager.cellsPerSide;
   const data = new Uint8Array(n * n * 4);
@@ -256,8 +258,8 @@ export function buildTerrainIdTexturePixelData(terrainManager) {
       const typeIndex = cell ? (TERRAIN_TYPE_INDEX.get(cell.name) ?? 0) : 0;
       const base = (row * n + col) * 4;
       data[base] = typeIndex;
-      data[base + 1] = 0;
-      data[base + 2] = 0;
+      data[base + 1] = terrainManager.weatherMask?.[row * n + col] ?? 0;
+      data[base + 2] = terrainManager.shoreMask?.[row * n + col] ?? 0;
       data[base + 3] = 255;
     }
   }

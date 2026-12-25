@@ -25,10 +25,10 @@ export class PracticeMode extends DriveMode {
     this.musicManager = null;
   }
 
-  async setup({ trackKey, vehicleKey = 'baja', playerColorKey = null, reverse = false, night = false }) {
+  async setup({ trackKey, vehicleKey = 'baja', playerColorKey = null, reverse = false, night = false, weather = 'clear' }) {
     const { menuManager } = this.controller;
 
-    const built = await this.buildDriveScene(trackKey, { night, reverse });
+    const built = await this.buildDriveScene(trackKey, { night, weather, reverse });
     const {
       scene, cameraController, shadows, currentTrack, checkpointManager, obstacleManager, pickupManager,
     } = built;

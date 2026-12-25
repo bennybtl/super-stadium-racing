@@ -54,10 +54,10 @@ export class RaceMode extends DriveMode {
     this._race = null; // everything setup() builds — see the class comment
   }
 
-  async setup({ trackKey, laps, aiCount = 9, vehicleKey = 'baja', aiVehicleKey = 'random', playerColorKey = null, reverse = false, night = false, championship = null }) {
+  async setup({ trackKey, laps, aiCount = 9, vehicleKey = 'baja', aiVehicleKey = 'random', playerColorKey = null, reverse = false, night = false, weather = 'clear', championship = null }) {
     const { menuManager } = this.controller;
 
-    const built = await this.buildDriveScene(trackKey, { night, reverse });
+    const built = await this.buildDriveScene(trackKey, { night, weather, reverse });
     const { scene, shadows, currentTrack, checkpointManager, pickupManager } = built;
     this.scene = scene;
     const frameProfiler = this.initFrameProfiler('RaceMode');

@@ -20,14 +20,18 @@ const TEXTURE_MEAN = {
   weedy_grass: [0.439, 0.471, 0.259],
 };
 
-export function groundColor(terrain) {
+// Matches terrainWetDarken in ground-shader.js.
+const WET_DARKEN = 0.68;
+
+export function groundColor(terrain, wet = false) {
   const flat = terrain?.color ?? TERRAIN_COLORS.packed_dirt;
   const tex = TEXTURE_MEAN[terrain?.name ?? "packed_dirt"];
+  const shade = wet ? WET_DARKEN : 1;
   const k = tex ? (terrain?.diffuseTextureOpacity ?? 0.5) : 0;
   return [
-    flat.r + ((tex?.[0] ?? 0) - flat.r) * k,
-    flat.g + ((tex?.[1] ?? 0) - flat.g) * k,
-    flat.b + ((tex?.[2] ?? 0) - flat.b) * k,
+    (flat.r + ((tex?.[0] ?? 0) - flat.r) * k) * shade,
+    (flat.g + ((tex?.[1] ?? 0) - flat.g) * k) * shade,
+    (flat.b + ((tex?.[2] ?? 0) - flat.b) * k) * shade,
   ];
 }
 

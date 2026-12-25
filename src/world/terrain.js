@@ -1,10 +1,13 @@
 import { Color3 } from "@babylonjs/core";
 import { TERRAIN_COLORS } from "../constants";
 
-// Terrain types with their properties
+// Terrain types with their properties.
+// `snowCover` is winter mode's snow: 1 is a full blanket, anything less is
+// patches (cleared along the racing line), missing is none.
 export const TERRAIN_TYPES = {
   ASPHALT: {
     name: "asphalt",
+    snowCover: 0.45,
     gripMultiplier: 3.8,    // Best grip
     color: TERRAIN_COLORS.asphalt,
     smokeColor: new Color3(0.9, 0.9, 0.9), // Light gray smoke
@@ -20,6 +23,7 @@ export const TERRAIN_TYPES = {
   },
   PACKED_DIRT: {
     name: "packed_dirt",
+    snowCover: 0.55,
     gripMultiplier: 2.0,    // Baseline
     color: TERRAIN_COLORS.packed_dirt,
     dustIntensity: 0.25,     // Compacted — light haze
@@ -34,6 +38,7 @@ export const TERRAIN_TYPES = {
   },
   LOAMY_DIRT: {
     name: "loamy_dirt",
+    snowCover: 0.55,
     gripMultiplier: 0.75,    // Slides much more
     color: TERRAIN_COLORS.loamy_dirt,
     dustIntensity: 0.35,      // Loose soil — kicks up readily
@@ -49,6 +54,7 @@ export const TERRAIN_TYPES = {
   },
   LOOSE_DIRT: {
     name: "loose_dirt",
+    snowCover: 0.55,
     gripMultiplier: 1.5,    // Slides more
     color: TERRAIN_COLORS.loose_dirt,
     dustIntensity: 0.35,      // Loose — kicks up readily
@@ -99,6 +105,7 @@ export const TERRAIN_TYPES = {
   },
   ROCKY: {
     name: "rocky",
+    snowCover: 0.55,
     gripMultiplier: 1.0,     // Unpredictable rocky surface
     color: TERRAIN_COLORS.rocky, // Dark reddish-brown rock
     dustIntensity: 0.2,      // Grit and rock powder
@@ -113,6 +120,7 @@ export const TERRAIN_TYPES = {
   },
   GRASS: {
     name: "grass",
+    snowCover: 1,
     gripMultiplier: 0.15,     // Slippery, especially when wet
     color: TERRAIN_COLORS.grass, // Green grass
     dustIntensity: 0.12,     // Light clippings/haze
@@ -135,6 +143,7 @@ export const TERRAIN_TYPES = {
   },
   WEEDYGRASS: {
     name: "weedy_grass",
+    snowCover: 1,
     gripMultiplier: 1.00,     // Not as slick as grass.
     color: TERRAIN_COLORS.loose_dirt,
     roosterTail: 0.5,        // Tires throw a rooster tail under throttle
@@ -146,8 +155,86 @@ export const TERRAIN_TYPES = {
     roughness: 0.3,          // Slightly rough — soft impacts
     specular: 0.04,          // Matte grass
   },
+  // Frozen water. Winter only (see Track.setWeather), never painted. Last,
+  // so the other types keep their texture indices.
+  ICE: {
+    name: "ice",
+    snowCover: 0.3,          // Drifts blown across it
+    gripMultiplier: 0.3,     // Slick
+    color: TERRAIN_COLORS.ice,
+    smokeColor: new Color3(0.9, 0.95, 1.0), // Ice shavings
+    dustIntensity: 0.05,
+    dragMultiplier: 0.3,     // Nothing slows you down
+    roughness: 0,
+    specular: 0.5,           // Glossy
+  },
 
 };
+
+// How rain changes a terrain. Puddles are slicker still, and drag at the wheels.
+const WET_GRIP = 0.82;
+const PUDDLE_GRIP = 0.55;
+const PUDDLE_DRAG = 0.8;
+
+const _wetTerrains = new Map([[false, new WeakMap()], [true, new WeakMap()]]);
+
+/**
+ * The rained-on version of a terrain type, or of a puddle lying on it. Same name
+ * as the original, so lookups by name still work. Water is wet already.
+ */
+export function wetTerrain(type, puddle = false) {
+  if (type.name === "water") return type;
+  const cache = _wetTerrains.get(puddle);
+  let wet = cache.get(type);
+  if (!wet) {
+    wet = {
+      ...type,
+      gripMultiplier: type.gripMultiplier * (puddle ? PUDDLE_GRIP : WET_GRIP),
+      // For the AI's corner speeds. Puddles count as plain wet ground: they are
+      // too short to brake for.
+      dryGrip: type.gripMultiplier,
+      weatherGrip: WET_GRIP,
+      dragMultiplier: type.dragMultiplier + (puddle ? PUDDLE_DRAG : 0),
+      dustIntensity: 0,
+      roosterTail: puddle ? 0 : type.roosterTail,
+      smokeColor: type.smokeColor ?? type.color.scale(0.6),
+      puddle,
+    };
+    cache.set(type, wet);
+  }
+  return wet;
+}
+
+// Lying snow. The cap is because what is buried stops mattering: asphalt under
+// snow is no grippier than dirt under snow.
+const SNOW_GRIP = 0.7;
+const SNOW_MAX_GRIP = 1.2;
+const SNOW_DRAG = 0.6;
+const SNOW_SPRAY_COLOR = new Color3(0.92, 0.95, 1.0);
+
+const _snowTerrains = new WeakMap();
+
+/** A terrain type under snow. Same name as the original. Snow on ice is only a dusting. */
+export function snowTerrain(type) {
+  if (type === TERRAIN_TYPES.ICE) return type;
+  let snowy = _snowTerrains.get(type);
+  if (!snowy) {
+    const gripMultiplier = Math.min(type.gripMultiplier * SNOW_GRIP, SNOW_MAX_GRIP);
+    snowy = {
+      ...type,
+      gripMultiplier,
+      dryGrip: type.gripMultiplier,
+      weatherGrip: gripMultiplier / type.gripMultiplier,
+      dragMultiplier: type.dragMultiplier + SNOW_DRAG,
+      dustIntensity: 0.6, // powder haze and landing poofs
+      roosterTail: 0,     // the snow spray replaces it
+      smokeColor: SNOW_SPRAY_COLOR,
+      snow: true,
+    };
+    _snowTerrains.set(type, snowy);
+  }
+  return snowy;
+}
 
 export class TerrainManager {
   constructor(gridSize = 80, cellSize = 2, worldWidth = gridSize, worldDepth = gridSize) {

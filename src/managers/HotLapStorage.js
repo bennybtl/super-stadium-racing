@@ -5,6 +5,7 @@
 // self-describing (the leaderboard may mix vehicles) and its ghost can be
 // rebuilt to look like the truck that set it.
 
+import { WEATHERS } from "../constants.js";
 import { setItemEvictingCosmetics } from "../utils/storage.js";
 
 const STORAGE_PREFIX = "hotlap_laps_";
@@ -13,6 +14,25 @@ const STORAGE_PREFIX = "hotlap_laps_";
 const REVERSE_SUFFIX = "::rev";
 export const HOT_LAP_SCHEMA_VERSION = 3;
 export const MAX_HOT_LAP_RECORDS = 5;
+
+/**
+ * The key a track's laps are saved under in the given weather. Ice and rain
+ * change the driving, so their laps are filed as if on a track of their own.
+ */
+export function hotLapTrackKey(trackKey, weather = 'clear') {
+  return weather === 'clear' ? trackKey : `${trackKey}::${weather}`;
+}
+
+/** Undo hotLapTrackKey: { trackKey, weather }. */
+export function parseHotLapTrackKey(key) {
+  const weather = WEATHERS.find((w) => key.endsWith(`::${w.value}`))?.value;
+  return weather ? { trackKey: key.slice(0, -weather.length - 2), weather } : { trackKey: key, weather: 'clear' };
+}
+
+/** Name for a leaderboard's weather, empty for the ordinary clear one. */
+export function hotLapWeatherLabel(weather) {
+  return weather === 'clear' ? '' : WEATHERS.find((w) => w.value === weather)?.label ?? '';
+}
 
 function storageKey(trackKey, reverse = false) {
   return STORAGE_PREFIX + trackKey + (reverse ? REVERSE_SUFFIX : '');

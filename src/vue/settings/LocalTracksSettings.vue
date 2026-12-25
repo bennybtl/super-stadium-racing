@@ -59,7 +59,8 @@
 <script setup>
 import { ref } from 'vue';
 import ConfirmDialog from '../ConfirmDialog.vue';
-import { deleteHotLapRecords } from '../../managers/HotLapStorage.js';
+import { WEATHERS } from '../../constants.js';
+import { deleteHotLapRecords, hotLapTrackKey } from '../../managers/HotLapStorage.js';
 import { removeImage } from '../../managers/TrackStore.js';
 import { useMenuStore } from '../stores/menu.js';
 
@@ -120,8 +121,10 @@ async function onConfirmDelete() {
   } else {
     if (trackLoader) trackLoader.removeTrack(t.key);
     if (t.image) removeImage(t.image);
-    deleteHotLapRecords(t.key, false);
-    deleteHotLapRecords(t.key, true);
+    for (const { value: weather } of WEATHERS) {
+      deleteHotLapRecords(hotLapTrackKey(t.key, weather), false);
+      deleteHotLapRecords(hotLapTrackKey(t.key, weather), true);
+    }
   }
 
   pendingDelete.value = null;

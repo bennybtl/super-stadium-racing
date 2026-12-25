@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { Track } from "../src/world/track.js";
+import { TERRAIN_TYPES, TerrainManager, snowTerrain, wetTerrain } from "../src/world/terrain.js";
+import { applySnow, SNOW_EDGE } from "../src/world/snow.js";
+import { cornerGripFactor } from "../src/ai/controllers/AIPathPlanner.js";
+import { applyRain } from "../src/world/puddles.js";
+import { bakeShoreMask } from "../src/world/shoreline.js";
+import { createWaterDepthSampler } from "../src/objects/water-field.js";
+import { hotLapTrackKey, parseHotLapTrackKey } from "../src/managers/HotLapStorage.js";
+
+const pond = () => {
+  const track = new Track("Pond");
+  track.features.push({
+    type: "hill", centerX: 0, centerZ: 0, radiusX: 20, radiusZ: 20, height: -4,
+    terrainType: TERRAIN_TYPES.WATER,
+  });
+  return track;
+};
+
+describe("winter", () => {
+  it("freezes a pond into a flat drivable sheet, and thaws again", () => {
+    const track = pond();
+    const bed = track.getHeightAt(0, 0);
+    track.setWeather("winter");
+    const ice = track.getHeightAt(0, 0);
+    expect(ice).toBeGreaterThan(bed + 1);
+    expect(track.getHeightAt(3, -2)).toBe(ice);
+    expect(track.getTerrainTypeAt(0, 0)).toBe(TERRAIN_TYPES.ICE);
+    expect(track.getHeightAt(50, 50)).toBeCloseTo(0);
+    track.setWeather("clear");
+    expect(track.getHeightAt(0, 0)).toBe(bed);
+    expect(track.getTerrainTypeAt(0, 0)).toBe(TERRAIN_TYPES.WATER);
+  });
+
+  it("slows rivals' corners on ice", () => {
+    expect(cornerGripFactor(TERRAIN_TYPES.ICE)).toBeLessThan(0.5);
+    expect(cornerGripFactor(TERRAIN_TYPES.PACKED_DIRT)).toBe(1);
+  });
+
+  it("leaves no water on any shipped track, and never lowers the ground", () => {
+    const dir = new URL("../src/tracks/", import.meta.url);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const track = Track.fromJSON(readFileSync(new URL(file, dir), "utf8"));
+      track.setWeather("winter");
+      for (let x = -track.width / 2; x <= track.width / 2; x += 4) {
+        for (let z = -track.depth / 2; z <= track.depth / 2; z += 4) {
+          expect(track.getTerrainTypeAt(x, z)?.name, file).not.toBe("water");
+          expect(track.getHeightAt(x, z)).toBeGreaterThanOrEqual(track.getBedHeightAt(x, z));
+        }
+      }
+    }
+  });
+
+  it("puts no ice ledge across a racing line", () => {
+    const dir = new URL("../src/tracks/", import.meta.url);
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".json"))) {
+      const track = Track.fromJSON(readFileSync(new URL(file, dir), "utf8")).setWeather("winter");
+      const points = track.features.find((f) => f.type === "aiPath")?.points ?? [];
+      points.forEach((a, i) => {
+        const b = points[(i + 1) % points.length];
+        const length = Math.hypot(b.x - a.x, b.z - a.z);
+        let prev = null;
+        for (let d = 0; d < length; d += 0.5) {
+          const x = a.x + ((b.x - a.x) * d) / length, z = a.z + ((b.z - a.z) * d) / length;
+          const here = { y: track.getHeightAt(x, z), bed: track.getBedHeightAt(x, z) };
+          // Only steps the ice adds: the ground may be steep in its own right.
+          if (prev) {
+            const added = Math.abs(here.y - prev.y) - Math.abs(here.bed - prev.bed);
+            expect(added, `${file} at ${x.toFixed(1)}, ${z.toFixed(1)}`).toBeLessThan(0.25);
+          }
+          prev = here;
+        }
+      });
+    }
+  });
+
+  const snowOn = (track, type) => {
+    const terrain = new TerrainManager(180, 1, 180, 180);
+    terrain.grid.fill(type);
+    applySnow(terrain, track.setWeather("winter"));
+    return terrain;
+  };
+  const loop = () => {
+    const track = new Track("Loop");
+    track.features.push({ type: "aiPath", points: [{ x: -40, z: -40 }, { x: 40, z: -40 }, { x: 40, z: 40 }, { x: -40, z: 40 }] });
+    return track;
+  };
+
+  it("clears patchy snow along the racing line, including its closing segment", () => {
+    const terrain = snowOn(loop(), TERRAIN_TYPES.PACKED_DIRT);
+    for (let d = -40; d <= 40; d++) {
+      expect(terrain.getTerrainAt({ x: d, z: -40 }).snow).toBeUndefined();
+      expect(terrain.getTerrainAt({ x: -40, z: d }).snow).toBeUndefined();
+    }
+    const share = terrain.grid.filter((t) => t.snow).length / terrain.grid.length;
+    expect(share).toBeGreaterThan(0.3);
+    expect(share).toBeLessThan(0.8);
+  });
+
+  it("blankets grass, racing line and all, and agrees with what is drawn", () => {
+    expect(snowOn(loop(), TERRAIN_TYPES.GRASS).grid.every((t) => t.snow)).toBe(true);
+    const dirt = snowOn(loop(), TERRAIN_TYPES.PACKED_DIRT);
+    dirt.grid.forEach((t, k) => expect(!!t.snow).toBe(dirt.weatherMask[k] >= SNOW_EDGE * 255));
+  });
+
+  it("makes snow slicker and slower than the ground, and rivals slow for it", () => {
+    for (const type of [TERRAIN_TYPES.PACKED_DIRT, TERRAIN_TYPES.ASPHALT, TERRAIN_TYPES.GRASS]) {
+      const snowy = snowTerrain(type);
+      expect(snowy.gripMultiplier).toBeLessThan(type.gripMultiplier);
+      expect(snowy.dragMultiplier).toBeGreaterThan(type.dragMultiplier);
+      expect(cornerGripFactor(snowy)).toBeLessThan(cornerGripFactor(type));
+    }
+    expect(snowTerrain(TERRAIN_TYPES.ICE)).toBe(TERRAIN_TYPES.ICE);
+  });
+
+  it("files winter laps apart from summer ones", () => {
+    expect(hotLapTrackKey("pig_bog", "winter")).not.toBe(hotLapTrackKey("pig_bog"));
+    expect(parseHotLapTrackKey(hotLapTrackKey("pig_bog", "winter"))).toEqual({ trackKey: "pig_bog", weather: "winter" });
+  });
+});
+
+describe("rain", () => {
+  const rainOn = (track, seed) => {
+    track.setWeather("rain", seed);
+    const terrain = new TerrainManager(180, 1, 180, 180);
+    for (let i = 0; i < terrain.grid.length; i++) {
+      const x = (i % 180) - 89.5, z = Math.floor(i / 180) - 89.5;
+      terrain.grid[i] = track.getTerrainTypeAt(x, z);
+    }
+    applyRain(terrain, track);
+    return terrain;
+  };
+  const puddles = (terrain) => terrain.grid.filter((t) => t.puddle).length;
+
+  it("makes ground slicker, puddles slicker still, and leaves the originals alone", () => {
+    const dry = TERRAIN_TYPES.PACKED_DIRT;
+    const before = dry.gripMultiplier;
+    expect(wetTerrain(dry).gripMultiplier).toBeLessThan(before);
+    expect(wetTerrain(dry, true).gripMultiplier).toBeLessThan(wetTerrain(dry).gripMultiplier);
+    expect(wetTerrain(dry).name).toBe(dry.name);
+    expect(dry.gripMultiplier).toBe(before);
+    expect(wetTerrain(TERRAIN_TYPES.WATER)).toBe(TERRAIN_TYPES.WATER);
+  });
+
+  it("slows rivals' corners on every surface", () => {
+    for (const type of [TERRAIN_TYPES.PACKED_DIRT, TERRAIN_TYPES.ASPHALT, TERRAIN_TYPES.GRASS]) {
+      expect(cornerGripFactor(wetTerrain(type))).toBeLessThan(cornerGripFactor(type));
+    }
+  });
+
+  it("scatters the same puddles for a seed and different ones for another", () => {
+    const a = rainOn(pond(), 1);
+    expect(puddles(a)).toBeGreaterThan(50);
+    expect(rainOn(pond(), 1).weatherMask).toEqual(a.weatherMask);
+    expect(rainOn(pond(), 2).weatherMask).not.toEqual(a.weatherMask);
+  });
+
+  it("keeps puddles out of standing water and off slopes", () => {
+    const terrain = rainOn(pond(), 1);
+    expect(terrain.getTerrainAt({ x: 0, z: 0 })).toBe(TERRAIN_TYPES.WATER);
+    const ramp = new Track("Ramp");
+    ramp.getHeightAt = (x) => x * 0.3;
+    expect(puddles(rainOn(ramp, 1))).toBe(0);
+  });
+});
+
+describe("soaked edges", () => {
+  const maskOf = (track, terrain = new TerrainManager(180, 1, 180, 180)) => {
+    bakeShoreMask(terrain, track);
+    return (x, z) => terrain.shoreMask[Math.floor(z + 90) * 180 + Math.floor(x + 90)];
+  };
+
+  it("rings a pool at its waterline, and not once frozen", () => {
+    const track = pond();
+    const depthAt = createWaterDepthSampler(track);
+    let shore = 0;
+    while (depthAt(shore, 0) > 0) shore += 0.1;
+    const at = maskOf(track);
+    expect(at(shore, 0)).toBeGreaterThan(150);
+    expect(at(shore + 5, 0)).toBe(0);
+    expect(at(0, 0)).toBe(0);
+    expect(maskOf(track.setWeather("winter"))(shore, 0)).toBe(0);
+  });
+
+  it("rings mud painted on flat ground", () => {
+    const terrain = new TerrainManager(180, 1, 180, 180);
+    for (let r = 80; r < 100; r++) for (let c = 80; c < 100; c++) terrain.setTerrainCell(c, r, TERRAIN_TYPES.MUD);
+    const at = maskOf(new Track("Flat"), terrain);
+    expect(at(10.5, 0)).toBeGreaterThan(150);
+    expect(at(9.5, 0)).toBeGreaterThan(150);
+    expect(at(0, 0)).toBe(0);
+    expect(at(15, 0)).toBe(0);
+  });
+});

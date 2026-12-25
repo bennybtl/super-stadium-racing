@@ -15,6 +15,7 @@ import {
 } from "./feature-geometry.js";
 import { usePrimaryTerrainWithBlend } from "./terrain-blend-utils.js";
 import { tunnelPath, tunnelCutReach, cutTunnelHeight } from "./tunnel-geometry.js";
+import { createIceSampler } from "../objects/water-field.js";
 import { DEFAULT_BORDER_WALL } from "../objects/BorderWall.js";
 
 const TRACK_SCHEMA_VERSION = 3;
@@ -192,6 +193,11 @@ export class Track {
     // applyDisplaySettings.
     this.stadiumLighting = false;
     this._reverse = false;
+    // See setWeather().
+    this.weather = "clear";
+    this.weatherSeed = 0;
+    // In winter, the frozen water (createIceSampler); otherwise null.
+    this._ice = null;
   }
 
   /**
@@ -209,6 +215,32 @@ export class Track {
   setReverse(reverse) {
     this._reverse = !!reverse;
     return this;
+  }
+
+  /**
+   * Per-race weather: "clear", "rain" or "winter" (WEATHERS in constants.js).
+   *
+   * Rain wets the terrain grid and scatters puddles, placed by `seed`, when the
+   * grid is built (see puddles.js).
+   *
+   * Winter freezes the track's water: getHeightAt()/getTerrainTypeAt() then
+   * answer with the ice sheet, so the ground mesh, physics and AI all treat it as ground.
+   * Call after setReverse(). The water levels are read once here, so later edits
+   * to `features` need another call.
+   */
+  setWeather(weather, seed = 0) {
+    this.weather = weather;
+    this.weatherSeed = seed;
+    this._ice = weather === "winter" ? createIceSampler(this) : null;
+    return this;
+  }
+
+  get isWinter() {
+    return this.weather === "winter";
+  }
+
+  get isRaining() {
+    return this.weather === "rain";
   }
 
   get isReversed() {
@@ -294,13 +326,20 @@ export class Track {
     return slopeDeg;
   }
 
-  // Get the height at a world position. `skip` optionally drops features from the
+  // Height of the surface at a world position: the ground, or in winter the ice
+  // over any water there.
+  getHeightAt(x, z) {
+    const bed = this.getBedHeightAt(x, z);
+    return this._ice ? Math.max(bed, this._ice.heightAt(x, z)) : bed;
+  }
+
+  // Get the ground height at a world position, under any water. `skip` optionally drops features from the
   // sum — the water builder uses it to read the ambient ground under a pool with
   // the pool itself, and anything sitting inside it, taken out.
   //
   // The additive features' sum (_uncutHeightAt), then each tunnel's cuttings,
   // which cap it rather than add to it (see tunnel-geometry.js).
-  getHeightAt(x, z, skip = null) {
+  getBedHeightAt(x, z, skip = null) {
     let h = this._uncutHeightAt(x, z, skip);
     for (const feature of this.features) {
       if (feature?.type !== "tunnel") continue;
@@ -726,6 +765,16 @@ export class Track {
   }
 
   getTerrainTypeAt(x, z) {
+    const painted = this._paintedTerrainTypeAt(x, z);
+    if (!this._ice) return painted;
+    if (this._ice.heightAt(x, z) > this.getBedHeightAt(x, z)) return TERRAIN_TYPES.ICE;
+    if ((painted?.name ?? painted) !== "water") return painted;
+    // Water paint: a pool's dry banks are bare ground; anywhere else it's
+    // standing in for water, so it freezes.
+    return this._ice.covers(x, z) ? TERRAIN_TYPES.PACKED_DIRT : TERRAIN_TYPES.ICE;
+  }
+
+  _paintedTerrainTypeAt(x, z) {
     // Check features in reverse order so later additions take priority
     for (let i = this.features.length - 1; i >= 0; i--) {
       const feature = this._resolveFeature(this.features[i]);

@@ -11,6 +11,8 @@ import { TERRAIN_TYPES } from "../world/terrain.js";
 import { _smoothstep, _getTerrainSlopeDegAt as _getTerrainSlopeDeg } from "../world/terrain-utils.js";
 import { bakeAiPathWear } from "../world/terrain-utils.js";
 import { resampleWrapped } from "../world/terrain-blend-utils.js";
+import { PUDDLE_EDGE } from "../world/puddles.js";
+import { SNOW_EDGE } from "../world/snow.js";
 import { TUNNEL_BORE_DISCARD_ABOVE } from "../world/tunnel-geometry.js";
 
 const _terrainTypeList = Object.values(TERRAIN_TYPES);
@@ -490,6 +492,14 @@ function _buildDetailParamsGlsl() {
   return lines.join('\n');
 }
 
+/** GLSL for each type's winter snow cover (TERRAIN_TYPES.snowCover). */
+function _buildSnowCoverGlsl() {
+  return _terrainTypeList
+    .map((t, i) => `      if (typeIndex < ${(i + 0.5).toFixed(1)}) return ${Number(t?.snowCover ?? 0).toFixed(3)};`)
+    .concat('      return 0.0;')
+    .join('\n');
+}
+
 // Half-width, in noise units (0–1), of the crossfade between two variants.
 const DETAIL_VARIANT_FADE = 0.03;
 
@@ -831,6 +841,29 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
   float _terrainIds[9];
   vec2 _terrainIdsCell = vec2(-1.0);
 
+  #ifdef TERRAIN_WINTER
+  // Lit albedo of snow. Well under 1: winter daylight sums to about 1.8, so
+  // anything brighter clips to flat white and loses its shading.
+  const vec3 terrainSnowColor = vec3(0.50, 0.53, 0.57);
+  const float terrainSnowRelief = 0.22;     // lit thickness of lying snow, metres
+  const float terrainSnowMarkRelief = 0.24; // groove depth of a track in it
+  // Blended winter ground for this fragment: x = snow depth (snow lies from
+  // SNOW_EDGE up, see snow.js), y = share of ice.
+  vec2 _terrainWinter = vec2(0.0);
+  float _snowCover(float typeIndex) {
+__TERRAIN_SNOW_COVER__
+  }
+  #endif
+  #ifdef TERRAIN_RAIN
+  const float terrainWetDarken = 0.68; // wet ground's brightness against dry
+  const float terrainWetGloss = 0.14;  // specular added by the wet film
+  // Lit colour of the overcast sky mirrored in puddles.
+  const vec3 terrainPuddleSky = vec3(0.40, 0.45, 0.50);
+  // Blended puddle strength for this fragment; the shore is at PUDDLE_EDGE.
+  float _terrainPuddle = 0.0;
+  #endif
+  // Blended nearness to the edge of water or mud, 1 on it (see shoreline.js).
+  float _terrainShore = 0.0;
   float _decodeTerrainId(vec4 encoded) {
       return floor(encoded.r * 255.0 + 0.5);
   }
@@ -876,6 +909,57 @@ __TERRAIN_DETAIL_VARIANTS__
           mix(_variantHash(i + o + vec2(0.0, 1.0)), _variantHash(i + o + vec2(1.0, 1.0)), f.x),
           f.y);
   }
+  #ifdef TERRAIN_RAIN
+  // Surface slope of raindrop rings: two layers of cells, each growing one ring
+  // at a time from a spot that moves every cycle.
+  vec2 _rainRipples(vec2 worldXZ) {
+      vec2 slope = vec2(0.0);
+      for (int i = 0; i < 2; i++) {
+        vec2 p = worldXZ * 1.5 + float(i) * 7.3;
+        vec2 cell = floor(p);
+        float t = terrainTime * 1.25 + _variantHash(cell + float(i) * 31.0);
+        float cycle = floor(t);
+        t -= cycle;
+        vec2 centre = 0.3 + 0.4 * vec2(_variantHash(cell + cycle * 0.37), _variantHash(cell + cycle * 0.73 + 5.1));
+        vec2 d = p - cell - centre;
+        float r = length(d);
+        float x = (r - t * 0.3) / 0.05;
+        slope += d / max(r, 0.001) * x * exp(-x * x) * (1.0 - t);
+      }
+      return slope;
+  }
+  #endif
+  #ifdef TERRAIN_WINTER
+  // Two octaves of value noise, 0–1. scale = patches per metre.
+  float _winterNoise(vec2 p, float scale) {
+      return _variantNoise(p * scale, 3.0) * 0.65 + _variantNoise(p * scale * 3.7, 5.0) * 0.35;
+  }
+  // Snow depth for a cover amount, as snow.js: for the outskirts, past the grid.
+  float _snowDepth(float amount, vec2 worldXZ) {
+      if (amount <= 0.0) return 0.0;
+      return clamp(${SNOW_EDGE.toFixed(3)} + (_winterNoise(worldXZ, 0.22) - mix(1.12, -0.12, amount)) * 2.5, 0.0, 1.0);
+  }
+  // Ice: cloudy blue, crossed by pale cracks along the borders of warped
+  // Voronoi plates.
+  vec3 _iceColor(vec3 base, vec2 worldXZ) {
+      vec2 p = worldXZ / 7.0 + (_winterNoise(worldXZ, 0.35) - 0.5) * 0.5;
+      vec2 cell = floor(p);
+      float d1 = 8.0;
+      float d2 = 8.0;
+      for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+          vec2 c = cell + vec2(float(x), float(y));
+          float d = distance(p, c + vec2(_variantHash(c), _variantHash(c + 19.7)));
+          if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; }
+        }
+      }
+      // At least a pixel wide, fading as it is stretched past its real width.
+      float width = max(0.02, (length(_terrainDx) + length(_terrainDy)) / 7.0);
+      float crack = (1.0 - smoothstep(0.0, width, d2 - d1)) * min(1.0, 0.04 / width);
+      vec3 rgb = base * mix(0.75, 1.2, _winterNoise(worldXZ + 40.0, 0.12));
+      return mix(rgb, terrainSnowColor, crack * 0.7);
+  }
+  #endif
   vec4 _sampleDetail(float typeIndex, vec2 worldXZ) {
       vec4 params = _detailParams(typeIndex);
       vec2 uv = worldXZ / params.x;
@@ -958,11 +1042,28 @@ __TERRAIN_DETAIL_VARIANTS__
           vec2 nc = clamp(cell + vec2(float(dx), float(dy)), vec2(0.0), vec2(nm));
           vec2 delta = nc + 0.5 - coord;
           weights[k] = exp(-dot(delta, delta) * invTwoSigma2);
-          _terrainIds[k] = _decodeTerrainId(texture2D(terrainIdSampler, (nc + 0.5) / n));
+          vec4 texel = texture2D(terrainIdSampler, (nc + 0.5) / n);
+          _terrainIds[k] = _decodeTerrainId(texel);
           totalW += weights[k];
+          _terrainShore += weights[k] * texel.b;
+          #ifdef TERRAIN_RAIN
+          _terrainPuddle += weights[k] * texel.g;
+          #endif
+          #ifdef TERRAIN_WINTER
+          _terrainWinter += weights[k] * vec2(
+            texel.g,
+            abs(_terrainIds[k] - ${_terrainTypeList.indexOf(TERRAIN_TYPES.ICE).toFixed(1)}) < 0.5 ? 1.0 : 0.0);
+          #endif
         }
       }
       _terrainIdsCell = cell;
+      _terrainShore /= totalW;
+      #ifdef TERRAIN_RAIN
+      _terrainPuddle /= totalW;
+      #endif
+      #ifdef TERRAIN_WINTER
+      _terrainWinter /= totalW;
+      #endif
 
       vec4 accum = vec4(0.0);
       vec4 detail = vec4(0.0);
@@ -1028,6 +1129,13 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
       _terrainBlendResult = mix(_terrainBlendResult, _sampleTypeProps(terrainOutsideTypeIndex), _outsideT);
       _terrainDetailResult = mix(_terrainDetailResult, _sampleDetail(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
       _terrainDetailNormalResult = mix(_terrainDetailNormalResult, _sampleDetailNormal(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
+      _terrainShore *= 1.0 - _outsideT;
+      #ifdef TERRAIN_RAIN
+      _terrainPuddle *= 1.0 - _outsideT;
+      #endif
+      #ifdef TERRAIN_WINTER
+      _terrainWinter = mix(_terrainWinter, vec2(_snowDepth(_snowCover(terrainOutsideTypeIndex), vPositionW.xz), 0.0), _outsideT);
+      #endif
     }
   }
   // Lakebed shimmer: the wake field's gradient at this fragment offsets where
@@ -1066,6 +1174,57 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   _terrainRgb = clamp(_terrainRgb * (1.0 + _wearLighten * 0.22), 0.0, 1.0);
   _terrainRgb = clamp(_terrainRgb * (1.0 - _wearDarken  * 0.22), 0.0, 1.0);
   _terrainBlendResult.a = clamp(_terrainBlendResult.a + max(_wearLighten, _wearDarken) * 0.06, 0.0, 1.0);
+  // Soaked ground round water and mud, as round a puddle.
+  {
+    #ifdef TERRAIN_RAIN
+    const float soakDarken = 0.25; // everything is dark already
+    #else
+    const float soakDarken = 0.38;
+    #endif
+    float _soak = smoothstep(0.2, 0.7, _terrainShore + (_variantNoise(vPositionW.xz * 1.3, 9.0) - 0.5) * 0.15);
+    _terrainRgb *= 1.0 - soakDarken * _soak;
+    _terrainBlendResult.a = clamp(_terrainBlendResult.a + 0.14 * _soak, 0.0, 1.0);
+  }
+  float _puddle = 0.0;
+  #ifdef TERRAIN_RAIN
+  {
+    // A little noise roughens the shoreline; the band just outside it is soaked.
+    float _pd = _terrainPuddle + (_variantNoise(vPositionW.xz * 1.3, 9.0) - 0.5) * 0.12;
+    _puddle = smoothstep(${(PUDDLE_EDGE - 0.02).toFixed(3)}, ${(PUDDLE_EDGE + 0.05).toFixed(3)}, _pd) * (1.0 - _waterCover);
+    float _soaked = smoothstep(${(PUDDLE_EDGE - 0.2).toFixed(3)}, ${PUDDLE_EDGE.toFixed(3)}, _pd);
+    float _wet = 1.0 - _waterCover;
+    _terrainRgb *= mix(1.0, terrainWetDarken * (1.0 - 0.25 * _soaked), _wet);
+    _terrainBlendResult.a += terrainWetGloss * _wet * (1.0 + _soaked);
+    // Puddles mirror more sky the flatter you look across them.
+    float _mirror = 0.3 + 0.6 * pow(1.0 - clamp(viewDirectionW.y, 0.0, 1.0), 3.0);
+    _terrainRgb = mix(_terrainRgb, mix(_terrainRgb * 0.7, terrainPuddleSky, _mirror), _puddle);
+    _terrainBlendResult.a = clamp(mix(_terrainBlendResult.a, 0.8, _puddle), 0.0, 1.0);
+  }
+  #endif
+  #ifdef TERRAIN_WINTER
+  if (_terrainWinter.y > 0.0) _terrainRgb = mix(_terrainRgb, _iceColor(_terrainRgb, vPositionW.xz), _terrainWinter.y);
+  // A little noise breaks up the blended cells' edges.
+  float _snowD = _terrainWinter.x + (_winterNoise(vPositionW.xz, 0.9) - 0.5) * 0.24;
+  float _snow = smoothstep(${(SNOW_EDGE - 0.07).toFixed(3)}, ${(SNOW_EDGE + 0.07).toFixed(3)}, _snowD);
+  vec3 _bareRgb = _terrainRgb;
+  // World-space slope of the snow's surface, so patches have rounded banks and a
+  // blanket rolls gently.
+  vec2 _snowSlope = vec2(0.0);
+  {
+    float h = terrainSnowRelief * smoothstep(${(SNOW_EDGE - 0.07).toFixed(3)}, 1.0, _snowD);
+    float hx = dFdx(h);
+    float hy = dFdy(h);
+    float det = _terrainDx.x * _terrainDy.y - _terrainDx.y * _terrainDy.x;
+    if (abs(det) > 1e-9) {
+      _snowSlope = vec2(hx * _terrainDy.y - hy * _terrainDx.y, hy * _terrainDx.x - hx * _terrainDy.x) / det;
+      _snowSlope *= min(1.0, 0.8 / max(length(_snowSlope), 1e-4));
+    }
+  }
+  _terrainRgb = mix(_terrainRgb, terrainSnowColor * mix(0.92, 1.04, _winterNoise(vPositionW.xz, 0.5)), _snow);
+  _terrainBlendResult.a = mix(_terrainBlendResult.a, 0.04, _snow);
+  // Snow fills in the fine grain below it.
+  _terrainDetailNormalResult *= 1.0 - 0.8 * _snow;
+  #endif
   vec2 _markSlope = vec2(0.0);
   #ifdef TERRAIN_HAS_MARKS
   {
@@ -1077,7 +1236,7 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
     vec4 _mkR = texture2D(terrainMarksSampler, _mkUv + vec2(_mkPx.x, 0.0));
     vec4 _mkD = texture2D(terrainMarksSampler, _mkUv - vec2(0.0, _mkPx.y));
     vec4 _mkU = texture2D(terrainMarksSampler, _mkUv + vec2(0.0, _mkPx.y));
-    float _mkDry = 1.0 - _waterCover;
+    float _mkDry = (1.0 - _waterCover) * (1.0 - _puddle);
     // The field stops at the ground's edge; don't smear its border texels out
     // over the outskirts.
     _mkDry *= step(max(abs(_mkUv.x - 0.5), abs(_mkUv.y - 0.5)), 0.5);
@@ -1085,8 +1244,16 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
       (_mkR.g - _mkL.g) * terrainMarkLip - (_mkR.r - _mkL.r),
       (_mkU.g - _mkD.g) * terrainMarkLip - (_mkU.r - _mkD.r)
     );
-    _markSlope = -_mkRise * terrainMarkRelief / (2.0 * _mkPx * _mkWorld) * _mkDry;
+    float _mkRelief = terrainMarkRelief;
+    #ifdef TERRAIN_WINTER
+    _mkRelief = mix(terrainMarkRelief, terrainSnowMarkRelief, _snow);
+    #endif
+    _markSlope = -_mkRise * _mkRelief / (2.0 * _mkPx * _mkWorld) * _mkDry;
     vec4 _mk = (_mkL + _mkR + _mkD + _mkU) * 0.25 * _mkDry;
+    #ifdef TERRAIN_WINTER
+    // Tires press through toward the ground below.
+    _terrainRgb = mix(_terrainRgb, _bareRgb, _mk.r * _snow * 0.4);
+    #endif
     _terrainRgb *= 1.0 - _mk.b * terrainMarkDarken;
     _terrainBlendResult.a = clamp(_terrainBlendResult.a + _mk.a * terrainMarkGloss, 0.0, 1.0);
   }
@@ -1100,6 +1267,16 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   // Fade the grain out under water: the surface above carries the ripples, and
   // bed relief that doesn't move with them reads as a second, wrong skin.
   normalW = normalize(normalW + vec3(_terrainDetailNormalResult.x, 0.0, _terrainDetailNormalResult.y) * terrainDetailNormalStrength * (1.0 - _waterCover) + vec3(_markSlope.x, 0.0, _markSlope.y));
+  #ifdef TERRAIN_WINTER
+  normalW = normalize(normalW - vec3(_snowSlope.x, 0.0, _snowSlope.y));
+  #endif
+  #ifdef TERRAIN_RAIN
+  // Standing water lies flat, broken only by the raindrops.
+  if (_puddle > 0.0) {
+    vec2 _ripple = _rainRipples(vPositionW.xz) * 0.35;
+    normalW = normalize(mix(normalW, vec3(_ripple.x, 1.0, _ripple.y), _puddle));
+  }
+  #endif
 `;
 
 // Per-pixel specular intensity is now injected via a regex replacement
@@ -1129,6 +1306,8 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       TERRAIN_HAS_WAKE: false,
       TERRAIN_HAS_BORE: false,
       TERRAIN_HAS_MARKS: false,
+      TERRAIN_WINTER: false,
+      TERRAIN_RAIN: false,
     });
     this._hasWake = false;
     this._hasBore = false;
@@ -1214,6 +1393,8 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     defines.TERRAIN_HAS_BORE = this._hasBore;
     this._hasMarks = this._usesMarks && !!md?.tireMarkField;
     defines.TERRAIN_HAS_MARKS = this._hasMarks;
+    defines.TERRAIN_WINTER = md?.weather === 'winter';
+    defines.TERRAIN_RAIN = md?.weather === 'rain';
   }
 
   getSamplers(samplers) {
@@ -1230,8 +1411,9 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       ubo: [
         { name: "terrainWakeBounds", size: 4, type: "vec4" },
         { name: "terrainBoreBounds", size: 4, type: "vec4" },
+        { name: "terrainTime", size: 1, type: "float" }, // seconds, for the rain ripples
       ],
-      fragment: "uniform vec4 terrainWakeBounds;\nuniform vec4 terrainBoreBounds;",
+      fragment: "uniform vec4 terrainWakeBounds;\nuniform vec4 terrainBoreBounds;\nuniform float terrainTime;",
     };
   }
 
@@ -1241,6 +1423,9 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     // new one with different bounds — a stored reference would go dangling.
     const wake = scene.metadata?.wakeField;
     const bore = scene.metadata?.tunnelBore;
+
+    // Wrapped to keep float precision; the ripples run whole cycles per wrap.
+    uniformBuffer.updateFloat("terrainTime", (performance.now() * 0.001) % 600);
 
     const marks = this._usesMarks ? scene.metadata?.tireMarkField : null;
 
@@ -1300,6 +1485,7 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       .replace("__TERRAIN_FORCED_TYPE_INDEX__", terrainForcedTypeIndex)
       .replace("__TERRAIN_OUTSIDE_TYPE_INDEX__", Number(this._outsideTerrainTypeIndex ?? 0).toFixed(1))
       .replace("__TERRAIN_DETAIL_PARAMS__", _buildDetailParamsGlsl())
+      .replace("__TERRAIN_SNOW_COVER__", _buildSnowCoverGlsl())
       .replace("__TERRAIN_DETAIL_VARIANTS__", _buildDetailVariantGlsl());
 
     return {

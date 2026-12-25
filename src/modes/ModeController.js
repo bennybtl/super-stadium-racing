@@ -162,13 +162,13 @@ export class ModeController {
    * Begin a fresh championship. Roster ids/names mirror what RaceMode assigns
    * (`player`, `ai1..aiN`) so finish-order ids map straight onto cup drivers.
    */
-  startChampionship({ initials, packId, aiCount, laps, aiVehicleKey, reverse, night, vehicleKey, playerColorKey }) {
+  startChampionship({ initials, packId, aiCount, laps, aiVehicleKey, reverse, night, weather, vehicleKey, playerColorKey }) {
     const drivers = this._buildRoster({ aiCount, vehicleKey, playerColorKey, aiVehicleKey });
     this.championship = createChampionship({
       initials,
       calendar: this._drawCalendar(packId, reverse),
       drivers,
-      settings: { packId, aiCount, laps, aiVehicleKey, reverse, night },
+      settings: { packId, aiCount, laps, aiVehicleKey, reverse, night, weather },
     });
     saveActiveChampionship(this.championship);
     return this._runChampionshipRace();
@@ -250,6 +250,7 @@ export class ModeController {
       playerColorKey: player.colorKey,
       reverse:        champ.settings.reverse,
       night:          champ.settings.night,
+      weather:        champ.settings.weather,
       championship: {
         playerUpgrades: player.upgrades,
         playerGridSlot: gridSlot.get(player.id),

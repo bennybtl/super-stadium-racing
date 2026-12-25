@@ -7,7 +7,7 @@ import { TruckCollisionManager } from "../managers/TruckCollisionManager.js";
 import { StaticBodyCollisionManager } from "../managers/StaticBodyCollisionManager.js";
 import { AudioManager } from "../managers/AudioManager.js";
 import { playTheme } from "../managers/MusicManager.js";
-import { TRUCK_HALF_HEIGHT } from "../constants.js";
+import { TRUCK_HALF_HEIGHT, WEATHERS } from "../constants.js";
 import { REMIX_PACK_ID } from "../config/progression.js";
 
 /** Size of the attract-mode field. */
@@ -20,6 +20,11 @@ const NO_INPUT = Object.freeze({ forward: false, back: false, left: false, right
 /** Resolve a 'off' | 'on' | 'random' pick to a concrete boolean, once. */
 function resolveTriState(mode) {
   return mode === 'random' ? Math.random() < 0.5 : mode === 'on';
+}
+
+/** Same for weather, where every kind is equally likely. */
+function resolveWeather(weather) {
+  return weather === 'random' ? WEATHERS[Math.floor(Math.random() * WEATHERS.length)].value : weather;
 }
 
 /**
@@ -73,7 +78,7 @@ export class MenuMode extends DriveMode {
       const store = menuManager._store;
       menuManager.gameStarted = true;
       menuManager.hideMenu();
-      // Reverse/Night are only offered for Remix Championship; every other
+      // Reverse/Night/Weather are only offered for Remix Championship; every other
       // pack is forward-only, daytime (their UI is hidden, so there's no
       // player pick to read here). Remix resolves its Random pick once, for
       // the whole cup, the same way an AI's 'random' vehicle is pinned once
@@ -87,6 +92,7 @@ export class MenuMode extends DriveMode {
         aiVehicleKey:   menuManager.selectedAIVehicleType,
         reverse:        isRemix ? resolveTriState(store.champReverseMode) : false,
         night:          isRemix ? resolveTriState(store.champNightMode) : false,
+        weather:        isRemix ? resolveWeather(store.champWeather) : 'clear',
         vehicleKey:     menuManager.selectedVehicle,
         playerColorKey: menuManager.selectedPlayerColor,
       });
@@ -116,6 +122,7 @@ export class MenuMode extends DriveMode {
         playerColorKey: menuManager.selectedPlayerColor,
         reverse:    menuManager.selectedReverse,
         night:      menuManager.selectedNight,
+        weather:    menuManager.selectedWeather,
       });
     };
 
@@ -129,6 +136,7 @@ export class MenuMode extends DriveMode {
         playerColorKey: menuManager.selectedPlayerColor,
         reverse:    menuManager.selectedReverse,
         night:      menuManager.selectedNight,
+        weather:    menuManager.selectedWeather,
       });
     };
 
@@ -145,6 +153,7 @@ export class MenuMode extends DriveMode {
         playerColorKey:  menuManager.selectedPlayerColor,
         reverse:         menuManager.selectedReverse,
         night:           menuManager.selectedNight,
+        weather:         menuManager.selectedWeather,
       });
     };
 
