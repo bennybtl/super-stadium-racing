@@ -234,9 +234,10 @@ outOfBounds / fireworks), `normalMapDecal` / surface decal.
 1. `add___()` on `Track` (push to `this.features`); `case` in `getHeightAt` /
    `getTerrainTypeAt` as needed
 2. render in `SceneBuilder.js` (usually via a new `XxxManager`)
-3. `XxxEditor.js` + `XxxPanel.vue`, wire into `EditorController`
-   (activate/deactivate, `_applySnapshot`, pointer pick, the
-   `_getSelectedFeatureActions` table) and `AddEntityMenu.vue`
+3. `XxxEditor.js` + `XxxPanel.vue`; construct the editor in `EditorController`,
+   add one row to its `featureEditors` table (selecting, dragging, delete,
+   duplicate, undo and Esc all read it) and an entry in `AddEntityMenu.vue`.
+   Add a case to `test/editor-features.test.js`
 4. add panel state to the editor store; `npm run check:panels` verifies bindings
 
 ---
@@ -396,7 +397,8 @@ sample terrain height at their own position for a local Y offset.
 
 `EditorController` (~2600 lines) coordinates: camera orbit/pan/zoom, pointer
 picking + gizmo drag, keybindings (WASD nudge, Delete, Ctrl+Z/Y), a 50-deep
-undo/redo snapshot stack, and dispatch to one sub-editor per entity type. Vue
+undo/redo snapshot stack, and dispatch to one sub-editor per entity type through
+the `featureEditors` table (one row per type, documented where it is built). Vue
 panels in `src/vue/editor/` self-gate on `editor.selectedType`.
 
 **Panel ↔ editor dispatch** (validated by `scripts/check-panel-bindings.mjs`):
