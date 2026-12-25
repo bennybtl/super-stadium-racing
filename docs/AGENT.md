@@ -53,6 +53,7 @@ offroad/
     │   └── mesh-bounds / mesh-color (parseColorValue) / mesh-materials / mtl-parser
     ├── world/                       # the static world model — track layout + terrain
     │   ├── track.js                 #   Track class: features[], getHeightAt / getTerrainTypeAt, serialization
+    │   ├── terrain-features.js      #   per feature type: height added, terrain painted, reach
     │   ├── terrain.js               #   TerrainManager: grid of surface types, TERRAIN_TYPES table
     │   ├── terrain-utils.js         #   terrain mesh generation, AI-path wear tracing
     │   ├── terrain-blend-utils.js   #   multi-level surface blend helpers
@@ -233,8 +234,8 @@ outOfBounds / fireworks), `normalMapDecal` / surface decal.
 `height = feature.height * (1 - dist / halfWidth)` inside `width/2` of the line.
 
 ### Adding a track feature
-1. `add___()` on `Track` (push to `this.features`); `case` in `getHeightAt` /
-   `getTerrainTypeAt` as needed
+1. if it shapes or paints the ground, an entry in `TERRAIN_FEATURES`
+   (`world/terrain-features.js`): `heightAt`, `terrainAt`, `heightBounds`
 2. render in `SceneBuilder.js` (usually via a new `XxxManager`)
 3. `XxxEditor.js` + `XxxPanel.vue`; construct the editor in `EditorController`,
    add one row to its `featureEditors` table (selecting, dragging, delete,
