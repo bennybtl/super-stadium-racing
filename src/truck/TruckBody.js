@@ -698,7 +698,9 @@ export class TruckBody {
 
   _styleMesh(mesh, color, options = {}) {
     const mat = new StandardMaterial(`${mesh.name}Mat`, this.scene);
-    mat.diffuseColor  = color;
+    // Own copy: tunnel shading darkens it in place, and `color` is usually a
+    // basicColors entry that track props share.
+    mat.diffuseColor  = color.clone();
     mat.specularColor = options.specularColor ?? new Color3(0.9, 0.9, 0.9);
     mat.specularPower = options.specularPower ?? 32;
     // (Per-material light cap is lifted scene-wide — see the

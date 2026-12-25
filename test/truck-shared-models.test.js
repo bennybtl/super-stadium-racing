@@ -41,6 +41,15 @@ describe("truck models", () => {
     expect(shown).toHaveLength(100);
   });
 
+  it("darkens only itself in a tunnel, not the shared palette colour", async () => {
+    const paint = new Color3(0.8, 0.8, 0.8); // as basicColors.white: props use the same object
+    const truck = new TruckBody(MeshBuilder.CreateBox("truck", {}, scene), scene, null, { body: paint }, def);
+    await settle();
+    truck.setTunnelDepth(50);
+    expect(truck._parts.find((m) => m.name === "paint").material.diffuseColor.r).toBeLessThan(0.8);
+    expect(paint.r).toBe(0.8);
+  });
+
   it("keeps the other trucks whole when one is removed", async () => {
     const [first, second] = buildTrucks(scene, 2);
     await settle();
