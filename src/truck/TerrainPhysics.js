@@ -604,7 +604,10 @@ export class TerrainPhysics {
       // far over is a bad reading at a ramp's lip (as in _updateTilt).
       const slopeSpeed = n.y < 0.25 ? 0 : -(v.x * n.x + v.z * n.z) / n.y;
       const climb = Math.max(0, Math.min(slopeSpeed, v.y));
-      v.y -= (v.y - climb * SPRING.climbEase) * this.state.damping * deltaTime;
+      // Bounce is damped in full; the climb with climbDamping, which suspension
+      // upgrades raise by less so they don't flatten jumps.
+      const { damping, climbDamping } = this.state;
+      v.y -= ((v.y - climb) * damping + climb * (1 - SPRING.climbEase) * climbDamping) * deltaTime;
     }
   }
 

@@ -232,6 +232,9 @@ export class Truck {
         // Suspension upgrades both spring strength and damping
         state.springStrength += 10 * level;
         state.damping        += 1.0 * level;
+        // Half as much against climbing: the full amount costs up to half the
+        // airtime off a ramp, none makes trucks overshoot (Crossfire Canyon).
+        state.climbDamping   += 0.5 * level;
         state.turnSpeed       += 0.05 * level;
         state.weightTransfer    -= 0.05 * level;
         this._reduceLateralBias(state, 0.025 * level); // reduces sliding
@@ -394,6 +397,9 @@ export class Truck {
     const handling = { ...DEFAULT_HANDLING, ...(this.vehicleDef?.handling ?? {}) };
     base.handling = handling;
     Object.assign(base, resolveHandling(handling));
+
+    // Damping of the truck's climb up a slope; the same as for bounce until upgraded.
+    base.climbDamping = base.damping;
 
     // Apply upgrades to base stats
     this._applyUpgradesToState(base);

@@ -147,7 +147,7 @@
   },
   "baja_maxed_flat": {
     "speed@4s": 52.668,
-    "stopDistance": 34.0778
+    "stopDistance": 34.0781
   },
   "baja_maxed_turn": {
     "headingChange": 2.0106,
@@ -178,28 +178,28 @@
     "endSpeed": 43.8408
   },
   "baja_maxed_climb": {
-    "speed@5s": 22.3166,
-    "distance": 100.4917
+    "speed@5s": 27.0431,
+    "distance": 115.4485
   },
   "baja_maxed_sidehill": {
     "slippedDown": 0.0058,
     "speed": 49.8992
   },
   "baja_maxed_jump": {
-    "airtime": 1.2,
-    "apex": 5.4297,
+    "airtime": 1.4167,
+    "apex": 6.8456,
     "maxRoll": 0,
     "endX": 0,
-    "endZ": 109.921,
-    "endSpeed": 49.8906
+    "endZ": 108.1412,
+    "endSpeed": 48.715
   },
   "baja_maxed_jump_shoulder": {
-    "airtime": 1,
-    "apex": 3.9596,
-    "maxRoll": 0.6898,
-    "endX": 9.8232,
-    "endZ": 117.7266,
-    "endSpeed": 50.0925
+    "airtime": 1.1833,
+    "apex": 4.8867,
+    "maxRoll": 0.7485,
+    "endX": 10.8833,
+    "endZ": 114.5322,
+    "endSpeed": 48.3131
   },
   "coati_stock_flat": {
     "speed@4s": 34.713,
@@ -287,31 +287,31 @@
     "courseChange": 2.0871,
     "maxSlipAngle": 0.124,
     "bounce": 0.4924,
-    "endSpeed": 43.4299
+    "endSpeed": 43.43
   },
   "coati_maxed_climb": {
-    "speed@5s": 20.9145,
-    "distance": 95.9419
+    "speed@5s": 24.7605,
+    "distance": 109.5519
   },
   "coati_maxed_sidehill": {
     "slippedDown": 0.053,
     "speed": 49.077
   },
   "coati_maxed_jump": {
-    "airtime": 0.9333,
-    "apex": 4.2175,
+    "airtime": 1.2333,
+    "apex": 5.6805,
     "maxRoll": 0,
     "endX": 0,
-    "endZ": 120.9018,
+    "endZ": 117.0925,
     "endSpeed": 49.077
   },
   "coati_maxed_jump_shoulder": {
-    "airtime": 0.8833,
-    "apex": 3.4233,
-    "maxRoll": 0.6514,
-    "endX": 9.2196,
-    "endZ": 126.9682,
-    "endSpeed": 47.6571
+    "airtime": 1.0333,
+    "apex": 4.1369,
+    "maxRoll": 0.7096,
+    "endX": 10.0427,
+    "endZ": 125.3886,
+    "endSpeed": 46.9687
   },
   "gila_stock_flat": {
     "speed@4s": 37.6915,
@@ -402,28 +402,28 @@
     "endSpeed": 44.6733
   },
   "gila_maxed_climb": {
-    "speed@5s": 20.4043,
-    "distance": 89.7224
+    "speed@5s": 24.3315,
+    "distance": 105.1374
   },
   "gila_maxed_sidehill": {
     "slippedDown": 0.0493,
     "speed": 49.68
   },
   "gila_maxed_jump": {
-    "airtime": 0.85,
-    "apex": 3.7733,
+    "airtime": 1.0833,
+    "apex": 4.8748,
     "maxRoll": 0,
     "endX": 0,
-    "endZ": 113.0811,
-    "endSpeed": 51.5255
+    "endZ": 109.8761,
+    "endSpeed": 50.4289
   },
   "gila_maxed_jump_shoulder": {
-    "airtime": 0.7833,
-    "apex": 3.1154,
-    "maxRoll": 0.6104,
-    "endX": 8.7119,
-    "endZ": 120.1992,
-    "endSpeed": 51.7887
+    "airtime": 0.9167,
+    "apex": 3.6219,
+    "maxRoll": 0.6574,
+    "endX": 9.3379,
+    "endZ": 118.4509,
+    "endSpeed": 50.848
   },
   "rodeo_stock_flat": {
     "speed@4s": 37.107,
@@ -508,34 +508,34 @@
   },
   "rodeo_maxed_turn_downhill": {
     "headingChange": 2.3648,
-    "courseChange": 2.2376,
+    "courseChange": 2.2392,
     "maxSlipAngle": 0.1309,
     "bounce": 0.4948,
-    "endSpeed": 42.5806
+    "endSpeed": 42.7383
   },
   "rodeo_maxed_climb": {
-    "speed@5s": 21.8307,
-    "distance": 97.2318
+    "speed@5s": 22.4781,
+    "distance": 101.8243
   },
   "rodeo_maxed_sidehill": {
     "slippedDown": 0.0587,
     "speed": 50.2818
   },
   "rodeo_maxed_jump": {
-    "airtime": 0.9167,
-    "apex": 4.0779,
+    "airtime": 1.0667,
+    "apex": 4.735,
     "maxRoll": 0,
     "endX": 0,
-    "endZ": 116.1922,
-    "endSpeed": 51.471
+    "endZ": 114.7469,
+    "endSpeed": 51.378
   },
   "rodeo_maxed_jump_shoulder": {
-    "airtime": 0.85,
-    "apex": 3.2969,
-    "maxRoll": 0.6362,
-    "endX": 8.9923,
-    "endZ": 121.2705,
-    "endSpeed": 51.471
+    "airtime": 0.9833,
+    "apex": 3.904,
+    "maxRoll": 0.6912,
+    "endX": 9.8047,
+    "endZ": 119.2657,
+    "endSpeed": 50.6112
   },
   "solano_stock_flat": {
     "speed@4s": 41.7037,
@@ -595,7 +595,7 @@
   },
   "solano_maxed_flat": {
     "speed@4s": 57.456,
-    "stopDistance": 27.1655
+    "stopDistance": 27.3459
   },
   "solano_maxed_turn": {
     "headingChange": 2.3469,
@@ -620,33 +620,33 @@
   },
   "solano_maxed_turn_downhill": {
     "headingChange": 2.3362,
-    "courseChange": 2.2078,
+    "courseChange": 2.2087,
     "maxSlipAngle": 0.1429,
     "bounce": 0.4938,
-    "endSpeed": 43.9212
+    "endSpeed": 43.9823
   },
   "solano_maxed_climb": {
-    "speed@5s": 22.9629,
-    "distance": 100.3748
+    "speed@5s": 24.3645,
+    "distance": 108.9632
   },
   "solano_maxed_sidehill": {
     "slippedDown": 0.0616,
     "speed": 52.9116
   },
   "solano_maxed_jump": {
-    "airtime": 0.8667,
-    "apex": 3.9294,
-    "maxRoll": 0.0053,
-    "endX": -0.0058,
-    "endZ": 125.1768,
-    "endSpeed": 54.2273
+    "airtime": 1.1333,
+    "apex": 5.1548,
+    "maxRoll": 0,
+    "endX": 0,
+    "endZ": 120.7618,
+    "endSpeed": 53.7666
   },
   "solano_maxed_jump_shoulder": {
-    "airtime": 0.9,
-    "apex": 3.1926,
-    "maxRoll": 0.6231,
-    "endX": 9.2947,
-    "endZ": 130.447,
-    "endSpeed": 40.9866
+    "airtime": 0.9833,
+    "apex": 3.7691,
+    "maxRoll": 0.6911,
+    "endX": 9.6758,
+    "endZ": 128.2442,
+    "endSpeed": 49.8354
   }
 }

@@ -8,7 +8,7 @@ const DT = 1 / 60;
 /** Fraction of vertical speed one damper step removes, relative to full damping. */
 const dampingShare = (slopeDeg, velocity) => {
   const a = (slopeDeg * Math.PI) / 180;
-  const state = { heading: 0, velocity: velocity.clone(), springStrength: 0, damping: DAMPING };
+  const state = { heading: 0, velocity: velocity.clone(), springStrength: 0, damping: DAMPING, climbDamping: DAMPING };
   const physics = new TerrainPhysics(state, 0.4, null);
   physics._lastFloorNormal.set(0, Math.cos(a), -Math.sin(a)); // rises toward +z
   physics._applySpring({ position: new Vector3() }, DT, null, 0.1, 0);
