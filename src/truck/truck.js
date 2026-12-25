@@ -786,6 +786,7 @@ export class Truck {
         speed,
         hSpeed,
         groundedness,
+        tiresDown: isGrounded,
         deltaTime,
         maxSpeed: this.state.maxSpeed,
         mesh: this.mesh,

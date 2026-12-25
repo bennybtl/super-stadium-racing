@@ -2,6 +2,7 @@ import { Vector3 } from "@babylonjs/core";
 import { projectOnPlane } from "./surface-math.js";
 import { GROUNDEDNESS } from "../constants.js";
 import { lerp, smoothstep } from "../utils/math-utils.js";
+import { slowZoneSpeedLimit } from "../sim/race-rules.js";
 
 const UP = new Vector3(0, 1, 0);
 
@@ -391,13 +392,10 @@ export class Controls {
     const nitro = this.state.boostActive ? this.state.boostSpeedMult : 1.0;
     const zone  = this.state.speedBoostActive ? this.state.speedBoostSpeedMult : 1.0;
     const base = this.state.maxSpeed * nitro * zone * this.state.rubberBandSpeedMult;
-    // Inside a slow zone the truck cannot accelerate past the zone limit, which
-    // scales with the zone's slow strength (see DriveMode.applySlowZones).
-    if (this.state.slowZoneActive) {
-      const slowFraction = Math.min(1, (this.state.slowZoneActive.slowStrength ?? 3) / 10);
-      return Math.min(base, this.state.maxSpeed * (1 - slowFraction));
-    }
-    return base;
+    // Inside a slow zone the gears are spread over the zone's limit, so the truck
+    // eases up to it; applySlowZones does the actual clamping.
+    const slowZone = this.state.slowZoneActive;
+    return slowZone ? Math.min(base, slowZoneSpeedLimit(slowZone, this.state.maxSpeed)) : base;
   }
 
   calculateSpeedFactors(speed, terrainGripMultiplier, controlGroundedness, input, deltaTime = 1 / 60) {

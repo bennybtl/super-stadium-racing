@@ -23,6 +23,8 @@ const PRESETS = {
 };
 
 const MAX_SPEED_FALLBACK = 25;
+/** Seconds off the ground before the skid cuts out; rides over small bumps. */
+const SKID_AIR_GRACE = 0.1;
 
 export class TruckAudioController {
   constructor(audioManager, engineAudio) {
@@ -33,6 +35,7 @@ export class TruckAudioController {
     this._splashDriveAudioActive = false;
     this._splashDriveAudioStarting = false;
     this._prevGroundedness = 1;
+    this._airTime = 0;
     this._wasBoostActive = false;
     this._wasInDeepWater = false;
   }
@@ -215,7 +218,7 @@ export class TruckAudioController {
     return depthAt(mesh.position.x, mesh.position.z);
   }
 
-  update({ state, speed, hSpeed, groundedness, deltaTime, maxSpeed = MAX_SPEED_FALLBACK, mesh, track, currentTerrain, input }) {
+  update({ state, speed, hSpeed, groundedness, tiresDown = true, deltaTime, maxSpeed = MAX_SPEED_FALLBACK, mesh, track, currentTerrain, input }) {
     const isGrounded = groundedness > 0.5;
     const previousGroundedness = this._prevGroundedness;
     const terrainName = currentTerrain?.name ?? "default";
@@ -223,7 +226,9 @@ export class TruckAudioController {
     this._engineAudio?.update(hSpeed ?? speed, !!input?.forward, deltaTime, maxSpeed);
 
     const driftIntensity = Math.max(0, (state.slipAngle ?? 0) - (state.driftThreshold ?? 0.3));
-    if (speed > 0.5 && driftIntensity > 0.02) {
+    // slipAngle holds its takeoff value in the air, so it can't end the skid itself.
+    this._airTime = tiresDown ? 0 : this._airTime + deltaTime;
+    if (speed > 0.5 && driftIntensity > 0.02 && this._airTime < SKID_AIR_GRACE) {
       const spinoutBoost = state.isSpinningOut ? 2.0 : 1.0;
       this._startDriftAudio();
       const driftAudioLevel = Math.max(0, Math.min(1, driftIntensity * 4.0 * spinoutBoost));

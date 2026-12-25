@@ -32,7 +32,19 @@ export function isPointInActionZone(x, z, zone) {
   return (dx * dx + dz * dz) < r * r;
 }
 
-/** Clamp speed for trucks inside any slow zone. */
+/**
+ * Top speed inside a slow zone. slowStrength is the slow *amount* on a 0-10
+ * scale (UI shows it ×10 as a %): higher = slower, so a low strength barely
+ * slows and a high one forces a crawl.
+ */
+export function slowZoneSpeedLimit(zone, maxSpeed) {
+  return maxSpeed * (1 - Math.min(1, (zone.slowStrength ?? 3) / 10));
+}
+
+/**
+ * Clamp speed for trucks inside any slow zone. This slows a truck that arrives
+ * fast; Controls.getEffectiveMaxSpeed uses the same limit to ease its throttle.
+ */
 export function applySlowZones(trucks, slowZones) {
   if (!slowZones || slowZones.length === 0) return;
 
@@ -46,12 +58,7 @@ export function applySlowZones(trucks, slowZones) {
     truck.state.slowZoneActive = zone;
     if (!zone) continue;
 
-    // slowStrength is the slow *amount* on a 0-10 scale (UI shows it ×10 as a
-    // %): higher = slower. Cap the truck that fraction below its own top speed,
-    // so a low strength barely slows and a high one forces a crawl.
-    const slowFraction = Math.min(1, (zone.slowStrength ?? 3) / 10);
-    const limit = truck.state.maxSpeed * (1 - slowFraction);
-
+    const limit = slowZoneSpeedLimit(zone, truck.state.maxSpeed);
     if (truck.state.velocity.length() > limit) {
       truck.state.velocity.normalize().scaleInPlace(limit);
     }
