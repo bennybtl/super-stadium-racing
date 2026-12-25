@@ -723,6 +723,7 @@ export const TERRAIN_FEATURES = {
 
     heightBounds(feature) {
       if (!feature.roughness) return noBounds(); // flat — no height contribution
+      if (feature.shape === 'polygon') return feature.points?.length >= 3 ? boundsOf(feature.points) : noBounds();
       const hw = (feature.width ?? 10) / 2;
       const hd = (feature.depth ?? 10) / 2;
       const r = Math.sqrt(hw * hw + hd * hd); // rotation-invariant circumscribed circle
