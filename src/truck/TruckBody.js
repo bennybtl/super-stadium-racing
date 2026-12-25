@@ -1,4 +1,4 @@
-import { MeshBuilder, StandardMaterial, Color3, Vector3, Matrix, SceneLoader, TransformNode, DynamicTexture, Constants } from "@babylonjs/core";
+import { MeshBuilder, StandardMaterial, Color3, Vector3, Matrix, TransformNode, DynamicTexture, Constants } from "@babylonjs/core";
 import { OBJFileLoader } from "@babylonjs/loaders/OBJ/objFileLoader";
 import truckTireUrl  from "../assets/models/truck-tire-v2.obj?url";
 import { basicColors } from "../constants";
@@ -11,6 +11,7 @@ OBJFileLoader.SKIP_MATERIALS = true;
 
 import { clamp } from "../utils/math-utils.js";
 import { loadDisplaySettings } from "../settingsStorage.js";
+import { cloneSharedModel } from "../utils/shared-models.js";
 
 /** Whether AI trucks should cast real (cube-map) shadows, per display settings. */
 function _aiTruckShadowsEnabled() {
@@ -330,16 +331,7 @@ export class TruckBody {
       return;
     }
     try {
-      // Split the Vite-resolved URL into directory + filename for Babylon's loader
-      const lastSlash = this._modelUrl.lastIndexOf('/');
-      const rootUrl   = this._modelUrl.substring(0, lastSlash + 1);
-      const fileName  = this._modelUrl.substring(lastSlash + 1);
-
-      const result = await SceneLoader.ImportMeshAsync("", rootUrl, fileName, this.scene);
-      if (!result.meshes.length) throw new Error('OBJ loaded no meshes');
-
-      const visibleMeshes = result.meshes.filter(m => typeof m.getTotalVertices === 'function' && m.getTotalVertices() > 0);
-      if (!visibleMeshes.length) throw new Error('OBJ loaded no visual meshes');
+      const meshes = await cloneSharedModel(this.scene, this._modelUrl, this._visualRoot);
 
       // Apply the overall body transform on the visual root so imported meshes
       // inherit the same orientation, scaling, and position.
@@ -347,11 +339,7 @@ export class TruckBody {
       this._visualRoot.scaling  = new Vector3(...this._bodyScaling);
       this._visualRoot.position = new Vector3(...this._bodyPosition);
 
-      for (const mesh of result.meshes) {
-        mesh.parent = this._visualRoot;
-      }
-
-      for (const mesh of visibleMeshes) {
+      for (const mesh of meshes) {
         const color = this._meshColorFor(mesh);
         this._styleMesh(mesh, color);
         mesh.receiveShadows = false; // prevents self-shadowing artifacts
@@ -398,18 +386,7 @@ export class TruckBody {
     wheelNode.scaling.z = scale[2];
 
     try {
-      const lastSlash = truckTireUrl.lastIndexOf('/');
-      const rootUrl   = truckTireUrl.substring(0, lastSlash + 1);
-      const fileName  = truckTireUrl.substring(lastSlash + 1);
-
-      const result = await SceneLoader.ImportMeshAsync("", rootUrl, fileName, this.scene);
-      if (!result.meshes.length) throw new Error('OBJ loaded no meshes');
-
-      const visualMeshes = result.meshes.filter(m => m.getTotalVertices?.() > 0);
-      if (!visualMeshes.length) throw new Error('OBJ loaded no visual meshes');
-
-      visualMeshes[0].parent = wheelNode; // attach the first mesh to the node, others will be re-parented below
-      visualMeshes[1].parent = wheelNode; // attach the second mesh to the node, others will be re-parented below
+      const visualMeshes = await cloneSharedModel(this.scene, truckTireUrl, wheelNode); // [tyre, rim]
       this._styleMesh(visualMeshes[0], this.colors.wheel, {
         specularColor: new Color3(0.02, 0.02, 0.02),
         specularPower: 8,

@@ -23,6 +23,11 @@ export class WallManager {
     // Curb objects (PolyCurb) — trucks can freely drive over curbs, so these
     // carry no truck collider; they only matter for AI track limits.
     this._curbs = [];
+
+    // Which cells the walls and curbs block, shared by all AI drivers. AIDriver
+    // builds it on first use. Never dropped: walls don't change during a race,
+    // and a restart recreates the same ones.
+    this.blockedGrid = null;
   }
 
   createPolyWall(feature) {

@@ -109,8 +109,6 @@ export class AIDriver {
     this.gridResolution = 2; // 2 units per cell
     this.gridCellsX = Math.max(1, Math.floor(this.gridWidth / this.gridResolution));
     this.gridCellsZ = Math.max(1, Math.floor(this.gridDepth / this.gridResolution));
-    // Cached wall/curb occupancy grid, built lazily on first isBlocked() query.
-    this._blockedGrid = null;
 
     // Legacy aliases retained for older debug tooling that expects these fields.
     this.gridSize = Math.max(this.gridWidth, this.gridDepth);
@@ -208,12 +206,8 @@ export class AIDriver {
     // Get all checkpoints for reference
     this.checkpoints = this.getCheckpointPositions();
     
-    // Pre-calculate full path through all checkpoints once at race start
-    this.calculateFullPath();
-    
-    if (this.debugEnabled && this.scene) {
-      this.updateDebugVisualization();
-    }
+    // The path is baked by setupAIDrivers, once the driver has its truck, terrain
+    // manager and random stream.
   }
 
   /** Mirrors the global debug panel toggle (\\ key). */
@@ -382,9 +376,12 @@ export class AIDriver {
     return grid[gridZ * this.gridCellsX + gridX] === 1;
   }
 
-  /** Build (once) the occupancy grid by rasterizing wall + curb segments. */
+  /**
+   * The occupancy grid, built from wall + curb segments on the first isBlocked()
+   * query. Kept on the WallManager so every driver in the race shares it.
+   */
   _ensureBlockedGrid() {
-    if (this._blockedGrid) return this._blockedGrid;
+    if (this.wallManager.blockedGrid) return this.wallManager.blockedGrid;
 
     const grid = new Uint8Array(this.gridCellsX * this.gridCellsZ);
     const safetyMargin = 2; // extra clearance around each segment
@@ -414,7 +411,7 @@ export class AIDriver {
       }
     }
 
-    this._blockedGrid = grid;
+    this.wallManager.blockedGrid = grid;
     return grid;
   }
 

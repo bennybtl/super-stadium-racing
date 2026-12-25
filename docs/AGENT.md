@@ -335,7 +335,7 @@ frame`), amber < 50 / red < 30. The `FrameProfiler` console report localizes.
   acceleration, boost (`boostCount` max 5, `boostDuration 3.0s`,
   `boostAccelMult 2.5`, `boostSpeedMult 1.8`).
 - **`TruckBody`** — visual puppet. Loads `vehicleDef.modelUrl` (from
-  `VehicleLoader`) via `SceneLoader.ImportMeshAsync`, box fallback. `_visualRoot`
+  `VehicleLoader`) via `utils/shared-models.js` (one load per scene, then clones), box fallback. `_visualRoot`
   (partial terrain correction, allows bounce) + `_wheelRoot` (full correction).
   Wheels are instanced from `assets/models/truck-tire-v2.obj`.
 
@@ -367,7 +367,7 @@ championship the field cycles through them by index
 (`DriveMode.makeAIDriverFactory`).
 
 Perf: `isBlocked` uses a cached rasterized occupancy grid (not per-segment
-scans); `invalidateBlockedGrid()` on wall changes. Terrain LOD as above.
+scans), built once per race and shared by every driver (`WallManager.blockedGrid`). Terrain LOD as above.
 
 ---
 
