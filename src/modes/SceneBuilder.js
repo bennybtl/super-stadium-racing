@@ -32,6 +32,7 @@ import {
   buildTerrainIdTexturePixelData,
   buildTerrainWearOverlayPixelData,
   buildBridgeDeckWearOverlayPixelData,
+  releaseWearBake,
   buildTerrainTypePropertyTexturePixelData,
 } from "../world/terrain-utils.js";
 import { loadDisplaySettings, loadGameplaySettings } from "../settingsStorage.js";
@@ -477,7 +478,9 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // Deck-only wear (racing line where it's ON a bridge deck). Bridge deck
   // materials sample this instead of the terrain overlay, so a path running
   // under a deck doesn't smear its ruts onto the deck above.
-  const bridgeDeckWearOverlayData = buildBridgeDeckWearOverlayPixelData(currentTrack, texSize, groundWidth, groundDepth);
+  // Only the editor rebakes, so only it needs a full-size texture when blank.
+  const deckWearOptions = { fixedSize: !!opts.editable };
+  const bridgeDeckWearOverlayData = buildBridgeDeckWearOverlayPixelData(currentTrack, texSize, groundWidth, groundDepth, deckWearOptions);
   const bridgeDeckWearOverlayTex = RawTexture.CreateRGBATexture(
     bridgeDeckWearOverlayData.data,
     bridgeDeckWearOverlayData.width,
@@ -503,6 +506,7 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // -- Normal map with decals for surface detail (divots, holes, bumps) --
   const normalMapDecals = currentTrack.getFeatures().filter(f => f.type === 'normalMapDecal');
   const compositeNormalMap = await createCompositeNormalMap(scene, normalMapDecals, terrainManager, currentTrack, texSize, groundWidth, groundDepth);
+  if (!opts.editable) releaseWearBake(); // the colour overlays and ruts are all built
   const waterDepthOverlayTex = await createWaterDepthOverlayTexture(scene, terrainManager, texSize, groundWidth, groundDepth);
   // `wear: false` skips the AI-path wear bake (independent of terrain types);
   // `overlays: false` skips the grid-driven water overlay (independent of the
@@ -513,7 +517,7 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
       const wearOverlayData = buildTerrainWearOverlayPixelData(currentTrack, texSize, groundWidth, groundDepth);
       terrainWearOverlayTex.update(wearOverlayData.data);
       bridgeDeckWearOverlayTex.update(
-        buildBridgeDeckWearOverlayPixelData(currentTrack, texSize, groundWidth, groundDepth).data
+        buildBridgeDeckWearOverlayPixelData(currentTrack, texSize, groundWidth, groundDepth, deckWearOptions).data
       );
     }
     if (opts?.overlays ?? true) {

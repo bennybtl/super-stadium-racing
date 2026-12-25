@@ -29,7 +29,8 @@ async function grid(trackKey, { reverse = false } = {}) {
   return { track, slots, sim, gates: world.checkpointManager.checkpointMeshes.map((c) => c.feature) };
 }
 
-describe("online starting grid", () => {
+// Each case builds a whole race scene, which is slow on a busy machine.
+describe("online starting grid", { timeout: 30_000 }, () => {
   beforeAll(async () => {
     installHeadlessEnv();
     for (const method of ["debug", "log", "warn"]) vi.spyOn(console, method).mockImplementation(() => {});

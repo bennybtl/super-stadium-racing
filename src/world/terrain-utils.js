@@ -109,6 +109,8 @@ function _getScratchBuffer(current, length, Kind = Uint8ClampedArray) {
   return current instanceof Kind && current.length === length ? current : new Kind(length);
 }
 
+// Most of the map has no wear, so both passes skip any pixel whose whole window
+// is empty: `lastWorn` is the furthest worn pixel the window has reached so far.
 function _blurAlpha(data, width, height, radius) {
   const r = Math.max(0, Math.round(radius));
   if (r <= 0) return data;
@@ -116,8 +118,18 @@ function _blurAlpha(data, width, height, radius) {
   const tmp = _blurTmpBuffer = _getScratchBuffer(_blurTmpBuffer, data.length);
   const out = _blurOutBuffer = _getScratchBuffer(_blurOutBuffer, data.length);
 
+  const worn = (pixels, index) => pixels[index * 4] !== 0 || pixels[index * 4 + 1] !== 0;
+
   for (let y = 0; y < height; y++) {
+    let lastWorn = -Infinity;
+    for (let x = 0; x < Math.min(r, width); x++) if (worn(data, y * width + x)) lastWorn = x;
     for (let x = 0; x < width; x++) {
+      if (x + r < width && worn(data, y * width + x + r)) lastWorn = x + r;
+      if (lastWorn < x - r) {
+        const outIndex = (y * width + x) * 4;
+        tmp[outIndex] = tmp[outIndex + 1] = 0;
+        continue;
+      }
       let totalR = 0, totalG = 0;
       let weight = 0;
       for (let dx = -r; dx <= r; dx++) {
@@ -134,8 +146,18 @@ function _blurAlpha(data, width, height, radius) {
     }
   }
 
+  const lastWornRow = new Int32Array(width).fill(-r - 1);
+  for (let y = 0; y < Math.min(r, height); y++) {
+    for (let x = 0; x < width; x++) if (worn(tmp, y * width + x)) lastWornRow[x] = y;
+  }
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
+      if (y + r < height && worn(tmp, (y + r) * width + x)) lastWornRow[x] = y + r;
+      if (lastWornRow[x] < y - r) {
+        const outIndex = (y * width + x) * 4;
+        out[outIndex] = out[outIndex + 1] = out[outIndex + 2] = out[outIndex + 3] = 0;
+        continue;
+      }
       let totalR = 0, totalG = 0;
       let weight = 0;
       for (let dy = -r; dy <= r; dy++) {
@@ -627,6 +649,17 @@ let _wearTerrainOverlayOut = null;
 let _wearDeckOverlayOut = null;
 
 /**
+ * Drop the cached bake and every scratch buffer (~170MB at the default size).
+ * They only earn their keep in the editor, which rebakes as you drag; a game
+ * mode bakes once while loading.
+ */
+export function releaseWearBake() {
+  _wearBakeCache = null;
+  _blurTmpBuffer = _blurOutBuffer = _wearAccumBuffer = _wearDeckAccumBuffer = null;
+  _rutLayerBuffer = _wearTerrainOverlayOut = _wearDeckOverlayOut = null;
+}
+
+/**
  * Rasterize the AI-path wear once into both layers that consume it: the colour
  * overlay (R lighten / G darken) and the rut-normal layer.
  *
@@ -695,8 +728,13 @@ export function bakeAiPathWear(track, textureSize = 2048, worldWidth = 160, worl
   // that instead, so a path passing UNDER a deck doesn't print onto it).
   const overlay = _wearAccumBuffer = _getScratchBuffer(_wearAccumBuffer, width * height * 4);
   overlay.fill(0);
-  const deckAccum = _wearDeckAccumBuffer = _getScratchBuffer(_wearDeckAccumBuffer, width * height * 4);
-  deckAccum.fill(0);
+  // Most tracks never run on a deck, so its buffers only exist when one does.
+  const anyDeck = stamps.some((s) => (s.onDeck ?? -1) !== -1);
+  let deckAccum = null;
+  if (anyDeck) {
+    deckAccum = _wearDeckAccumBuffer = _getScratchBuffer(_wearDeckAccumBuffer, width * height * 4);
+    deckAccum.fill(0);
+  }
   // Premultiplied RGB + coverage, so overlapping stamps compose the same way
   // they did when each was drawn straight onto the canvas.
   const rut = _rutLayerBuffer = _getScratchBuffer(_rutLayerBuffer, width * height * 4, Float32Array);
@@ -745,18 +783,17 @@ export function bakeAiPathWear(track, textureSize = 2048, worldWidth = 160, worl
   const terrainBlur = _blurAlpha(overlay, width, height, blurRadius);
   _wearTerrainOverlayOut = _getScratchBuffer(_wearTerrainOverlayOut, terrainBlur.length);
   _wearTerrainOverlayOut.set(terrainBlur);
-  // deckAccum is all-zero unless the racing line actually runs on a deck —
-  // skip the blur pass entirely on the common (no-bridge) path.
-  const anyDeck = stamps.some((s) => (s.onDeck ?? -1) !== -1);
-  const deckBlur = anyDeck ? _blurAlpha(deckAccum, width, height, blurRadius) : deckAccum;
-  _wearDeckOverlayOut = _getScratchBuffer(_wearDeckOverlayOut, deckBlur.length);
-  _wearDeckOverlayOut.set(deckBlur);
+  if (anyDeck) {
+    const deckBlur = _blurAlpha(deckAccum, width, height, blurRadius);
+    _wearDeckOverlayOut = _getScratchBuffer(_wearDeckOverlayOut, deckBlur.length);
+    _wearDeckOverlayOut.set(deckBlur);
+  }
 
   const result = {
     width,
     height,
     overlay: _wearTerrainOverlayOut,
-    deckOverlay: _wearDeckOverlayOut,
+    deckOverlay: anyDeck ? _wearDeckOverlayOut : null, // null: no wear on any deck
     rut,
     hasRuts: stamps.some((s, i) => rutEligible[i] && (s.onDeck ?? -1) === -1),
   };
@@ -778,9 +815,16 @@ export function buildTerrainWearOverlayPixelData(track, textureSize = 2048, worl
  * a bridge deck, with the ground-level stamps removed. Bridge deck materials
  * sample this in place of the terrain overlay so wear from a path passing
  * *under* a deck doesn't print onto it. Shares the cached bake.
+ *
+ * With no deck wear the overlay is blank: a single pixel, or full size with
+ * `fixedSize` for a texture that later rebakes will update in place.
  */
-export function buildBridgeDeckWearOverlayPixelData(track, textureSize = 2048, worldWidth = 160, worldDepth = worldWidth) {
+export function buildBridgeDeckWearOverlayPixelData(track, textureSize = 2048, worldWidth = 160, worldDepth = worldWidth, { fixedSize = false } = {}) {
   const { width, height, deckOverlay } = bakeAiPathWear(track, textureSize, worldWidth, worldDepth);
-  return { width, height, data: deckOverlay };
+  if (deckOverlay) return { width, height, data: deckOverlay };
+  if (!fixedSize) return { width: 1, height: 1, data: new Uint8ClampedArray(4) };
+  _wearDeckOverlayOut = _getScratchBuffer(_wearDeckOverlayOut, width * height * 4);
+  _wearDeckOverlayOut.fill(0);
+  return { width, height, data: _wearDeckOverlayOut };
 }
 
