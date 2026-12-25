@@ -27,8 +27,8 @@ import { flippingFromFlags } from "../sim/snapshot-wire.js";
 // AI trucks only need the expensive multi-probe floor sampling near bridges,
 // where edge capture matters. On open ground a single probe suffices. These
 // gate that decision (see Truck.update / AGENT.md "Performance").
-const AI_BRIDGE_MULTIPROBE_RADIUS = 14;  // enable multi-probe within this of a deck (m)
-const AI_BRIDGE_MULTIPROBE_STICKY_S = 1.0; // keep it on this long after leaving (s)
+const AI_BRIDGE_NORMAL_RADIUS = 14;  // sample normals every frame within this of a deck (m)
+const AI_BRIDGE_NORMAL_STICKY_S = 1.0; // keep it on this long after leaving (s)
 // AI surface normals (visual roll/pitch + slope grip) tolerate a lower cadence
 // than the every-frame sampling player trucks use.
 const AI_NORMAL_SAMPLE_INTERVAL = 1 / 30; // seconds between full normal samples
@@ -108,24 +108,16 @@ export class Truck {
     // Initialize subsystems
     this.audioController = null;
     const terrainQuery = new TerrainQuery(scene);
-    // Multi-probe geometry is always derived from this truck's footprint so the
-    // probes match its actual width — AI trucks enable multi-probe per-frame via
-    // forceMultiProbe (see update()), and must not fall back to the default track.
     const terrainPhysicsOptions = {
       // Player trucks sample normals every frame; AI throttle to a lower cadence
-      // except when near a bridge (forced every-frame via forceMultiProbe).
+      // except when near a bridge (forced every-frame via forceNormalSample).
       normalSampleInterval: this.driver ? AI_NORMAL_SAMPLE_INTERVAL : 0,
-      // Player trucks run multi-probe continuously; AI force it per-frame only
-      // near bridges (see update()).
-      multiProbeSurfaceSampling: !this.driver,
-      multiProbeHalfTrack: this.width * 0.42,
-      multiProbeMaxLift: this.height * 0.35,
     };
     this.terrainPhysics = new TerrainPhysics(this.state, this.halfHeight, terrainQuery, terrainPhysicsOptions);
 
     // AI bridge-proximity gate state (see update()).
     this._driveSurfaceManager = scene?.metadata?.driveSurfaceManager ?? null;
-    this._aiMultiProbeSticky = 0;
+    this._aiBridgeSticky = 0;
     this.driftPhysics = new DriftPhysics(this.state);
     this.controls = new Controls(this.state);
 
@@ -498,7 +490,7 @@ export class Truck {
       rng: tp.random.getState?.() ?? null,
       controls: captureFields(this.controls, SIM_STATE_SKIP),
       drift: captureFields(this.driftPhysics, SIM_STATE_SKIP),
-      aiMultiProbeSticky: this._aiMultiProbeSticky,
+      aiBridgeSticky: this._aiBridgeSticky,
     };
   }
 
@@ -514,7 +506,7 @@ export class Truck {
     if (s.rng !== null) tp.random.setState?.(s.rng);
     restoreFields(this.controls, s.controls);
     restoreFields(this.driftPhysics, s.drift);
-    this._aiMultiProbeSticky = s.aiMultiProbeSticky;
+    this._aiBridgeSticky = s.aiBridgeSticky;
     this.syncPhysicsBody();
   }
 
@@ -568,31 +560,30 @@ export class Truck {
     
     // Terrain physics (gravity, suspension, slopes)
     let terrainLowDetail = false;
-    let forceMultiProbeTerrainSampling = false;
+    let forceNormalSample = false;
 
     if (this.driver) {
-      // Multi-probe floor sampling is only needed near elevated surfaces, where
-      // edge/ramp capture matters; on open ground a single probe is reliable and
-      // far cheaper. Enable it when on or near a bridge, with a sticky timer so it
-      // stays on briefly through approaches and exits.
+      // Sample the floor normal every frame on or near a bridge, where ramps and
+      // deck edges change it quickly; the usual cadence is enough on open ground.
+      // The sticky timer keeps it on briefly through approaches and exits.
       const onElevated = (this.terrainPhysics.floorSurface?.level ?? 0) > 0;
       const nearBridge = onElevated || (
         this._driveSurfaceManager?.hasElevatedSurfaceNear(
           this.mesh.position.x,
           this.mesh.position.z,
-          AI_BRIDGE_MULTIPROBE_RADIUS
+          AI_BRIDGE_NORMAL_RADIUS
         ) ?? false
       );
 
       if (nearBridge) {
-        this._aiMultiProbeSticky = AI_BRIDGE_MULTIPROBE_STICKY_S;
-      } else if (this._aiMultiProbeSticky > 0) {
-        this._aiMultiProbeSticky = Math.max(0, this._aiMultiProbeSticky - deltaTime);
+        this._aiBridgeSticky = AI_BRIDGE_NORMAL_STICKY_S;
+      } else if (this._aiBridgeSticky > 0) {
+        this._aiBridgeSticky = Math.max(0, this._aiBridgeSticky - deltaTime);
       }
 
-      forceMultiProbeTerrainSampling = this._aiMultiProbeSticky > 0;
+      forceNormalSample = this._aiBridgeSticky > 0;
 
-      if (effectsFocusPosition && !forceMultiProbeTerrainSampling) {
+      if (effectsFocusPosition && !forceNormalSample) {
         const dx = this.mesh.position.x - effectsFocusPosition.x;
         const dz = this.mesh.position.z - effectsFocusPosition.z;
         terrainLowDetail =
@@ -604,7 +595,7 @@ export class Truck {
       'truck.terrainPhysics',
       () => this.terrainPhysics.update(this.mesh, deltaTime, track, {
         lowDetail: terrainLowDetail,
-        forceMultiProbe: forceMultiProbeTerrainSampling,
+        forceNormalSample,
       })
     );
     

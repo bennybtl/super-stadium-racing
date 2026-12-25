@@ -20,7 +20,7 @@
 //                   the raycast missed, regardless of the real ground height.
 //
 // Both now go through TerrainQuery.surfaceHeightAt, the one place that
-// combines the two. The wheel-probe sampler deliberately does NOT fall
+// combines the two. The floor lookup under the truck deliberately does NOT fall
 // through — see below. A real TerrainQuery with its raycast primitives stubbed,
 // so the combination logic under test is the shipped one. Exits non-zero on any
 // failure.
@@ -87,10 +87,9 @@ const stubQuery = (rayResult) => {
   check('floor: sampleSurfaceYFastAt shares the path',
     makePhysics(null).sampleSurfaceYFastAt(0, 0, 500, track, 0), ANALYTIC_Y);
 
-  // Deliberate asymmetry: these are the wheel probes either side of centre,
-  // used to keep the truck level across a bridge-deck edge. A probe that misses
-  // the deck must inherit the centre height, NOT drop to the ground beneath it.
-  check('probe: a wheel miss inherits centre height, not the ground below',
+  // Deliberate asymmetry: the floor lookup under the truck keeps its fallback
+  // (the last floor) on a miss, NOT the analytic ground.
+  check('floor lookup: a miss keeps the last floor, not the analytic ground',
     makePhysics(null)._sampleFastSurface(0, 0, 500, DECK_Y, {}).y, DECK_Y);
 }
 

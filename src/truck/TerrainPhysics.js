@@ -219,9 +219,6 @@ export class TerrainPhysics {
     this._normalSampleTimer = 0;
     this._smoothedGroundedness = 0;
     this._plantedness = 1;
-    this._multiProbeSurfaceSampling = options?.multiProbeSurfaceSampling === true;
-    this._multiProbeHalfTrack = Math.max(0, options?.multiProbeHalfTrack ?? 0.45);
-    this._multiProbeMaxLift = Math.max(0, options?.multiProbeMaxLift ?? 0.35);
     this._lastFloorSurface = null;
     // Reused by _buildSurfaceContinuityOptions; see the note there.
     this._continuityOptions = {
@@ -261,12 +258,12 @@ export class TerrainPhysics {
 
   update(mesh, deltaTime, track, options = null) {
     const lowDetail = options?.lowDetail === true;
-    const useMultiProbe = this._multiProbeSurfaceSampling || options?.forceMultiProbe === true;
+    const forceNormal = options?.forceNormalSample === true;
     this.state.velocity.y += GRAVITY * deltaTime;
 
     // Resolve the floor height + surface + normal for this frame.
     const fromY = mesh.position.y + RAY_OFFSET;
-    const { floorY, centerY } = this._resolveFloor(mesh, fromY, deltaTime, lowDetail, useMultiProbe);
+    const floorY = this._resolveFloor(mesh, fromY, deltaTime, lowDetail, forceNormal);
     this.lastFloorY = floorY;
 
     const truckBottomY = floorY + this.halfHeight + SPRING.rideHeight;
@@ -281,7 +278,7 @@ export class TerrainPhysics {
     );
     const forward = this._forwardVector();
 
-    const { groundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, hSpeed, lowDetail, centerY);
+    const { groundedness, steepFalseReading } = this._updateSuspension(mesh, track, penetration, hSpeed, lowDetail, floorY);
 
     // Publish the surface normal for other systems (Controls drive direction,
     // DriftPhysics grip frame), low-passed so slope breaks re-aim the grip
@@ -392,16 +389,12 @@ export class TerrainPhysics {
    *   • under a bridge   → origin below the deck → hits the ground
    *   • open terrain     → hits the ground mesh
    *
-   * @returns {{ floorY: number, centerY: number }}
-   *   floorY  — the floor height the truck rides on (multi-probe lifted).
-   *   centerY — the unlifted centre height, reused by the suspension passes.
+   * @returns {number} the floor height under the truck's centre
    */
-  _resolveFloor(mesh, fromY, deltaTime, lowDetail, useMultiProbe) {
+  _resolveFloor(mesh, fromY, deltaTime, lowDetail, forceNormal) {
     const continuityOptions = this._buildSurfaceContinuityOptions();
     const fallbackFloor = Number.isFinite(this.lastFloorY) ? this.lastFloorY : 0;
 
-    // 1. Resolve the centre floor once (height + surface). Reused below for the
-    //    multi-probe lift comparison and by the downhill boost.
     const center = this._sampleFastSurface(
       mesh.position.x,
       mesh.position.z,
@@ -409,47 +402,30 @@ export class TerrainPhysics {
       fallbackFloor,
       continuityOptions
     );
-    let floorY = center.y;
-    let centerY = center.y;
+    this._lastFloorSurface = center.surface ?? null;
 
-    // 2. Height: multi-probe lifts the truck onto the highest nearby surface
-    //    (keeps it on bridge edges/ramps); otherwise the centre height is used.
-    if (useMultiProbe) {
-      const probe = this._sampleFloorFromProbes(mesh, fromY, center, continuityOptions);
-      floorY = probe.y;
-      this._lastFloorSurface = probe.surface ?? null;
-    } else {
-      this._lastFloorSurface = center.surface ?? null;
-    }
-
-    // 3. Normal: sampled at a throttled cadence (every frame for players and near
-    //    bridges). When sampled, castDown also yields a precise centre height
-    //    that supersedes the cheap centre/probe height above.
-    if (this._shouldSampleNormal(deltaTime, lowDetail, useMultiProbe)) {
+    // Normal: sampled at a throttled cadence (every frame for players and near
+    // bridges).
+    if (this._shouldSampleNormal(deltaTime, lowDetail, forceNormal)) {
       const hit = this._terrainQuery.castDown(mesh.position.x, mesh.position.z, fromY, continuityOptions);
-      if (hit) {
-        floorY = hit.y;
-        centerY = hit.y;
-        this._lastFloorNormal.copyFrom(hit.normal ?? UP);
-      } else {
-        this._lastFloorNormal.copyFrom(UP);
-      }
+      this._lastFloorNormal.copyFrom(hit?.normal ?? UP);
+      if (hit) return hit.y;
     }
 
-    return { floorY, centerY };
+    return center.y;
   }
 
   /**
    * Advance the normal-sample timer and decide whether to run a full normal
    * sample this frame. Players (interval 0) and trucks near bridges
-   * (`useMultiProbe`) sample every frame; throttled AI sample on a cadence.
+   * (`forceNormal`) sample every frame; throttled AI sample on a cadence.
    */
-  _shouldSampleNormal(deltaTime, lowDetail, useMultiProbe) {
+  _shouldSampleNormal(deltaTime, lowDetail, forceNormal) {
     this._normalSampleTimer -= deltaTime;
     const interval = lowDetail
       ? Math.max(this._normalSampleInterval, LOW_DETAIL_NORMAL_SAMPLE_INTERVAL)
       : this._normalSampleInterval;
-    const should = interval <= 0 || this._normalSampleTimer <= 0 || useMultiProbe;
+    const should = interval <= 0 || this._normalSampleTimer <= 0 || forceNormal;
     if (should) this._normalSampleTimer = interval;
     return should;
   }
@@ -563,77 +539,8 @@ export class TerrainPhysics {
     return this._continuityOptions;
   }
 
-  // `center` is the already-resolved centre sample ({ y, surface }) from update();
-  // only the offset probes (left/right/forward) are sampled here.
-  _sampleFloorFromProbes(mesh, fromY, center, continuityOptions) {
-    this._right.set(Math.cos(this.state.heading), 0, -Math.sin(this.state.heading));
-    const offsetX = this._right.x * this._multiProbeHalfTrack;
-    const offsetZ = this._right.z * this._multiProbeHalfTrack;
-
-    const left = this._sampleFastSurface(
-      mesh.position.x - offsetX,
-      mesh.position.z - offsetZ,
-      fromY,
-      center.y,
-      continuityOptions
-    );
-    const right = this._sampleFastSurface(
-      mesh.position.x + offsetX,
-      mesh.position.z + offsetZ,
-      fromY,
-      center.y,
-      continuityOptions
-    );
-
-    const samples = [center, left, right];
-
-    const hSpeed = Math.sqrt(
-      this.state.velocity.x * this.state.velocity.x +
-      this.state.velocity.z * this.state.velocity.z
-    );
-    if (hSpeed >= 6) {
-      const forward = this._travelDirectionVector();
-      const lookAhead = Math.min(3.5, Math.max(0.5, hSpeed * 0.08));
-      const forwardSample = this._sampleFastSurface(
-        mesh.position.x + forward.x * lookAhead,
-        mesh.position.z + forward.z * lookAhead,
-        fromY,
-        center.y,
-        continuityOptions
-      );
-      const forwardLeft = this._sampleFastSurface(
-        mesh.position.x + forward.x * lookAhead - offsetX,
-        mesh.position.z + forward.z * lookAhead - offsetZ,
-        fromY,
-        center.y,
-        continuityOptions
-      );
-      const forwardRight = this._sampleFastSurface(
-        mesh.position.x + forward.x * lookAhead + offsetX,
-        mesh.position.z + forward.z * lookAhead + offsetZ,
-        fromY,
-        center.y,
-        continuityOptions
-      );
-      samples.push(forwardSample, forwardLeft, forwardRight);
-    }
-
-    const highest = samples.reduce((best, sample) => (sample.y > best.y ? sample : best), center);
-    if (highest === center) return center;
-
-    const allowFullRise = highest.surface?.kind === "deck";
-    const targetY = allowFullRise
-      ? highest.y
-      : Math.min(highest.y, center.y + this._multiProbeMaxLift);
-
-    return { y: targetY, surface: highest.surface };
-  }
-
-  // Deliberately does NOT fall back to the analytic heightfield: these are the
-  // wheel probes either side of the centre sample, used to keep the truck level
-  // across a bridge-deck edge. A probe that misses the deck should inherit the
-  // centre height (what callers pass as `fallback`), not drop to the ground
-  // under the bridge.
+  // Deliberately does NOT fall back to the analytic heightfield: a miss keeps
+  // the caller's `fallback` (the last floor height).
   _sampleFastSurface(x, z, fromY, fallback, continuityOptions) {
     const y = this._terrainQuery.tryHeightAtFast(x, z, fromY, continuityOptions);
     return {

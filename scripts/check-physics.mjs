@@ -143,12 +143,9 @@ function makeTruck(track, { x = 0, z = -60, heading = 0 } = {}) {
   t.audioController = null;
   t.terrainPhysics = new TerrainPhysics(t.state, t.halfHeight, terrainQueryFor(track), {
     normalSampleInterval: 0,
-    multiProbeSurfaceSampling: true,
-    multiProbeHalfTrack: t.width * 0.42,
-    multiProbeMaxLift: t.height * 0.35,
   });
   t._driveSurfaceManager = null;
-  t._aiMultiProbeSticky = 0;
+  t._aiBridgeSticky = 0;
   t.driftPhysics = new DriftPhysics(t.state);
   t.controls = new Controls(t.state);
   t._forward = new Vector3();
