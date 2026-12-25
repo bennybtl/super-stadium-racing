@@ -81,6 +81,16 @@ describe('RaceSimulation', () => {
     expect(td.gameState.lastCheckpointPassed).toBe(GATES - 1);
   });
 
+  it('lines trucks up on their assigned grid slots, not in list order', () => {
+    const player = { ...makeTruckData('player', true), gridSlot: 1 };
+    const leader = { ...makeTruckData('ai1'), gridSlot: 0 };
+    const { sim } = makeSim([player, leader]);
+    sim.getGridSpawn = (slot) => ({ pos: new Vector3(slot, 0, 0), heading: 0 });
+    sim.placeOnGrid();
+    expect(player.truck.teleportTo.mock.calls[0][0].x).toBe(1);
+    expect(leader.truck.teleportTo.mock.calls[0][0].x).toBe(0);
+  });
+
   it('starts the clock on the first start-line crossing and counts laps', () => {
     const player = makeTruckData('player', true);
     const events = { onRaceStart: vi.fn(), onLap: vi.fn(), onFinish: vi.fn(), onRaceEnd: vi.fn() };

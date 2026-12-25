@@ -146,7 +146,7 @@ export class RaceSimulation {
   /** Put every truck back on its grid slot, stopped. */
   placeOnGrid({ parked = false } = {}) {
     this.trucks.forEach((td, index) => {
-      const { pos, heading } = this.getGridSpawn(index);
+      const { pos, heading } = this.getGridSpawn(td.gridSlot ?? index);
       respawnTruck(td.truck, pos, heading, this.staticBodyCollisionManager);
       // Handbrake hold: a sloped grid spot would otherwise let the truck roll
       // during the countdown, since neither AI's paused input nor the player's
