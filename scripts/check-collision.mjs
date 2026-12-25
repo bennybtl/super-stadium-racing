@@ -169,18 +169,18 @@ function makeTruck(world, { x, z, heading }) {
 
 /**
  * Full throttle for `seconds` from `start` (default: x = -20 heading +X);
- * `setup(truck)` can adjust the truck first. Returns what happened, plus the
+ * `setup(truck, world)` can adjust the truck first. Returns what happened, plus the
  * truck's track of y against x (`path`) for the tunnel checks.
  */
-function driveAt(features, seconds, { start = { x: -20, z: 0, heading: Math.PI / 2 }, setup = null } = {}) {
+function driveAt(features, seconds, { start = { x: -20, z: 0, heading: Math.PI / 2 }, setup = null, gas: throttle = true } = {}) {
   simTimeMs = 0;
   rngState = 12345;
   const world = makeWorld(features);
   const truck = makeTruck(world, start);
-  setup?.(truck);
+  setup?.(truck, world);
   const terrain = { getTerrainAt: (p) => world.track.getTerrainTypeAt(p.x, p.z) ?? world.track.defaultTerrainType };
-  const gas = { forward: true, back: false, left: false, right: false };
-  const out = { pushes: 0, maxPush: 0, maxY: -Infinity, minVx: Infinity /* never rolled back */, maxAbsZ: 0, path: [] };
+  const gas = { forward: throttle, back: false, left: false, right: false };
+  const out = { pushes: 0, maxPush: 0, maxY: -Infinity, minVx: Infinity /* never rolled back */, maxAbsZ: 0, maxLean: 0, path: [] };
   const afterSim = new Vector3();
   for (let i = 0; i < Math.round(seconds / SIM_DT); i++) {
     truck.update(gas, SIM_DT, terrain, world.track, false, null, null);
@@ -192,6 +192,7 @@ function driveAt(features, seconds, { start = { x: -20, z: 0, heading: Math.PI /
     out.maxY = Math.max(out.maxY, truck.mesh.position.y);
     out.minVx = Math.min(out.minVx, truck.state.velocity.x);
     out.maxAbsZ = Math.max(out.maxAbsZ, Math.abs(truck.mesh.position.z));
+    out.maxLean = Math.max(out.maxLean, Math.abs(truck.state.flightPitch), Math.abs(truck.state.terrainRoll));
     out.path.push({ x: truck.mesh.position.x, z: truck.mesh.position.z, y: truck.mesh.position.y, top: truck.mesh.position.y + truck.halfHeight, terrain: truck._simFrame.terrain?.name });
   }
   out.x = truck.mesh.position.x;
@@ -350,9 +351,45 @@ SCENARIOS.push(
   })),
 );
 
+// A 2 m wall along the x axis with a PolyWall's collider, and a truck coming
+// down on it: `z` off its middle, crossing it at `v`.
+const WALL_TOP = 2;
+const dropOnWall = ({ z, v = 0, heading = 0 }) => (truck, world) => {
+  const mesh = M.MeshBuilder.CreateBox('wall', { width: 60, height: WALL_TOP + 2, depth: 0.5 }, world.collision.scene);
+  mesh.position.y = (WALL_TOP - 2) / 2;
+  mesh.computeWorldMatrix(true);
+  mesh.metadata = { polylineCollider: {
+    xs: [-30, 30], zs: [0, 0], topY: [WALL_TOP, WALL_TOP], botY: [-2, -2], halfThick: 0.25, closed: false,
+  } };
+  truck.mesh.position.set(0, WALL_TOP + 0.3 + truck.halfHeight, z);
+  truck.state.heading = truck.mesh.rotation.y = heading;
+  truck.state.velocity.set(0, -4, v);
+  world.collision.notifyTeleport(truck);
+};
+const onGround = (r) => r.path[r.path.length - 1].y < HALF_HEIGHT + 0.2;
+
+SCENARIOS.push(
+  ...[['across', 0], ['along', Math.PI / 2]].flatMap(([way, heading]) => [0, 0.1, -0.6].map((z) => ({
+    name: `wall top: a truck resting ${way} it, ${z} m off the middle, leans over and falls off`,
+    features: [],
+    seconds: 2,
+    gas: false,
+    setup: dropOnWall({ z, heading }),
+    expect: (r) => onGround(r) && r.maxLean > 0.5 && r.maxPush < 0.4 && (z === 0 || Math.sign(r.z) === Math.sign(z)),
+  }))),
+  ...[6, 12, 20].map((v) => ({
+    name: `wall top: a truck crossing at ${v} m/s carries on over`,
+    features: [],
+    seconds: 2,
+    gas: false,
+    setup: dropOnWall({ z: -1, v }),
+    expect: (r) => onGround(r) && r.z > 5 && r.maxPush < 0.4,
+  })),
+);
+
 let failures = 0;
 for (const s of SCENARIOS) {
-  const r = driveAt(s.features, s.seconds, { start: s.start, setup: s.setup });
+  const r = driveAt(s.features, s.seconds, { start: s.start, setup: s.setup, gas: s.gas });
   const detail = `end x=${r.x.toFixed(2)}, max y=${r.maxY.toFixed(2)}, pushes=${r.pushes}` +
     (r.pushes ? ` (max ${r.maxPush.toFixed(2)} m)` : '');
   if (s.expect(r)) {

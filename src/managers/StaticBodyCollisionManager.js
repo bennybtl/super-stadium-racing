@@ -11,6 +11,17 @@ const BOUNCE_MIN_SPEED = 3;
 const BOUNCE_ANGLE_THRESHOLD = Math.cos(30 * Math.PI / 180); // ~0.866 for ±30 degrees
 
 /**
+ * A truck that comes down on a wall top tips off over the nearer edge, turning
+ * and sliding as it goes, rather than balancing there.
+ */
+const TIP = {
+  accel:    7,    // how fast it starts to lean over the edge (rad/s²)
+  maxRate:  1.5,  // fastest it leans (rad/s)
+  maxLean:  0.9,  // lean past which the wall adds no more (rad, ~52°)
+  inward:   0.5,  // crossing toward the middle faster than this, it doesn't tip yet (m/s)
+};
+
+/**
  * StaticBodyCollisionManager
  *
  * Generic truck-vs-static-body resolver for kinematic truck motion.
@@ -415,8 +426,7 @@ export class StaticBodyCollisionManager {
     // Vertical gate: interpolated wall extents at the closest point.
     const top = c.topY[i] + (c.topY[j] - c.topY[i]) * t;
     const bot = c.botY[i] + (c.botY[j] - c.botY[i]) * t;
-    const truckBot = pos.y - halfHeight;
-    if (truckBot >= top || pos.y + halfHeight <= bot) return;
+    if (pos.y - halfHeight >= top || pos.y + halfHeight <= bot) return;
 
     // Outward direction from centerline to truck; if the truck center sits
     // exactly on the centerline, fall back to the segment's left normal.
@@ -463,17 +473,29 @@ export class StaticBodyCollisionManager {
     if (penLateral <= 0) return;
 
     // Landing on top beats lateral ejection when it's the smaller correction
-    // (preserves driving onto/along a wall top, as the old box chain allowed).
+    // (preserves driving onto/along a wall top, as the old box chain allowed),
+    // or when the truck was above the wall as it crossed over.
     // Short, narrow colliders opt out (`landOnTop: false`): a fast truck can
     // sink deeper than their height in one step and would pop up onto them.
-    const penTop = top - truckBot;
-    if (!crossed && c.landOnTop !== false && penTop < penLateral) {
-      pos.y = top + halfHeight + SKIN;
-      this._applyContactResponse(truck, this._normal.set(0, 1, 0), dt, frame, {
-        allowBounce: true,
-        retain: null,
-      });
-      return;
+    if (c.landOnTop !== false && (!crossed || prevPos.y - halfHeight >= top - 0.1)) {
+      if (crossed) { dx = -dx; dz = -dz; } // back to the side it's on now
+      // Off the ground, the truck pivots on the wall's edge: leaning out by
+      // `lean`, it sits lower the further its centre is past the edge.
+      const tipping = truck.state.airTime > 0;
+      const lean = tipping ? this._leanToward(truck, dx, dz) : 0;
+      const past = Math.max(0, d - c.halfThick);
+      const restY = top + halfHeight / Math.cos(lean) - past * Math.tan(lean);
+      if (pos.y >= restY) return;
+      if (crossed || restY - pos.y < penLateral) {
+        pos.y = restY + SKIN;
+        const out = Math.sin(lean);
+        this._applyContactResponse(truck, this._normal.set(dx * out, Math.cos(lean), dz * out), dt, frame, {
+          allowBounce: true,
+          retain: null,
+        });
+        if (tipping) this._tipOff(truck, dx, dz, lean, dt);
+        return;
+      }
     }
 
     pos.x = cx + dx * (reach + SKIN);
@@ -486,6 +508,26 @@ export class StaticBodyCollisionManager {
       // null: no along-wall scrub at all.
       retain: c.retain === undefined ? DEFAULT_FRICTION : c.retain,
     });
+  }
+
+  /** How far the truck leans toward the horizontal unit direction (dx, dz), 0 to TIP.maxLean. */
+  _leanToward({ state }, dx, dz) {
+    const sin = Math.sin(state.heading), cos = Math.cos(state.heading);
+    // Positive pitch lifts the nose, positive roll the right side.
+    const lean = -(state.flightPitch * (dx * sin + dz * cos) + state.terrainRoll * (dx * cos - dz * sin));
+    return Math.max(0, Math.min(TIP.maxLean, lean));
+  }
+
+  /** Lean a truck resting on a wall top over toward (dx, dz); TerrainPhysics turns it at these rates. */
+  _tipOff({ state }, dx, dz, lean, dt) {
+    if (lean >= TIP.maxLean || state.velocity.x * dx + state.velocity.z * dz < -TIP.inward) return;
+    const sin = Math.sin(state.heading), cos = Math.cos(state.heading);
+    const alongNose = dx * sin + dz * cos, alongRight = dx * cos - dz * sin;
+    const rate = -(state.pitchRate * alongNose + state.rollRate * alongRight);
+    const add = Math.min(TIP.accel * dt, TIP.maxRate - rate);
+    if (add <= 0) return;
+    state.pitchRate -= add * alongNose;
+    state.rollRate -= add * alongRight;
   }
 
   /**
