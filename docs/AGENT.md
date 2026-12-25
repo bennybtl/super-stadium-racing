@@ -81,7 +81,7 @@ offroad/
     │   ├── EditorController.js      #   ~2600 lines: camera/orbit, pointer routing, keybinds, undo/redo,
     │   │                            #   entity dispatch. CLEANUP.md §2.1/§2.2 tracks splitting this.
     │   ├── EditorMaterials.js       #   shared gizmo materials/colours
-    │   ├── editor-rebuild.js        #   in-place rebuild registry (rebuild.terrainGrid?.() etc.)
+    │   ├── editor-rebuild.js        #   in-place rebuild registry (rebuild.terrain?.() etc.)
     │   ├── GizmoHandle.js / gizmo-height.js
     │   └── {ActionZone,AiPath,BridgeMesh,Checkpoint,Decorations,DriveBox,Hill,MeshGrid,Obstacle,
     │        PolyCurb,PolyHill,PolyWall,SquareHill,StartPosition,SurfaceDecal,TerrainPath,

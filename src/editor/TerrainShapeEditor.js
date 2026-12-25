@@ -1,5 +1,5 @@
 import { Vector3, MeshBuilder } from '@babylonjs/core';
-import rebuild, { REBUILD_DEBOUNCE_MS } from './editor-rebuild.js';
+import rebuild from './editor-rebuild.js';
 import { GizmoHandle } from './GizmoHandle.js';
 import { EditorMaterials, LINE_COLOR_TERRAIN_SHAPE } from './EditorMaterials.js';
 import { TERRAIN_TYPES } from '../world/terrain.js';
@@ -21,7 +21,6 @@ export class TerrainShapeEditor {
     this.meshes   = [];   // { feature, handle, pointHandles, lineSystem }[]
     this.selected = null; // the currently-selected entry
     this._selectedPointIndex = -1; // polygon: index into feature.points, -1 = whole-feature handle
-    this._terrainGridRebuildTimer = null;
   }
 
   /** Called when editor mode activates — creates the gizmo handles. */
@@ -254,22 +253,6 @@ export class TerrainShapeEditor {
     }
   }
 
-  _scheduleTerrainGridRebuild() {
-    if (this._terrainGridRebuildTimer) clearTimeout(this._terrainGridRebuildTimer);
-    this._terrainGridRebuildTimer = setTimeout(() => {
-      this._terrainGridRebuildTimer = null;
-      rebuild.terrainGrid?.();
-    }, REBUILD_DEBOUNCE_MS);
-  }
-
-  _flushTerrainGridRebuild() {
-    if (!this._terrainGridRebuildTimer) return false;
-    clearTimeout(this._terrainGridRebuildTimer);
-    this._terrainGridRebuildTimer = null;
-    rebuild.terrainGrid?.();
-    return true;
-  }
-
   // ── Movement ─────────────────────────────────────────────────────────────────
 
   move(movement) {
@@ -305,7 +288,6 @@ export class TerrainShapeEditor {
       feature.centerZ = c.z;
 
       this._rebuildVisual(this.selected);
-      this._scheduleTerrainGridRebuild();
       rebuild.terrain?.(feature);
       rebuild.terrainTexture?.(false, { wear: false, normals: false });
       rebuild.normalMap?.();
@@ -335,7 +317,6 @@ export class TerrainShapeEditor {
       this.updateVisual(this.selected);
     }
 
-    this._scheduleTerrainGridRebuild();
     rebuild.terrain?.(feature);
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();
@@ -360,7 +341,6 @@ export class TerrainShapeEditor {
     this._selectedPointIndex = -1;
     this.editor._rawDragPos = null;
     this.hideProperties();
-    rebuild.terrainGrid?.();
     rebuild.terrain?.();
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();
@@ -542,10 +522,6 @@ export class TerrainShapeEditor {
   // ── Dispose ──────────────────────────────────────────────────────────────────
 
   dispose() {
-    if (this._terrainGridRebuildTimer) {
-      clearTimeout(this._terrainGridRebuildTimer);
-      this._terrainGridRebuildTimer = null;
-    }
     for (const d of this.meshes) {
       d.handle?.dispose();
       for (const p of d.pointHandles) p.dispose();
@@ -559,8 +535,6 @@ export class TerrainShapeEditor {
   // ── Vue Bridge ───────────────────────────────────────────────────────────────
 
   rebuildTerrain() {
-    const flushed = this._flushTerrainGridRebuild();
-    if (!flushed) rebuild.terrainGrid?.();
     rebuild.terrain?.(this.selected?.feature);
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();

@@ -107,7 +107,7 @@ export class HillEditor {
     this.select(hillData);
 
     rebuild.terrain?.();
-    rebuild.terrainGrid?.();
+    rebuild.terrainTexture?.();
 
     this.editor.hideAddMenu();
     console.debug('[HillEditor] Added hill at', newX.toFixed(1), newZ.toFixed(1));
@@ -285,7 +285,6 @@ export class HillEditor {
   rebuildTerrain() {
     if (this.selected) this.updateVisual(this.selected);
     rebuild.terrain?.(this.selected?.feature);
-    rebuild.terrainGrid?.();
     rebuild.water?.();
     rebuild.terrainTexture?.();
   }

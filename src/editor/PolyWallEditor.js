@@ -49,7 +49,6 @@ export class PolyWallEditor extends PolyPointEditor {
   _lineY(feature, pt) { return gizmoLineY(this.track, pt.x, pt.z, this._wallTopY(feature, pt)); }
 
   _rebuildGeometry(feature) {
-    rebuild.terrainGrid?.();            // keep the terrain-type grid in sync
     rebuild.polyWall?.(feature ?? null); // null → full rebuild
   }
 

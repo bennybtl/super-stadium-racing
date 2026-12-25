@@ -71,7 +71,6 @@ export class TunnelEditor extends PolyPointEditor {
   // edit rebuilds the ground like any height feature, then the tunnel itself.
   _rebuildGeometry(feature) {
     rebuild.terrain?.(feature ?? null);
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.();
     rebuild.normalMap?.();
     rebuild.water?.();

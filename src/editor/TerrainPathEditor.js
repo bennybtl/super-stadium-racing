@@ -34,7 +34,6 @@ export class TerrainPathEditor {
       // Re-sample ground heights for the active feature — a no-op cost when it
       // carries no roughness, but the corridor's jitter rides on the mesh.
       if (this.activeFeature) rebuild.terrain?.(this.activeFeature);
-      rebuild.terrainGrid?.();
       rebuild.terrainTexture?.(false, { wear: false });
     }, REBUILD_DEBOUNCE_MS);
   constructor(editor) {

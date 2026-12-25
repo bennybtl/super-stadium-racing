@@ -1,4 +1,4 @@
-// Shared debounce (ms) for editor-driven geometry rebuilds — terrain grid,
+// Shared debounce (ms) for editor-driven geometry rebuilds — terrain paths,
 // poly wall/curb/hill meshes, water. Coalesces the rebuild across the
 // pointermoves of a drag so it runs a few times a second rather than every
 // frame. One value for every polyline/region editor (was 50 / 120 / 300 by
@@ -9,7 +9,6 @@ const rebuild = {
   currentTrack: null,
   currentScene: null,
   terrain: null,
-  terrainGrid: null,
   terrainTexture: null,
   normalMap: null,
   water: null,

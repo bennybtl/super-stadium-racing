@@ -380,7 +380,6 @@ export class EditorController {
     clearTimeout(this._featureOrderRebuildTimer);
     this._featureOrderRebuildTimer = setTimeout(() => {
       this._featureOrderRebuildTimer = null;
-      rebuild.terrainGrid?.();
       rebuild.terrain?.();
       rebuild.terrainTexture?.(false, { wear: false, normals: false });
       rebuild.normalMap?.();
@@ -392,7 +391,6 @@ export class EditorController {
     if (!this._featureOrderRebuildTimer) return;
     clearTimeout(this._featureOrderRebuildTimer);
     this._featureOrderRebuildTimer = null;
-    rebuild.terrainGrid?.();
     rebuild.terrain?.();
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();
@@ -731,7 +729,6 @@ export class EditorController {
 
       // Rebuild terrain first so terrain-sampled visuals land at correct heights.
       rebuild.terrain?.();
-      rebuild.terrainGrid?.();
       rebuild.terrainTexture?.();
 
       // Recreate gizmos + rebuild visuals.
@@ -774,7 +771,6 @@ export class EditorController {
       this.checkpointEditor.rebuildFromFeatures();
 
     rebuild.terrain?.();
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.();
     rebuild.polyWall?.(null);
     // Perimeter walls follow both the restored size and the restored wall settings.
@@ -1870,7 +1866,6 @@ export class EditorController {
     if (!key) return;
     this.saveSnapshot();
     this.currentTrack.defaultTerrainType = TERRAIN_TYPES[key];
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();
     this._syncTrackSettingsPanel();
@@ -1881,7 +1876,6 @@ export class EditorController {
     if (!key) return;
     this.saveSnapshot();
     this.currentTrack.borderTerrainType = TERRAIN_TYPES[key];
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();
     this._syncTrackSettingsPanel();
@@ -2009,7 +2003,7 @@ export class EditorController {
     this._syncTrackSettingsPanel();
     // Toggling the wall also toggles the ground's border-edge jitter (it has to
     // stay flat to meet the outskirt plain), so the ground mesh is re-displaced.
-    if ('enabled' in patch) rebuild.terrainGrid?.();
+    if ('enabled' in patch) rebuild.terrain?.();
     this._refreshPerimeter();
   }
 
@@ -2072,7 +2066,6 @@ export class EditorController {
     if (!this.currentTrack) return;
     this.saveSnapshot(true);
     this.currentTrack.width = this._normalizeTrackDimension(val, this.currentTrack.width ?? 160);
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.();
     this._syncTrackSettingsPanel();
     this._refreshPerimeter();
@@ -2082,7 +2075,6 @@ export class EditorController {
     if (!this.currentTrack) return;
     this.saveSnapshot(true);
     this.currentTrack.depth = this._normalizeTrackDimension(val, this.currentTrack.depth ?? 160);
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.();
     this._syncTrackSettingsPanel();
     this._refreshPerimeter();

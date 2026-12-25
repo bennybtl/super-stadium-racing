@@ -324,7 +324,6 @@ export class SquareHillEditor {
   rebuildTerrain() {
     if (this.selected) this.updateVisual(this.selected);
     rebuild.terrain?.(this.selected?.feature);
-    rebuild.terrainGrid?.();
     rebuild.water?.();
     rebuild.terrainTexture?.();
   }

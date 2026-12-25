@@ -59,7 +59,6 @@ export class PolyHillEditor extends PolyPointEditor {
 
   _rebuildGeometry(feature) {
     rebuild.polyHill?.(feature ?? null);
-    rebuild.terrainGrid?.();
     rebuild.terrainTexture?.();
     rebuild.normalMap?.();
     rebuild.water?.();

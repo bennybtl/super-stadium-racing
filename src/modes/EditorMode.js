@@ -23,7 +23,7 @@ export class EditorMode extends BaseMode {
     this.editorController = null;
     this.debugManager = null;
     this._onEditorDebugKeyDown = null;
-    this._clearSlopeColliderTimer = null;
+    this._cancelRebuilds = [];
   }
 
   async setup({ trackKey }) {
@@ -94,6 +94,18 @@ export class EditorMode extends BaseMode {
     rebuild.currentTrack = currentTrack;
     rebuild.currentScene = scene;
 
+    // Whole-track rebuilds wait for a pause in the edits. `later` restarts the
+    // wait, `now` runs at once, and teardown cancels whatever is still waiting.
+    const debounced = (fn, delayMs) => {
+      let timer = null;
+      const cancel = () => { clearTimeout(timer); timer = null; };
+      this._cancelRebuilds.push(cancel);
+      return {
+        now: () => { cancel(); fn(); },
+        later: () => { cancel(); timer = setTimeout(fn, delayMs); },
+      };
+    };
+
     // Work that has to follow a terrain edit but not on every slider tick:
     //
     //  • Steep-slope colliders are consumed only by physics/collision, which does
@@ -106,19 +118,13 @@ export class EditorMode extends BaseMode {
     //    it and reports the ground behind it — that is what dropped
     //    right-click-placed poly points past a slope. (TerrainQuery's height
     //    layer is refreshed on every rebuild instead; see rebuild.terrain.)
-    let _postTerrainEditTimer = null;
-    this._clearSlopeColliderTimer = () => { clearTimeout(_postTerrainEditTimer); _postTerrainEditTimer = null; };
-    const refreshAfterTerrainEditDebounced = () => {
-      clearTimeout(_postTerrainEditTimer);
-      _postTerrainEditTimer = setTimeout(() => {
-        _postTerrainEditTimer = null;
-        driveSurfaceManager.refreshSurface(ground);
-        steepSlopeColliderManager.rebuild();
-        // Steep-slope normal overlays are baked from heights, so any height
-        // edit stales them — not just the editors that remembered to ask.
-        rebuild.normalMap?.();
-      }, 300);
-    };
+    const refreshAfterTerrainEdit = debounced(() => {
+      driveSurfaceManager.refreshSurface(ground);
+      steepSlopeColliderManager.rebuild();
+      // Steep-slope normal overlays are baked from heights, so any height
+      // edit stales them — not just the editors that remembered to ask.
+      rebuild.normalMap?.();
+    }, 300);
 
     // Dirty-region terrain updates: when the caller names the one feature that
     // changed, only vertices inside the union of its bounds at the previous
@@ -154,14 +160,15 @@ export class EditorMode extends BaseMode {
       ground.setVerticesData(VertexBuffer.PositionKind, positions);
       ground.createNormals(true);
       driveSurfaceManager.refreshLayer(ground);
-      refreshAfterTerrainEditDebounced();
+      refreshAfterTerrainEdit.later();
       // The ground just moved under every gizmo placed against the old heights —
       // lift the handles back out (debounced; this runs on every slider tick).
       editorController.scheduleGizmoHeightRefresh();
     };
 
-    // Fast: sync terrainManager.grid from track features (no canvas writes)
-    rebuild.terrainGrid = () => {
+    // Sync terrainManager.grid from track features. Costs up to ~250 ms, and only
+    // the texture bakes read the grid here, so it runs with them, not per edit.
+    const syncTerrainGrid = () => {
       const worldWidth = terrainManager.worldWidth ?? terrainManager.gridSize;
       const worldDepth = terrainManager.worldDepth ?? terrainManager.gridSize;
       for (let row = 0; row < terrainManager.cellsPerSide; row++) {
@@ -176,7 +183,7 @@ export class EditorMode extends BaseMode {
       applySteepWaterTerrainRemap(terrainManager, currentTrack);
     };
 
-    // Rebuild terrain texture buffers from terrainManager.grid (call on deselect).
+    // Rebuild the terrain grid and the texture buffers baked from it.
     // Callers that know their edit can't affect a pass may opt out of it via
     // `opts` — e.g. terrain-type edits skip the (expensive, type-independent)
     // wear bake, and aiPath/wear edits skip the grid/overlay resync. Flags from
@@ -188,7 +195,7 @@ export class EditorMode extends BaseMode {
       _pendingTexFlags.grid = _pendingTexFlags.wear = _pendingTexFlags.overlays = _pendingTexFlags.normals = false;
       console.debug('[EditorMode] rebuildTerrainTexture: re-baking...', flags);
       if (flags.grid) {
-        rebuild.terrainGrid();
+        syncTerrainGrid();
         updateTerrainIdTexture(terrainIdTex, terrainManager);
         // A tunnel floor takes after the ground at its start.
         if (currentTrack.features.some((f) => f.type === 'tunnel')) rebuild.tunnel(null);
@@ -197,15 +204,14 @@ export class EditorMode extends BaseMode {
       if (flags.normals) rebuild.normalMap?.(true);
       console.debug('[EditorMode] rebuildTerrainTexture: done');
     };
-    let _rebuildTerrainTimer = null;
+    const terrainTextureBake = debounced(_rebuildTerrainTextureNow, 300);
     rebuild.terrainTexture = (immediate = false, opts = null) => {
       _pendingTexFlags.grid ||= opts?.grid ?? true;
       _pendingTexFlags.wear ||= opts?.wear ?? true;
       _pendingTexFlags.overlays ||= opts?.overlays ?? true;
       _pendingTexFlags.normals ||= opts?.normals ?? true;
-      if (immediate) { clearTimeout(_rebuildTerrainTimer); _rebuildTerrainTimer = null; _rebuildTerrainTextureNow(); return; }
-      clearTimeout(_rebuildTerrainTimer);
-      _rebuildTerrainTimer = setTimeout(_rebuildTerrainTextureNow, 300);
+      if (immediate) terrainTextureBake.now();
+      else terrainTextureBake.later();
     };
 
     // Rebuild composite normal map from normal map decal features
@@ -216,11 +222,10 @@ export class EditorMode extends BaseMode {
       const worldDepth = terrainManager.worldDepth ?? terrainManager.gridSize;
       await updateCompositeNormalMap(compositeNormalMap, scene, normalMapDecals, terrainManager, currentTrack, worldWidth, worldDepth);
     };
-    let _rebuildNormalMapTimer = null;
+    const normalMapBake = debounced(_rebuildNormalMapNow, 300);
     rebuild.normalMap = (immediate = false) => {
-      if (immediate) { clearTimeout(_rebuildNormalMapTimer); _rebuildNormalMapTimer = null; _rebuildNormalMapNow(); return; }
-      clearTimeout(_rebuildNormalMapTimer);
-      _rebuildNormalMapTimer = setTimeout(_rebuildNormalMapNow, 300);
+      if (immediate) normalMapBake.now();
+      else normalMapBake.later();
     };
 
     // Rebuild water meshes so level/position changes are visible immediately.
@@ -239,6 +244,7 @@ export class EditorMode extends BaseMode {
       const { buildWaterBodies } = await import('../objects/Water.js');
       const { createWaterDepthSampler, createMudDepthSampler } = await import('../objects/water-field.js');
       const { createWakeField } = await import('../managers/WakeFieldManager.js');
+      if (scene.isDisposed) return; // the editor closed during the imports
       buildWaterBodies(currentTrack, scene);
       // Keep the shared depth queries in step with the surfaces they describe.
       scene.metadata.waterDepthAt = createWaterDepthSampler(currentTrack);
@@ -247,12 +253,10 @@ export class EditorMode extends BaseMode {
       // It disposes the previous one, so this does not stack up observers.
       createWakeField(currentTrack, scene);
     };
-    let _rebuildWaterTimer = null;
+    const waterRebuild = debounced(_rebuildWaterNow, 120);
     rebuild.water = (immediate = false) => {
-      clearTimeout(_rebuildWaterTimer);
-      _rebuildWaterTimer = null;
-      if (immediate) { _rebuildWaterNow(); return; }
-      _rebuildWaterTimer = setTimeout(_rebuildWaterNow, 120);
+      if (immediate) waterRebuild.now();
+      else waterRebuild.later();
     };
 
     // Rebuild a specific polyWall (or all polyWalls if feature is null)
@@ -400,10 +404,6 @@ export class EditorMode extends BaseMode {
   }
 
   teardown() {
-    // Cancel any pending deferred steep-slope collider rebuild so it can't fire
-    // against the scene being disposed.
-    this._clearSlopeColliderTimer?.();
-    this._clearSlopeColliderTimer = null;
     if (this._onEditorDebugKeyDown) {
       window.removeEventListener('keydown', this._onEditorDebugKeyDown);
       this._onEditorDebugKeyDown = null;
@@ -417,6 +417,10 @@ export class EditorMode extends BaseMode {
       this.editorController = null;
     }
 
+    // After the editor's own disposal, which can still ask for a rebuild: nothing
+    // may fire against the scene being disposed.
+    for (const cancel of this._cancelRebuilds) cancel();
+    this._cancelRebuilds = [];
     resetRebuild();
 
     // (race HUD visibility is managed by UIManager / Pinia — nothing to restore here)
