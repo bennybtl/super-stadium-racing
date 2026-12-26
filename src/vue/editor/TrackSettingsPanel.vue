@@ -209,6 +209,25 @@
         @input="editor.setTrackBorderWall('height', +$event.target.value)"
         class="ed-slider"
       />
+
+      <div class="ed-row">
+        <span>Style</span>
+        <select
+          :value="editor.trackBorderWall.style"
+          @change="editor.setTrackBorderWall('style', $event.target.value)"
+          class="ed-select-inline"
+        >
+          <option value="plain">Plain</option>
+          <option value="stadium">Stadium</option>
+        </select>
+      </div>
+      <template v-if="editor.trackBorderWall.style === 'stadium'">
+        <StripeColorPicker
+          :model-value="editor.trackBorderWall.colors"
+          @update:model-value="editor.setTrackBorderWall('colors', $event)"
+        />
+        <div class="mt-2 text-[10px] text-slate-400 max-w-96">The height above is the tallest section; others are lower. Stretches behind wall decals stay flat; after moving a decal, change any wall setting or rebuild to update them.</div>
+      </template>
     </template>
 
     <hr class="border-t border-slate-700 my-2" />
@@ -226,6 +245,7 @@
 <script setup>
 import { useEditorStore } from '../store.js';
 import EditorPanel from './EditorPanel.vue';
+import StripeColorPicker from "./StripeColorPicker.vue";
 import TerrainTypeSelect from './TerrainTypeSelect.vue';
 
 const editor = useEditorStore();

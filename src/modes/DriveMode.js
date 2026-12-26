@@ -122,7 +122,10 @@ export class DriveMode extends BaseMode {
         const { x: cx, z: cz } = mesh.position;
         const nx = Math.abs(cx) >= Math.abs(cz) ? Math.sign(cx) : 0;
         const nz = Math.abs(cz) >  Math.abs(cx) ? Math.sign(cz) : 0;
-        return { mesh, cx, cz, nx, nz };
+        // A stadium-style wall is drawn by its panels; the box is only a collider.
+        const panels = mesh.metadata?.panels;
+        const meshes = panels ? [panels, ...panels.getChildMeshes()] : [mesh];
+        return { meshes, cx, cz, nx, nz };
       });
     if (walls.length === 0) return;
 
@@ -135,7 +138,7 @@ export class DriveMode extends BaseMode {
       for (const w of walls) {
         const outside = (p.x - w.cx) * w.nx + (p.z - w.cz) * w.nz > 0;
         const target = outside ? 0 : 1;
-        w.mesh.visibility += (target - w.mesh.visibility) * Math.min(1, dt * FADE_RATE);
+        for (const mesh of w.meshes) mesh.visibility += (target - mesh.visibility) * Math.min(1, dt * FADE_RATE);
       }
     });
   }

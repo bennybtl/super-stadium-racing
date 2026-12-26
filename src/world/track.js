@@ -8,7 +8,7 @@ import {
   getTunnelPath,
 } from "./terrain-features.js";
 import { createIceSampler } from "../objects/water-field.js";
-import { DEFAULT_BORDER_WALL } from "../objects/BorderWall.js";
+import { DEFAULT_BORDER_WALL, isBuriedInBorderWall } from "../objects/BorderWall.js";
 
 const TRACK_SCHEMA_VERSION = 3;
 
@@ -481,7 +481,8 @@ export class Track {
     // before the change render identically.
     const foldSquareHillSkirt = track.schemaVersion < 3;
 
-    track.features = (data.features || []).map(feature => {
+    const features = (data.features || []).filter(f => !isBuriedInBorderWall(f, track));
+    track.features = features.map(feature => {
       const loaded = { ...feature };
 
       if (foldSquareHillSkirt && loaded.type === 'squareHill') {
