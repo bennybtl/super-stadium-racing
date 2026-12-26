@@ -20,6 +20,9 @@ const GEAR_COUNT = 4;
  */
 export const SOFT_CAP_FACTOR = 1.2;
 
+/** How fast speed above that ceiling bleeds away (s⁻¹), so what nitro gained fades out instead of vanishing. */
+const OVERSPEED_BLEED = 1.5;
+
 /**
  * Terrain grip (see TERRAIN_TYPES) at which `braking` acts at face value: packed
  * dirt. Brakes bite harder on grippier ground and fade on slicker ground.
@@ -265,13 +268,17 @@ export class Controls {
       if (forwardSpeed >= maxSpeed) gear = gearCount;
       const accelMult = Math.pow(0.8, gear);
 
+      const speedBefore = this.state.velocity.length();
       const accel = baseAccel * accelMult * deltaTime;
       this.state.velocity.x += accelDir.x * accel;
       this.state.velocity.y += accelDir.y * accel;
       this.state.velocity.z += accelDir.z * accel;
 
-      // Hard ceiling at the soft-cap limit (maxSpeed × SOFT_CAP_FACTOR).
-      const ceiling = maxSpeed * SOFT_CAP_FACTOR;
+      // The engine can't push past the soft-cap limit (maxSpeed × SOFT_CAP_FACTOR).
+      // A truck already over it, as when nitro runs out, eases back down.
+      const softCap = maxSpeed * SOFT_CAP_FACTOR;
+      const overspeed = Math.max(0, speedBefore - softCap);
+      const ceiling = softCap + overspeed * Math.exp(-OVERSPEED_BLEED * deltaTime);
       const speedSq =
         this.state.velocity.x * this.state.velocity.x +
         this.state.velocity.y * this.state.velocity.y +

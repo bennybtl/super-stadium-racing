@@ -60,7 +60,9 @@ export class RivalEngines {
 
       const { input, hSpeed, isGrounded } = voice.truck.simFrame;
       voice.engine.volume = voice.level;
-      voice.engine.update(hSpeed ?? 0, !!input?.forward, dt, voice.truck.state.maxSpeed, isGrounded === false);
+      const { boostActive, speedBoostActive, maxSpeed } = voice.truck.state;
+      const boosting = (boostActive || speedBoostActive) && !input?.back;
+      voice.engine.update(hSpeed ?? 0, !!input?.forward, dt, maxSpeed, isGrounded === false, boosting);
     }
   }
 

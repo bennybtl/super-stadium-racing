@@ -12,11 +12,13 @@ const SHIFT_UP = 0.93;               // fraction of redline
 const SHIFT_DOWN = 0.72;             // drop a gear once the lower one would rev below this
 const SHIFT_CUT = 0.09;              // seconds off the gas during an upshift
 const LAUNCH_REVS = 0.38;            // clutch slip: full gas never pulls below this
+const BOOST_REVS = 1.15;             // fraction of redline that nitro screams up to
 const DEFAULT_MAX_SPEED = 25;        // m/s fallback if not provided
 
 // How fast revs and load follow their targets, per second.
 const RPM_RATE = 12;
 const RPM_RATE_AIR = 5;              // nothing but the flywheel to hold it back
+const RPM_RATE_BOOST = 6;            // slow enough to hear the revs climb
 const LOAD_RATE = 16;
 
 const STOP_FADE = 0.03;              // seconds
@@ -78,15 +80,16 @@ export class EngineAudio {
    * @param {number} dt         - delta time in seconds
    * @param {number} [maxSpeed] - vehicle's current maxSpeed (e.g. from truck.state.maxSpeed)
    * @param {boolean} [airborne] - wheels off the ground, so the engine spins free
+   * @param {boolean} [boosting] - nitro or a speed pad is pushing the truck
    */
-  update(speed, throttle, dt, maxSpeed = DEFAULT_MAX_SPEED, airborne = false) {
+  update(speed, throttle, dt, maxSpeed = DEFAULT_MAX_SPEED, airborne = false, boosting = false) {
     if (this._stopped) return;
     if (!this._started) this._start();
-    this._updateRevs(Math.abs(speed) / maxSpeed, throttle, dt, airborne);
+    this._updateRevs(Math.abs(speed) / maxSpeed, throttle, dt, airborne, boosting);
     this._mix();
   }
 
-  _updateRevs(speedRatio, throttle, dt, airborne) {
+  _updateRevs(speedRatio, throttle, dt, airborne, boosting = false) {
     const { idle, redline } = this._engine;
     const revsIn = (gear) => (speedRatio / GEAR_TOPS[gear]) * SHIFT_UP * redline;
 
@@ -102,11 +105,12 @@ export class EngineAudio {
       }
       target = Math.max(revsIn(this._gear), throttle ? LAUNCH_REVS * redline : idle);
     }
-    target = Math.min(redline, Math.max(idle, target));
+    target = boosting ? BOOST_REVS * redline : Math.min(redline, Math.max(idle, target));
 
     this._shiftCut = Math.max(0, this._shiftCut - dt);
-    this._rpm = approach(this._rpm, target, airborne ? RPM_RATE_AIR : RPM_RATE, dt);
-    this._load = approach(this._load, throttle && !this._shiftCut ? 1 : 0, LOAD_RATE, dt);
+    const rate = boosting ? RPM_RATE_BOOST : airborne ? RPM_RATE_AIR : RPM_RATE;
+    this._rpm = approach(this._rpm, target, rate, dt);
+    this._load = approach(this._load, boosting || (throttle && !this._shiftCut) ? 1 : 0, LOAD_RATE, dt);
   }
 
   _mix() {

@@ -224,7 +224,9 @@ export class TruckAudioController {
     // slipAngle holds its takeoff value in the air, so it can't end the skid itself.
     this._airTime = tiresDown ? 0 : this._airTime + deltaTime;
     const airborne = this._airTime >= AIR_GRACE;
-    this._engineAudio?.update(hSpeed ?? speed, !!input?.forward, deltaTime, maxSpeed, airborne);
+    // Nitro drives the truck by itself, but the brake overrides it.
+    const boosting = state.boostActive || state.speedBoostActive;
+    this._engineAudio?.update(hSpeed ?? speed, !!input?.forward, deltaTime, maxSpeed, airborne, boosting && !input?.back);
 
     if (speed > 0.5 && driftIntensity > 0.02 && !airborne) {
       const spinoutBoost = state.isSpinningOut ? 2.0 : 1.0;
@@ -270,7 +272,6 @@ export class TruckAudioController {
       }
     }
 
-    const boosting = state.boostActive || state.speedBoostActive;
     const boostJustStarted = boosting && !this._wasBoostActive;
     if (boostJustStarted) {
       this.playNitroActivation();

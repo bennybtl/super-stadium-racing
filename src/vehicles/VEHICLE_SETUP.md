@@ -69,9 +69,9 @@ runtime defaults closely, so a vehicle that omits `handling` gets sane mid handl
 | `topSpeedAuthority` | 0.6 | 0.9 | 1.0 | Steer authority at maxSpeed, easing down from the peak. |
 | `boostCount` | 0 | 5 | 9 | Starting nitro count. |
 | `maxBoosts` | 0 | 9 | 12 | Maximum nitro capacity. |
-| `boostDuration` | 0.8 | 1.6 | 2.5 | How long each boost lasts. |
+| `boostDuration` | 0.8 | 1.2 | 2.5 | How long each boost lasts. |
 | `boostAccelMult` | 1.2 | 2.0 | 2.6 | Acceleration multiplier during boost. |
-| `boostSpeedMult` | 1.1 | 1.5 | 1.9 | Top-speed multiplier during boost. |
+| `boostSpeedMult` | 1.1 | 1.4 | 1.9 | Top-speed multiplier during boost. |
 
 ## Existing Vehicle Baselines
 
