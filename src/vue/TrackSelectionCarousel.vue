@@ -74,7 +74,7 @@
 <script setup>
 import { computed, ref, watch, onMounted } from 'vue';
 import { getImageUrl } from '../managers/TrackStore.js';
-import { trackImageUrl } from '../managers/TrackLoader.js';
+import { trackLoader, trackImageUrl } from '../managers/TrackLoader.js';
 
 const props = defineProps({
   tracks: {
@@ -100,7 +100,7 @@ const selectedPack = ref('all');
 
 const visibleTracks = computed(() => {
   return props.tracks.filter(track => {
-    const trackData = window.trackLoader?.getTrack(track.key);
+    const trackData = trackLoader.getTrack(track.key);
     if (!trackData) return false;
     return props.showHidden || trackData.hidden !== true;
   });

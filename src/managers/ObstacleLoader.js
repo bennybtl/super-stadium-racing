@@ -133,3 +133,6 @@ export class ObstacleLoader {
     });
   }
 }
+
+/** The app's obstacle definitions. Empty until main.js has loaded them. */
+export const obstacleLoader = new ObstacleLoader();

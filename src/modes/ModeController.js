@@ -28,6 +28,8 @@ import {
   applyChampionshipCompletion,
   getCompletedPackIds,
 } from "../managers/ProgressStorage.js";
+import { trackLoader } from "../managers/TrackLoader.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 /** Fisher-Yates shuffle; returns a new array. */
 function shuffle(arr) {
@@ -52,10 +54,9 @@ function formatPackName(id) {
  * transitions without importing any sibling mode directly.
  */
 export class ModeController {
-  constructor(engine, menuManager, trackLoader) {
+  constructor(engine, menuManager) {
     this.engine = engine;
     this.menuManager = menuManager;
-    this.trackLoader = trackLoader;
     this.currentMode = null;
     // Active championship state (null outside a cup). Loaded lazily on resume.
     this.championship = null;
@@ -121,8 +122,8 @@ export class ModeController {
     const trackKey = this.menuManager.selectedTrack;
     if (!trackKey) return;
 
-    const trackName = window.trackLoader?.getTrack(trackKey)?.name ?? trackKey;
-    const vehicleName = window.vehicleLoader?.getVehicle(this.menuManager.selectedVehicle)?.name ?? this.menuManager.selectedVehicle;
+    const trackName = trackLoader.getTrack(trackKey)?.name ?? trackKey;
+    const vehicleName = vehicleLoader.getVehicle(this.menuManager.selectedVehicle)?.name ?? this.menuManager.selectedVehicle;
 
     this.menuManager.showPit({
       nextTrackKey:     trackKey,
@@ -188,7 +189,7 @@ export class ModeController {
     // field looks varied. Assigned once here and persisted with the roster.
     const aiPalette = shuffle(AI_COLOR_KEYS.filter(k => k !== playerColor && basicColors[k]));
     const unlockedTruckKeys = getUnlockedTruckKeys();
-    const vehicleKeys = (window.vehicleLoader?.getVehicleList?.().map(v => v.key) ?? [vehicleKey])
+    const vehicleKeys = vehicleLoader.getVehicleList().map(v => v.key)
       .filter(k => unlockedTruckKeys.includes(k));
 
     const skillKeys = Object.keys(AI_SKILL_PRESETS);
@@ -288,7 +289,7 @@ export class ModeController {
 
     // A win on a track that isn't its pack's starter unlocks it for free play.
     if (finishOrderIds[0] === 'player') {
-      const trackPackId = window.trackLoader?.getTrack(raceTrackKey)?.packId;
+      const trackPackId = trackLoader.getTrack(raceTrackKey)?.packId;
       if (trackPackId && !isPackStarterTrack(trackPackId, raceTrackKey)) {
         unlockTrackForFreePlay(raceTrackKey);
       }
@@ -343,7 +344,7 @@ export class ModeController {
     const champ = this.championship;
     const player = champ.drivers.find(d => d.isPlayer);
     const nextTrackKey = champ.calendar[champ.currentRaceIndex];
-    const trackName = window.trackLoader?.getTrack(nextTrackKey)?.name ?? nextTrackKey;
+    const trackName = trackLoader.getTrack(nextTrackKey)?.name ?? nextTrackKey;
     this.menuManager.showPit({
       pitMode:      'championship',
       nextTrackKey,
@@ -414,7 +415,7 @@ export class ModeController {
       scoreRank:    rank,
       unlock: reward ? {
         truckKey:  reward.rewardTruck ?? null,
-        truckName: reward.rewardTruck ? (window.vehicleLoader?.getVehicle(reward.rewardTruck)?.name ?? reward.rewardTruck) : null,
+        truckName: reward.rewardTruck ? (vehicleLoader.getVehicle(reward.rewardTruck)?.name ?? reward.rewardTruck) : null,
         packId:    reward.rewardPack ?? null,
         packName:  reward.rewardPack ? formatPackName(reward.rewardPack) : null,
       } : null,

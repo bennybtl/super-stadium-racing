@@ -12,6 +12,7 @@ import { CheckpointArrow } from "../managers/CheckpointArrow.js";
 import { DriveMode } from "./DriveMode.js";
 import { basicColors } from "../constants.js";
 import { loadPlayerUpgrades } from "../managers/UpgradeStorage.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 /**
  * HotLapMode – single-player time trial. A thin drive mode that spawns one
@@ -58,7 +59,7 @@ export class HotLapMode extends DriveMode {
     // spawn faces the correct way.
     const startFinishCp = this.getStartFinishCheckpoint(checkpointManager);
 
-    const vehicleDef = window.vehicleLoader?.getVehicle(vehicleKey) ?? null;
+    const vehicleDef = vehicleLoader.getVehicle(vehicleKey) ?? null;
     this.truckAudioController = await TruckAudioController.create(audioManager, vehicleDef?.engineAudio);
     const playerColor = playerColorKey ? basicColors[playerColorKey]?.diffuse : null;
     const playerUpgrades = loadPlayerUpgrades();

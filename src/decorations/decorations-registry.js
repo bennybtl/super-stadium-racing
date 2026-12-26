@@ -13,14 +13,10 @@
  * used by both the runtime manager and the editor.
  */
 import { ModelDecoration } from "../objects/ModelDecoration.js";
-
-/** The decoration loader, exposed on window by main.js. */
-export function getDecorationLoader() {
-  return typeof window !== "undefined" ? window.decorationLoader : null;
-}
+import { decorationLoader } from "../managers/DecorationLoader.js";
 
 /** Model id for a feature, or null if it isn't a model decoration. */
-export function modelIdForFeature(feature, loader = getDecorationLoader()) {
+export function modelIdForFeature(feature, loader = decorationLoader) {
   if (!feature || !loader) return null;
   if (feature.type === "model") return feature.model ?? null;
   // Legacy: a feature typed directly after a decoration id (e.g. 'tent').
@@ -29,12 +25,12 @@ export function modelIdForFeature(feature, loader = getDecorationLoader()) {
 }
 
 /** True when the feature should be handled by the decoration system. */
-export function isModelFeature(feature, loader = getDecorationLoader()) {
+export function isModelFeature(feature, loader = decorationLoader) {
   return modelIdForFeature(feature, loader) !== null;
 }
 
 /** Definition object for a feature, or null. */
-export function defForFeature(feature, loader = getDecorationLoader()) {
+export function defForFeature(feature, loader = decorationLoader) {
   const id = modelIdForFeature(feature, loader);
   return id ? (loader.getDecoration(id) ?? null) : null;
 }

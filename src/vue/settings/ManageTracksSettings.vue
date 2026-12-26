@@ -37,6 +37,7 @@ import LapRecordsSettings from './LapRecordsSettings.vue';
 import LocalTracksSettings from './LocalTracksSettings.vue';
 import { loadTrackPack } from '../../managers/TrackPackLoader.js';
 import { useMenuStore } from '../stores/menu.js';
+import { trackLoader } from '../../managers/TrackLoader.js';
 
 const store = useMenuStore();
 const statusMessage = ref('');
@@ -57,8 +58,6 @@ async function onFileSelected(event) {
   statusMessage.value = '';
 
   try {
-    const trackLoader = window.trackLoader;
-    if (!trackLoader) throw new Error('TrackLoader not available');
 
     const result = await loadTrackPack(file, trackLoader);
 

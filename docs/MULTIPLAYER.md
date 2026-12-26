@@ -205,7 +205,7 @@ Pure refactor, no behaviour change, client still single-player.
   (`shadows`, bridge blend textures, outskirts material) are optional.
   `scripts/spike-headless.mjs` now builds the real sim scene + `updateSim()`:
   deterministic on apple_river / quarry_run (tunnel) / the_road, ~0.6–0.9 s build.
-  Headless needs `window.obstacleLoader` stubbed — a Phase 2 browser-global item.
+  Headless supplies its own obstacle definitions with `setObstacleLoader()`.
 
 Verify: `npm run build:raw` clean, then drive a race and confirm handling,
 collisions, laps, and effects are unchanged. This phase is where feel can
@@ -245,9 +245,8 @@ same final state across runs. Wire it up like the existing `check:*` scripts.
   (`state.noDriveTimer`/`noSteerTimer`, counted down in `updateSim`); the AI boost
   controller runs on `AIDriver.clockMs`; PolyWall's scuff repaint moved from the
   contact callback to a render hook.
-- ✅ Injectable definitions: `setObstacleLoader()` (falls back to
-  `window.obstacleLoader`); obstacles without a `modelUrl` are physics-only.
-  `setupAIDrivers({ vehicleLoader })`.
+- ✅ Injectable definitions: `setObstacleLoader()` (defaults to the
+  shared `obstacleLoader`); obstacles without a `modelUrl` are physics-only.
 - ✅ `RaceSimulation.step` takes input for any number of human trucks (AI =
   trucks with a `driver`).
 - ✅ `npm run check:determinism` (`scripts/check-sim-determinism.mjs`): 4 human

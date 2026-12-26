@@ -101,7 +101,8 @@ offroad/
     │   ├── ghost/hotlap: GhostRecorder, GhostPlayer, HotLapTracker
     │   ├── telemetry: TelemetryRecorder, TelemetryPlayer
     │   ├── persistence: TrackLoader, TrackStore, TrackPackLoader, VehicleLoader, DecorationLoader,
-    │   │   ObstacleLoader, UpgradeStorage, ChampionshipStorage, HotLapStorage, WallWearStorage,
+    │   │   ObstacleLoader (each *Loader.js exports its one shared instance, e.g. trackLoader),
+    │   │   UpgradeStorage, ChampionshipStorage, HotLapStorage, WallWearStorage,
     │   │   TireMarksStorage + CacheStore (compact tire marks in the 'offroad-cache'
     │   │   IndexedDB; progress saves use utils/storage.js setItemEvictingCosmetics)
     │   └── render helpers (lowercase): billboardText.js, decalShapes.js, groundDecal.js

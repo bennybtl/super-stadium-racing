@@ -11,25 +11,22 @@ import {
 import { OBJFileLoader } from "@babylonjs/loaders/OBJ/objFileLoader";
 import { MeshMaterialResolver } from "../utils/mesh-materials.js";
 import { unitSizeOf } from "../utils/mesh-bounds.js";
+import { obstacleLoader } from "../managers/ObstacleLoader.js";
 
 OBJFileLoader.MATERIAL_LOADING_FAILS_SILENTLY = true;
 OBJFileLoader.SKIP_MATERIALS = true;
 
 const DEFAULT_OBSTACLE_TYPE = "tireStack";
 
-let _obstacleLoader = null;
+let _obstacleLoader = obstacleLoader;
 
 /**
  * Supply the obstacle definitions explicitly — `{ getObstacle(id), obstacleList }`
- * (an ObstacleLoader, or any object shaped like one). The browser needn't: it
- * falls back to window.obstacleLoader, set by main.js. A headless race does.
+ * (an ObstacleLoader, or any object shaped like one). For headless races; the
+ * browser uses the shared obstacleLoader that main.js fills.
  */
 export function setObstacleLoader(loader) {
   _obstacleLoader = loader;
-}
-
-function getObstacleLoader() {
-  return _obstacleLoader ?? globalThis.window?.obstacleLoader ?? null;
 }
 
 /**
@@ -38,7 +35,7 @@ function getObstacleLoader() {
  * new obstacle needs no change here, it just becomes a valid `type`.
  */
 function normalizeObstacleType(type) {
-  const loader = getObstacleLoader();
+  const loader = _obstacleLoader;
   const raw = String(type ?? "").trim();
   if (loader?.getObstacle(raw)) return raw;
   // Legacy/loose forms (e.g. "tire-stack", "HayBale") still resolve.
@@ -62,7 +59,7 @@ function normalizeObstacleColor(color) {
 
 /** The obstacle definition (JSON config) for a type, or the default type's. */
 function getObstacleSpec(type) {
-  const loader = getObstacleLoader();
+  const loader = _obstacleLoader;
   const key = normalizeObstacleType(type);
   return loader?.getObstacle(key) ?? loader?.getObstacle(DEFAULT_OBSTACLE_TYPE) ?? null;
 }

@@ -9,6 +9,8 @@ import { AudioManager } from "../managers/AudioManager.js";
 import { playTheme } from "../managers/MusicManager.js";
 import { TRUCK_HALF_HEIGHT, WEATHERS } from "../constants.js";
 import { REMIX_PACK_ID } from "../config/progression.js";
+import { trackLoader } from "../managers/TrackLoader.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 /** Size of the attract-mode field. */
 const DEMO_AI_COUNT = 4;
@@ -205,8 +207,7 @@ export class MenuMode extends DriveMode {
 
   /** A random visible, raceable track for the demo, or null if there are none. */
   _pickDemoTrack() {
-    const { trackLoader } = this.controller;
-    const keys = (trackLoader?.getTrackList?.() ?? []).filter(key => {
+    const keys = trackLoader.getTrackList().filter(key => {
       const track = trackLoader.getTrack(key);
       if (!track || track.hidden === true) return false;
       // Without gates the AI has nothing to drive toward, so the demo would
@@ -273,7 +274,7 @@ export class MenuMode extends DriveMode {
       count: DEMO_AI_COUNT,
       scene,
       shadows,
-      vehicleDef: window.vehicleLoader?.getVehicle('baja') ?? null,
+      vehicleDef: vehicleLoader.getVehicle('baja') ?? null,
       playerTruck: null,
       getGridSpawn,
       getAIName: (i) => names[i],

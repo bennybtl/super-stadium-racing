@@ -19,6 +19,7 @@ import { createSceneLighting } from "./scene-lighting.js";
 import { createGroundVisuals } from "./scene-ground.js";
 import { SharedTireMarksManager } from "../managers/SharedTireMarksManager.js";
 import { enableSimPhysics, buildSimTerrain, buildSimFeatures } from "../sim/sim-scene.js";
+import { trackLoader } from "../managers/TrackLoader.js";
 
 /**
  * Toggle a live scene between day and night lighting. Stashes the flag on
@@ -35,7 +36,7 @@ export function applyNightMode(scene, night) {
 }
 
 /** The track to build, set to the direction and weather `opts` asks for. */
-function resolveTrack(trackLoader, trackKey, opts) {
+function resolveTrack(trackKey, opts) {
   let track;
   if (trackKey === "new") {
     const suffix = Date.now().toString(36);
@@ -153,7 +154,7 @@ function buildSurroundings(scene, camera, track) {
  * Returns an object with every constructed resource so the calling mode
  * can hold references for updates / disposal.
  */
-export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
+export async function buildScene(engine, trackKey, opts = {}) {
   installEffectLog(engine);
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.15, 0.12, 0.1, 1);
@@ -188,7 +189,7 @@ export async function buildScene(engine, trackLoader, trackKey, opts = {}) {
   // camera away from whatever the player has since cycled to with 'C'.
   cameraController.mode = loadGameplaySettings().preferredView;
 
-  const currentTrack = resolveTrack(trackLoader, trackKey, opts);
+  const currentTrack = resolveTrack(trackKey, opts);
 
   // -- Simulation: physics, terrain grid, ground geometry, drive surfaces --
   await enableSimPhysics(scene);

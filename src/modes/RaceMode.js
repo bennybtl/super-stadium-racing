@@ -21,6 +21,7 @@ import { loadGameplaySettings } from "../settingsStorage.js";
 import { RaceSimulation } from "../sim/RaceSimulation.js";
 import { randomSeed, rngStream } from "../sim/rng.js";
 import { buildRaceResultRows } from "./race-results.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 /**
  * RaceMode – full racing gameplay.
@@ -189,7 +190,7 @@ export class RaceMode extends DriveMode {
     const playerGridSlot = championship?.playerGridSlot ?? 0;
     const spawn0 = getGridSpawn(playerGridSlot);
 
-    const playerVehicleDef = window.vehicleLoader?.getVehicle(vehicleKey) ?? null;
+    const playerVehicleDef = vehicleLoader.getVehicle(vehicleKey) ?? null;
     this.truckAudioController = await TruckAudioController.create(r.audioManager, playerVehicleDef?.engineAudio);
     const playerColor = playerColorKey ? basicColors[playerColorKey]?.diffuse : null;
     // In a championship the player drives their per-cup upgrade state (starts at

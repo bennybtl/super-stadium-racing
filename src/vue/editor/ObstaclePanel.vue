@@ -98,15 +98,16 @@
 import { computed } from 'vue';
 import { useEditorStore } from '../store.js';
 import EditorPanel from './EditorPanel.vue';
+import { obstacleLoader } from '../../managers/ObstacleLoader.js';
 
 const editor = useEditorStore();
 
 // Everything discovered in /src/obstacles/ (see ObstacleLoader), sorted by name.
 const obstacleTypes = computed(() =>
-  [...(window.obstacleLoader?.getObstacleList() ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  obstacleLoader.getObstacleList().sort((a, b) => a.name.localeCompare(b.name))
 );
 
 // Full def for the selected type — used for its `stack` config (the tire
 // count slider only shows for a stackable obstacle, see tireStack.json).
-const currentSpec = computed(() => window.obstacleLoader?.getObstacle(editor.obstacle.type));
+const currentSpec = computed(() => obstacleLoader.getObstacle(editor.obstacle.type));
 </script>

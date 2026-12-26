@@ -405,6 +405,7 @@ import RacePodium3D from './RacePodium3D.vue';
 import OnlineLobby from './OnlineLobby.vue';
 import OnlineRoom from './OnlineRoom.vue';
 import { canWakeServer } from '../net/server-config.js';
+import { trackLoader } from '../managers/TrackLoader.js';
 
 const store = useMenuStore();
 // The Online entry appears once a configured server answers, or when it can be woken.
@@ -487,11 +488,11 @@ function tryEditorSave() {
   const saveKey = getSaveKey();
   const selectedTrack = window.menuManager?.selectedTrack;
   const isRenamingOrNew = !selectedTrack || selectedTrack === 'new' || selectedTrack === '__editor_live__' || saveKey !== selectedTrack;
-  const existsInStorage = window.trackLoader?.hasStoredTrack(saveKey) ?? false;
+  const existsInStorage = trackLoader.hasStoredTrack(saveKey);
 
-  const existsAlready = existsInStorage || window.trackLoader?.builtinKeys.has(saveKey);
+  const existsAlready = existsInStorage || trackLoader.builtinKeys.has(saveKey);
   if (isRenamingOrNew && existsAlready) {
-    const existing = window.trackLoader?.tracks.get(saveKey);
+    const existing = trackLoader.tracks.get(saveKey);
     saveConflictName.value = existing?.name ?? saveKey;
     showSaveOverwriteConfirm.value = true;
     return;

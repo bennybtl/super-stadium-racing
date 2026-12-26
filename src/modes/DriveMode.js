@@ -97,8 +97,7 @@ export class DriveMode extends BaseMode {
    * Build a driving scene for this mode from the selected track.
    */
   async buildDriveScene(trackKey, opts = {}) {
-    const { engine, trackLoader } = this.controller;
-    const built = await buildScene(engine, trackLoader, trackKey, opts);
+    const built = await buildScene(this.controller.engine, trackKey, opts);
     this._setupBorderWallFade(built.scene);
     return built;
   }

@@ -4,7 +4,7 @@
  *
  * Each JSON file defines one placeable prop (an OBJ model plus how to orient,
  * scale and colour it). This mirrors VehicleLoader so the rest of the codebase
- * uses the same patterns (glob loading, keyed map, window exposure).
+ * uses the same patterns (glob loading, keyed map, one shared instance).
  *
  * Drop a `<name>.obj` + `<name>.json` (and optional preview image) into
  * /src/decorations/ and it becomes selectable in the editor's Decoration panel —
@@ -169,3 +169,6 @@ export class DecorationLoader {
     });
   }
 }
+
+/** The app's decoration definitions. Empty until main.js has loaded them. */
+export const decorationLoader = new DecorationLoader();

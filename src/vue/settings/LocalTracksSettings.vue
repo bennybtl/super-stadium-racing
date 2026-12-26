@@ -63,6 +63,7 @@ import { WEATHERS } from '../../constants.js';
 import { deleteHotLapRecords, hotLapTrackKey } from '../../managers/HotLapStorage.js';
 import { removeImage } from '../../managers/TrackStore.js';
 import { useMenuStore } from '../stores/menu.js';
+import { trackLoader } from '../../managers/TrackLoader.js';
 
 const store = useMenuStore();
 const tracks = ref([]);
@@ -74,8 +75,6 @@ function packLabel(packId) {
 }
 
 function refresh() {
-  const trackLoader = window.trackLoader;
-  if (!trackLoader) return;
 
   tracks.value = trackLoader.getTrackList()
     .map(key => {
@@ -98,8 +97,6 @@ function refresh() {
 }
 
 async function onDownload(t) {
-  const trackLoader = window.trackLoader;
-  if (!trackLoader) return;
   const track = trackLoader.getTrack(t.key);
   if (!track) return;
   try {
@@ -113,13 +110,12 @@ async function onConfirmDelete() {
   const t = pendingDelete.value;
   if (!t) return;
 
-  const trackLoader = window.trackLoader;
   if (t.isBuiltin) {
     // Built-in track with local edits: discard the edits, keep the track and
     // its lap records.
-    if (trackLoader) await trackLoader.revertTrack(t.key);
+    await trackLoader.revertTrack(t.key);
   } else {
-    if (trackLoader) trackLoader.removeTrack(t.key);
+    trackLoader.removeTrack(t.key);
     if (t.image) removeImage(t.image);
     for (const { value: weather } of WEATHERS) {
       deleteHotLapRecords(hotLapTrackKey(t.key, weather), false);

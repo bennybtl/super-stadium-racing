@@ -10,6 +10,7 @@ import {
   applySteepWaterTerrainRemap,
 } from "../world/terrain-utils.js";
 import { bakeShoreMask } from "../world/shoreline.js";
+import { trackLoader } from "../managers/TrackLoader.js";
 
 /**
  * EditorMode – track editing interface.
@@ -28,7 +29,7 @@ export class EditorMode extends BaseMode {
   }
 
   async setup({ trackKey }) {
-    const { engine, menuManager, trackLoader } = this.controller;
+    const { engine, menuManager } = this.controller;
 
     const {
       scene,
@@ -52,7 +53,7 @@ export class EditorMode extends BaseMode {
       steepSlopeColliderManager,
       decalManager,
       driveSurfaceManager,
-    } = await buildScene(engine, trackLoader, trackKey, { editable: true });
+    } = await buildScene(engine, trackKey, { editable: true });
 
     // Dispose runtime ObstacleManager stacks – the ObstacleEditor creates
     // its own pickable gizmo cylinders. The real Obstacle objects have

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { createPinia, setActivePinia } from "pinia";
 import { AIDriver } from "../src/ai/AIDriver.js";
 import { rngStream } from "../src/sim/rng.js";
 
@@ -16,7 +15,6 @@ describe("AI field setup", () => {
   beforeEach(() => {
     vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
     vi.spyOn(console, "debug").mockImplementation(() => {});
-    setActivePinia(createPinia());
     walls = {
       getWallSegments: vi.fn(() => [{ x: 0, z: 0, heading: 0, halfLength: 5, halfDepth: 1 }]),
       getCurbSegments: vi.fn(() => []),

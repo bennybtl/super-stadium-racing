@@ -11,6 +11,8 @@
 
 import { PACK_PROGRESSION, DEFAULT_UNLOCKED_TRUCKS, DEFAULT_ACTIVE_PACK, REMIX_PACK_ID } from '../config/progression.js';
 import { setItemEvictingCosmetics } from '../utils/storage.js';
+import { trackLoader } from './TrackLoader.js';
+import { vehicleLoader } from './VehicleLoader.js';
 
 const STORAGE_KEY = 'player_progress';
 export const PROGRESS_SCHEMA_VERSION = 1;
@@ -62,15 +64,15 @@ export function resetPlayerProgress() {
 /** Cheat code: every truck unlocked outright. */
 export function unlockAllTrucks() {
   const state = loadPlayerProgress();
-  state.unlockedTrucks = window.vehicleLoader?.getVehicleList?.().map(v => v.key) ?? state.unlockedTrucks;
+  state.unlockedTrucks = vehicleLoader.getVehicleList().map(v => v.key);
   return savePlayerProgress(state);
 }
 
 /** Cheat code: a pack opened for championships, with all its tracks free-play unlocked. */
 export function unlockPack(packId) {
   const state = loadPlayerProgress();
-  const trackKeys = (window.trackLoader?.getTrackList?.() ?? [])
-    .filter(key => window.trackLoader.getTrack(key)?.packId === packId);
+  const trackKeys = trackLoader.getTrackList()
+    .filter(key => trackLoader.getTrack(key)?.packId === packId);
   state.unlockedTracks = [...new Set([...state.unlockedTracks, ...trackKeys])];
   if (!state.activePacks.includes(packId)) state.activePacks = [...state.activePacks, packId];
   return savePlayerProgress(state);
@@ -80,9 +82,9 @@ export function unlockPack(packId) {
 export function unlockAllProgress() {
   return savePlayerProgress({
     version: PROGRESS_SCHEMA_VERSION,
-    unlockedTrucks: window.vehicleLoader?.getVehicleList?.().map(v => v.key) ?? [...DEFAULT_UNLOCKED_TRUCKS],
+    unlockedTrucks: vehicleLoader.getVehicleList().map(v => v.key),
     activePacks: [...Object.keys(PACK_PROGRESSION), REMIX_PACK_ID],
-    unlockedTracks: window.trackLoader?.getTrackList?.() ?? [],
+    unlockedTracks: trackLoader.getTrackList(),
     completedPacks: Object.keys(PACK_PROGRESSION),
   });
 }
@@ -131,9 +133,9 @@ export function isTrackFreePlayUnlocked(key) {
  */
 export function getPackTracks(packId) {
   const starters = starterTracksOf(packId);
-  const allInPack = (window.trackLoader?.getTrackList?.() ?? [])
+  const allInPack = trackLoader.getTrackList()
     .filter(key => {
-      const track = window.trackLoader.getTrack(key);
+      const track = trackLoader.getTrack(key);
       return track?.packId === packId && track?.hidden !== true;
     });
   const starterSet = new Set(starters);

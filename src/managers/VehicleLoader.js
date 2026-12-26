@@ -6,7 +6,7 @@ import { vehicleRatings } from "../truck/vehicle-ratings.js";
  *
  * Each JSON file defines one vehicle's identity and performance parameters.
  * The structure mirrors TrackLoader so the rest of the codebase can use
- * the same patterns (glob loading, keyed map, window exposure).
+ * the same patterns (glob loading, keyed map, one shared instance).
  *
  * Body colour: if the OBJ ships a `mtllib`, each group's baked Kd colour is
  * parsed into `def.meshDefaultColors` and used as that mesh's fixed colour.
@@ -93,3 +93,6 @@ export class VehicleLoader {
     }));
   }
 }
+
+/** The app's vehicle definitions. Empty until main.js has loaded them. */
+export const vehicleLoader = new VehicleLoader();

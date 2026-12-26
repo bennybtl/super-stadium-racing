@@ -60,6 +60,8 @@
 import { ref, computed, watch } from 'vue';
 import { formatLapTime } from './formatTime.js';
 import { hotLapTrackKey, hotLapWeatherLabel, loadHotLapRecords } from '../managers/HotLapStorage.js';
+import { trackLoader } from '../managers/TrackLoader.js';
+import { vehicleLoader } from '../managers/VehicleLoader.js';
 
 const props = defineProps({
   trackKey: { type: String, default: null },
@@ -90,10 +92,10 @@ const bestMs = computed(() => {
 const bestBump = ref(0);
 
 function truckName(truckType) {
-  return window.vehicleLoader?.getVehicle?.(truckType)?.name ?? truckType;
+  return vehicleLoader.getVehicle(truckType)?.name ?? truckType;
 }
 
-const trackName = computed(() => window.trackLoader?.getTrack?.(props.trackKey)?.name ?? props.trackKey);
+const trackName = computed(() => trackLoader.getTrack(props.trackKey)?.name ?? props.trackKey);
 
 function open() {
   forward.value = loadHotLapRecords(recordsKey.value, false);

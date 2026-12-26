@@ -36,6 +36,8 @@ export class DebugManager {
     this._store = useDebugStore();
     this._store.setBridge(this);
     this._scene = scene;
+    // AI drivers draw their paths while the panel is open (AIDriver.debugEnabled).
+    if (scene) scene.metadata = { ...(scene.metadata ?? {}), debugManager: this };
     this._normalArrow  = null;  // Lines mesh — created on first show, disposed on hide
     this._trackedTruck = null;  // truck whose physics box we toggled visible
     this._truck        = null;  // current player truck (for the vehicle overlay)

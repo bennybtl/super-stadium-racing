@@ -107,6 +107,7 @@
 import { computed } from 'vue';
 import { useEditorStore } from '../store.js';
 import EditorPanel from './EditorPanel.vue';
+import { decorationLoader } from '../../managers/DecorationLoader.js';
 
 const editor = useEditorStore();
 
@@ -125,7 +126,7 @@ const COLORS = [
 
 // Everything discovered in /src/decorations/ (see DecorationLoader), sorted by name.
 const decorations = computed(() =>
-  [...(window.decorationLoader?.getDecorationList() ?? [])].sort((a, b) => a.name.localeCompare(b.name))
+  decorationLoader.getDecorationList().sort((a, b) => a.name.localeCompare(b.name))
 );
 
 // Collapse decorations sharing a packId into one Type entry. The group key is

@@ -9,6 +9,7 @@ import { MusicManager } from "../managers/MusicManager.js";
 import { DriveMode } from "./DriveMode.js";
 import { basicColors } from "../constants.js";
 import { loadPlayerUpgrades } from "../managers/UpgradeStorage.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 /**
  * PracticeMode – free-drive mode for testing and practice.
@@ -56,7 +57,7 @@ export class PracticeMode extends DriveMode {
       ?? this.getStartFinishInfo(currentTrack).startFinishCp;
 
     // Create truck first so we can read its height when calculating spawnPos
-    const vehicleDef = window.vehicleLoader?.getVehicle(vehicleKey) ?? null;
+    const vehicleDef = vehicleLoader.getVehicle(vehicleKey) ?? null;
     this.truckAudioController = await TruckAudioController.create(audioManager, vehicleDef?.engineAudio);
     const playerColor = playerColorKey ? basicColors[playerColorKey]?.diffuse : null;
     const playerUpgrades = loadPlayerUpgrades();

@@ -53,12 +53,13 @@ import { ref } from 'vue';
 import ConfirmDialog from '../ConfirmDialog.vue';
 import { formatLapTime } from '../formatTime.js';
 import { listHotLapTracks, deleteHotLapRecords, parseHotLapTrackKey, hotLapWeatherLabel } from '../../managers/HotLapStorage.js';
+import { trackLoader } from '../../managers/TrackLoader.js';
 
 const tracks = ref([]);
 const pendingDelete = ref(null);
 
 function trackName(trackKey) {
-  return window.trackLoader?.getTrack?.(trackKey)?.name ?? trackKey;
+  return trackLoader.getTrack(trackKey)?.name ?? trackKey;
 }
 
 function refresh() {

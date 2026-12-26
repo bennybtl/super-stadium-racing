@@ -111,7 +111,7 @@ export const useEditorStore = defineStore('editor', () => {
     weight: 22,
     color: 'yellow',
     placementActive: false,
-    // Type options come from window.obstacleLoader.getObstacleList() (see
+    // Type options come from obstacleLoader.getObstacleList() (see
     // ObstaclePanel.vue) — obstacles are discovered from /src/obstacles/*.json,
     // same pattern as decorations, so a new obstacle type needs no store edit.
     colorOptions: [

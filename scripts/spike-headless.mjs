@@ -31,6 +31,7 @@ const src = (p) => JSON.stringify(join(root, 'src', p));
 writeFileSync(entry, `
 export { Truck } from ${src('truck/truck.js')};
 export { Track } from ${src('world/track.js')};
+export { setObstacleLoader } from ${src('objects/Obstacle.js')};
 export { buildSimScene } from ${src('sim/sim-scene.js')};
 export { SIM_DT } from ${src('modes/fixed-step.js')};
 export { gridSlotXZ, DEFAULT_START_GRID, CHECKPOINT_GRID_BACK_OFFSET } from ${src('utils/start-grid.js')};
@@ -71,16 +72,15 @@ Math.random = () => {
 const noop = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : noop), apply: () => noop });
 globalThis.OffscreenCanvas = class { constructor(w, h) { this.width = w; this.height = h; } getContext() { return noop; } };
 
-// Obstacles read their definitions from window.obstacleLoader (a browser
-// global filled by import.meta.glob). Stand one up from the JSON on disk.
+// The browser fills obstacleLoader through import.meta.glob. Stand one up from
+// the JSON on disk.
 const obstacleDir = join(root, 'src', 'obstacles');
 const obstacleDefs = new Map(
   (await import('node:fs')).readdirSync(obstacleDir).filter((f) => f.endsWith('.json'))
     .map((f) => { const d = JSON.parse(readFileSync(join(obstacleDir, f), 'utf8')); d.modelUrl = 'headless/' + d.modelFile; return [d.id ?? f.slice(0, -5), d]; }),
 );
-globalThis.window = { obstacleLoader: { getObstacle: (id) => obstacleDefs.get(id) ?? null, obstacleList: [...obstacleDefs.keys()] } };
-
 const m = await import(pathToFileURL(bundlePath).href);
+m.setObstacleLoader({ getObstacle: (id) => obstacleDefs.get(id) ?? null, obstacleList: [...obstacleDefs.keys()] });
 const mem0 = process.memoryUsage();
 
 // ── Sim scene (Havok + terrain + ground + walls/bridges/tunnels/checkpoints…) ──

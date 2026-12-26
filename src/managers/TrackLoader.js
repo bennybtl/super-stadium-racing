@@ -274,3 +274,6 @@ export class TrackLoader {
     }
   }
 }
+
+/** The app's tracks. Empty until main.js has loaded them. */
+export const trackLoader = new TrackLoader();

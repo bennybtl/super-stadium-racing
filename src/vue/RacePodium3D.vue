@@ -57,6 +57,7 @@ import { TrackSign } from '../objects/TrackSign.js';
 import { FireworkLaunchers } from '../objects/FireworkLaunchers.js';
 import { FireworksManager } from '../managers/FireworksManager.js';
 import asphaltUrl from '../assets/textures/asphalt_1.texture.png?url';
+import { vehicleLoader } from '../managers/VehicleLoader.js';
 
 const props = defineProps({
   // Top finishers, best first: [{ position, name, vehicleKey, color: [r,g,b] }]
@@ -241,7 +242,7 @@ async function buildTrucks() {
   disposeModels();
   holders = {};
 
-  const loader = window.vehicleLoader;
+  const loader = vehicleLoader;
 
   for (const entry of props.entries.slice(0, 3)) {
     const slot = SLOTS[entry.position];

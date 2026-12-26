@@ -13,6 +13,7 @@ import { raceWsUrl } from "../net/server-config.js";
 import { Prediction } from "../net/Prediction.js";
 import { StaticBodyCollisionManager } from "../managers/StaticBodyCollisionManager.js";
 import { rngStream } from "../sim/rng.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 // How many rendered frames a tapped nitro / reset key stays "held" in the
 // input stream — enough to survive a dropped packet, one rising edge server-side.
@@ -82,11 +83,11 @@ export class NetRaceMode extends DriveMode {
     checkpointManager.updatePlayerCheckpointHighlight(maxCheckpointNumber > 0 ? maxCheckpointNumber - 1 : 0);
 
     // -- One visual truck per racer; the server decides where each one is --
-    const selfVehicleDef = window.vehicleLoader?.getVehicle(players.find((p) => p.id === selfId)?.vehicleKey) ?? null;
+    const selfVehicleDef = vehicleLoader.getVehicle(players.find((p) => p.id === selfId)?.vehicleKey) ?? null;
     this.truckAudioController = await TruckAudioController.create(audioManager, selfVehicleDef?.engineAudio);
     const racers = players.map((p, i) => {
       const colorKey = AI_COLOR_KEYS[i % AI_COLOR_KEYS.length];
-      const vehicleDef = window.vehicleLoader?.getVehicle(p.vehicleKey ?? 'baja') ?? null;
+      const vehicleDef = vehicleLoader.getVehicle(p.vehicleKey ?? 'baja') ?? null;
       const truck = new Truck(scene, shadows, basicColors[colorKey]?.diffuse ?? null, null, vehicleDef, null);
       truck.mesh.isVisible = false;
       if (p.id === selfId) truck.setAudioController(this.truckAudioController);

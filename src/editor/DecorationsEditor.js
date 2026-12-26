@@ -3,7 +3,6 @@ import { GizmoHandle } from "./GizmoHandle.js";
 import {
   modelIdForFeature,
   defForFeature,
-  getDecorationLoader,
   createDecoration,
   controlsFor,
   readDecorationProp,
@@ -11,6 +10,7 @@ import {
 } from "../decorations/decorations-registry.js";
 import { gizmoY } from './gizmo-height.js';
 import { removeAttachedDecals, copyAttachedDecals } from './attached-decal-lifecycle.js';
+import { decorationLoader } from '../managers/DecorationLoader.js';
 
 // Assumed prop height for decorations that don't report their own topY, so the
 // handle still clears a typical model instead of sitting inside it.
@@ -275,7 +275,7 @@ export class DecorationsEditor {
    * minimally disruptive.
    */
   _defaultFeatureFor(id, src) {
-    const def = getDecorationLoader()?.getDecoration(id);
+    const def = decorationLoader.getDecoration(id);
     const feature = { type: 'model', model: id, x: src.x, z: src.z };
     if (def?.defaultColor != null) feature.color = def.defaultColor;
     if (def?.defaultScale != null) feature.scale = def.defaultScale;
@@ -336,7 +336,7 @@ export class DecorationsEditor {
     const center = e.viewCenterXZ();
     const x = e._snap(center.x);
     const z = e._snap(center.z);
-    const loader = getDecorationLoader();
+    const loader = decorationLoader;
     // Reuse the last-picked kind, else the first decoration available.
     const id = this.editor._editorStore?.decoration?.model ?? loader?.decorationList?.[0];
     if (!id) return;

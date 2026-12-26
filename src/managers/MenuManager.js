@@ -3,6 +3,8 @@ import { getUpgradeCatalog } from './UpgradeStorage.js';
 import { loadActiveChampionship } from './ChampionshipStorage.js';
 import { getUnlockedTruckKeys, getFreePlayTrackKeys, getActivePackIds, getPackTracks } from './ProgressStorage.js';
 import { REMIX_PACK_ID, PACK_PROGRESSION } from '../config/progression.js';
+import { trackLoader } from './TrackLoader.js';
+import { vehicleLoader } from './VehicleLoader.js';
 
 /**
  * MenuManager – thin bridge between game logic (ModeController / modes) and
@@ -293,10 +295,9 @@ export class MenuManager {
   // ── Internal ──────────────────────────────────────────────────────────────
 
   _refreshTrackList() {
-    if (!window.trackLoader) return;
     const unlockedTrackKeys = getFreePlayTrackKeys();
-    this._store.trackList = window.trackLoader.getTrackList().map(key => {
-      const track = window.trackLoader.getTrack(key);
+    this._store.trackList = trackLoader.getTrackList().map(key => {
+      const track = trackLoader.getTrack(key);
       return {
         key,
         name: track?.name ?? key,
@@ -311,9 +312,8 @@ export class MenuManager {
   }
 
   _refreshVehicleList() {
-    if (!window.vehicleLoader) return;
     const unlockedTruckKeys = getUnlockedTruckKeys();
-    this._store.vehicleList = window.vehicleLoader.getVehicleList().map(vehicle => ({
+    this._store.vehicleList = vehicleLoader.getVehicleList().map(vehicle => ({
       ...vehicle,
       locked: !unlockedTruckKeys.includes(vehicle.key),
     }));

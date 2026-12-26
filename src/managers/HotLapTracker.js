@@ -2,6 +2,7 @@ import { GhostRecorder } from "./GhostRecorder.js";
 import { GhostPlayer } from "./GhostPlayer.js";
 import { loadHotLapRecords, insertHotLapRecord, saveHotLapRecords } from "./HotLapStorage.js";
 import { useRaceStore } from "../vue/store.js";
+import { vehicleLoader } from "./VehicleLoader.js";
 
 /**
  * HotLapTracker — reusable lap-timing + best-lap-ghost feature that any drive
@@ -67,7 +68,7 @@ export class HotLapTracker {
     const best = this.records[0] ?? null;
     this.bestLapMs = best?.lapTimeMs ?? null;
     if (best) {
-      const ghostDef = window.vehicleLoader?.getVehicle(best.truckType) ?? vehicleDef;
+      const ghostDef = vehicleLoader.getVehicle(best.truckType) ?? vehicleDef;
       this.ghost = new GhostPlayer(scene, best.frames, { dims: best.dims ?? truckDims, vehicleDef: ghostDef });
       this.ghostTruckType = best.truckType;
     }

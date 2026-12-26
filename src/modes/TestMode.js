@@ -4,6 +4,7 @@ import { DriveMode } from "./DriveMode.js";
 import { loadPlayerUpgrades } from "../managers/UpgradeStorage.js";
 import { DebugManager } from "../managers/DebugManager.js";
 import { StaticBodyCollisionManager } from "../managers/StaticBodyCollisionManager.js";
+import { vehicleLoader } from "../managers/VehicleLoader.js";
 
 /**
  * TestMode – lightweight free-drive for testing a track in the editor.
@@ -36,7 +37,7 @@ export class TestMode extends DriveMode {
     // Spawn on pole of the starting grid (start-position marker if the track has one)
     const { startFinishCp: startCp } = this.getStartFinishInfo(currentTrack);
 
-    const playerTruck = new Truck(scene, shadows, null, null, window.vehicleLoader?.getVehicle(vehicleKey) ?? null, loadPlayerUpgrades());
+    const playerTruck = new Truck(scene, shadows, null, null, vehicleLoader.getVehicle(vehicleKey) ?? null, loadPlayerUpgrades());
 
     const spawn = this.makeGridSpawner(currentTrack, checkpointManager, startCp)(0);
     const spawnPos = spawn.pos;

@@ -3,8 +3,8 @@ import { createPinia, setActivePinia } from "pinia";
 import { NullEngine, Scene, FreeCamera, Vector3, PointerEventTypes } from "@babylonjs/core";
 import { EditorController } from "../src/editor/EditorController.js";
 import { CheckpointManager } from "../src/managers/CheckpointManager.js";
-import { DecorationLoader } from "../src/managers/DecorationLoader.js";
-import { ObstacleLoader } from "../src/managers/ObstacleLoader.js";
+import { decorationLoader } from "../src/managers/DecorationLoader.js";
+import { obstacleLoader } from "../src/managers/ObstacleLoader.js";
 import { Track } from "../src/world/track.js";
 
 // Runs the real editor on a track with one of each feature type, and clicks each
@@ -42,14 +42,12 @@ const target = { addEventListener() {}, removeEventListener() {}, dispatchEvent(
 
 beforeAll(async () => {
   for (const method of ["log", "debug", "warn", "error"]) vi.spyOn(console, method).mockImplementation(() => {});
-  const obstacleLoader = new ObstacleLoader();
-  const decorationLoader = new DecorationLoader();
   await Promise.all([obstacleLoader.loadAllObstacles(), decorationLoader.loadAllDecorations()]);
   const ctx = new Proxy({}, {
     get: (_t, key) => (key === "measureText" ? () => ({ width: 1 }) : () => ({ addColorStop() {} })),
     set: () => true,
   });
-  vi.stubGlobal("window", { ...target, obstacleLoader, decorationLoader });
+  vi.stubGlobal("window", { ...target });
   vi.stubGlobal("document", { ...target, createElement: () => ({ getContext: () => ctx, style: {} }) });
   vi.stubGlobal("Image", class {});
   vi.useFakeTimers();

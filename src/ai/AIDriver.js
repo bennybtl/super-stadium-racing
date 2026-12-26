@@ -1,4 +1,3 @@
-import { useDebugStore } from "../vue/store.js";
 import { TerrainQuery } from "../managers/TerrainQuery.js";
 import { DEFAULT_HANDLING, resolveHandling } from "../truck/DriftTuning.js";
 import { clamp } from "../utils/math-utils.js";
@@ -200,9 +199,6 @@ export class AIDriver {
     this._jumpMemory = new AIJumpMemory(this);
     this._debugRenderer = new AIDebugRenderer(this);
 
-    // Debug visualization — enabled state is driven by the global DebugManager store
-    this._debugStore = useDebugStore();
-    
     // Get all checkpoints for reference
     this.checkpoints = this.getCheckpointPositions();
     
@@ -211,7 +207,7 @@ export class AIDriver {
   }
 
   /** Mirrors the global debug panel toggle (\\ key). */
-  get debugEnabled() { return this._debugStore?.visible ?? false; }
+  get debugEnabled() { return this.scene?.metadata?.debugManager?.isEnabled ?? false; }
 
   /**
   * Pre-calculate the full path through every checkpoint at race start. The
