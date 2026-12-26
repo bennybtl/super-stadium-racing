@@ -43,8 +43,8 @@ export class DriveMode extends BaseMode {
    * updateMinimap(), which the mode calls once per render frame. Disposed in
    * teardown.
    */
-  setupMinimap(track, startFinish, getDots) {
-    this.minimap = new Minimap(track, startFinish);
+  setupMinimap(track, getDots) {
+    this.minimap = new Minimap(track);
     this._minimapDots = getDots;
   }
 

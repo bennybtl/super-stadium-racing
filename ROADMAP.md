@@ -88,7 +88,7 @@ steer (STEER_RAMP_UP 4/s, STEER_RAMP_DOWN 7/s, per-vehicle `steerRampScale`) and
 feel if it's still twitchy — `check:physics` (turn/slalom) will show the effect.
 
 **B3. Minimap. — ✅ DONE 2026-09-24.** `managers/Minimap.js`: north-up overview,
-bottom-right, AI racing line as the road + walls + gates + start/finish, a dot per
+bottom-right, just the AI racing line in white (no background), a dot per
 truck. Static layer drawn once; per frame only dots. Hidden in photo mode; Display
 setting "Minimap" (live). In Race, HotLap, Practice and Multiplayer (remote players
 as dots, joins/leaves live) via `DriveMode.setupMinimap` / `updateMinimap`.

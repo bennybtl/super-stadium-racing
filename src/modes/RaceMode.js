@@ -309,7 +309,7 @@ export class RaceMode extends DriveMode {
 
     // -- Track overview, bottom-right --
     const dotColors = r.trucks.map(td => DriveMode.dotColor(td.truck.diffuseColor));
-    this.setupMinimap(r.currentTrack, r.startFinishCp, () => r.trucks.map((td, i) => ({
+    this.setupMinimap(r.currentTrack, () => r.trucks.map((td, i) => ({
       x: td.truck.mesh.position.x,
       z: td.truck.mesh.position.z,
       color: dotColors[i],

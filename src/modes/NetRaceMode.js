@@ -78,7 +78,7 @@ export class NetRaceMode extends DriveMode {
       checkpointManager._reverse = true;
       checkpointManager.rebuild();
     }
-    const { maxCheckpointNumber, startFinishCp } = this.getStartFinishInfo(currentTrack);
+    const { maxCheckpointNumber } = this.getStartFinishInfo(currentTrack);
     // Everyone's first gate is the start/finish line.
     checkpointManager.updatePlayerCheckpointHighlight(maxCheckpointNumber > 0 ? maxCheckpointNumber - 1 : 0);
 
@@ -115,7 +115,7 @@ export class NetRaceMode extends DriveMode {
     syncTruckStatus();
 
     const dotColors = racers.map((r) => DriveMode.dotColor(r.truck.diffuseColor));
-    this.setupMinimap(currentTrack, startFinishCp, () => racers.map((r, i) => ({
+    this.setupMinimap(currentTrack, () => racers.map((r, i) => ({
       x: r.truck.mesh.position.x, z: r.truck.mesh.position.z, color: dotColors[i], isPlayer: r.isSelf,
     })));
 

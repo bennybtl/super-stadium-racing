@@ -1,9 +1,9 @@
 /**
  * Minimap — a small north-up track overview with a dot per truck.
  *
- * The track (AI racing line as the road, walls, checkpoint gates, the
- * start/finish line) is drawn once into an offscreen canvas; each frame only
- * blits that and draws the dots, so it costs next to nothing.
+ * The track (the AI racing line, on a transparent background) is drawn once
+ * into an offscreen canvas; each frame only blits that and draws the dots, so
+ * it costs next to nothing.
  *
  * It is a plain DOM canvas layered over the Babylon canvas but under the Vue
  * UI root (z-900), so pause/results overlays cover it without extra wiring.
@@ -17,11 +17,7 @@ const SIZE_PX = 190;
 const PAD_PX = 12;
 const ROAD_WIDTH_M = 9;  // drawn width of the racing line, world metres
 const ROAD_MIN_PX = 5;
-const BG = 'rgba(12, 12, 12, 0.6)';
-const ROAD = 'rgba(200, 196, 188, 0.55)';
-const WALL = 'rgba(20, 20, 20, 0.9)';
-const GATE = 'rgba(255, 255, 255, 0.35)';
-const FINISH = 'rgba(255, 255, 255, 0.95)';
+const ROAD = 'rgba(255, 255, 255, 0.85)';
 
 /** Chaikin corner-cutting, so the coarse authored AI path reads as a road. */
 function smooth(points, closed, iterations = 2) {
@@ -43,11 +39,8 @@ function smooth(points, closed, iterations = 2) {
 }
 
 export class Minimap {
-  /**
-   * @param {object} track  Track (features: aiPath, polyWall, checkpoint)
-   * @param {object} [startFinish]  checkpoint feature to mark as the finish line
-   */
-  constructor(track, startFinish = null) {
+  /** @param {object} track  Track (features: aiPath) */
+  constructor(track) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this._dpr = dpr;
 
@@ -59,8 +52,6 @@ export class Minimap {
       bottom: '16px',
       width: `${SIZE_PX}px`,
       height: `${SIZE_PX}px`,
-      borderRadius: '14px',
-      boxShadow: '0 10px 12px rgba(0,0,0,0.55)',
       pointerEvents: 'none',
       zIndex: '800',
     });
@@ -69,7 +60,7 @@ export class Minimap {
 
     this._bg = document.createElement('canvas');
     this._bg.width = this._bg.height = this.canvas.width;
-    this._drawTrack(track, startFinish);
+    this._drawTrack(track);
 
     // Shown only while the Gameplay setting is on and photo mode is off.
     this._enabled = loadGameplaySettings().minimap !== false;
@@ -86,7 +77,7 @@ export class Minimap {
     this.canvas.style.display = this._enabled && !this._hidden ? '' : 'none';
   }
 
-  _drawTrack(track, startFinish) {
+  _drawTrack(track) {
     const features = track?.features ?? [];
     const aiPath = features.find(f => f.type === 'aiPath');
     const lines = [];
@@ -99,17 +90,14 @@ export class Minimap {
         if (pts.length >= 2) lines.push({ pts: smooth(pts, false), closed: false });
       }
     }
-    const walls = features.filter(f => f.type === 'polyWall' && f.points?.length >= 2);
-    const gates = features.filter(f => f.type === 'checkpoint');
 
-    // Fit the racing line + gates (not the whole ground plane) into the square.
+    // Fit the racing line (not the whole ground plane) into the square.
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     const grow = (x, z, r = 0) => {
       minX = Math.min(minX, x - r); maxX = Math.max(maxX, x + r);
       minZ = Math.min(minZ, z - r); maxZ = Math.max(maxZ, z + r);
     };
     for (const l of lines) for (const p of l.pts) grow(p.x, p.z, ROAD_WIDTH_M);
-    for (const g of gates) grow(g.centerX, g.centerZ, (g.width ?? 20) / 2);
     if (!Number.isFinite(minX)) {
       const hw = (track?.width ?? 160) / 2, hd = (track?.depth ?? 160) / 2;
       minX = -hw; maxX = hw; minZ = -hd; maxZ = hd;
@@ -123,11 +111,6 @@ export class Minimap {
     this._scale = scale;
 
     const ctx = this._bg.getContext('2d');
-    ctx.fillStyle = BG;
-    ctx.beginPath();
-    ctx.roundRect(0, 0, px, px, 14 * this._dpr);
-    ctx.fill();
-
     const path = (pts, closed) => {
       ctx.beginPath();
       pts.forEach((p, i) => {
@@ -141,23 +124,6 @@ export class Minimap {
     ctx.strokeStyle = ROAD;
     ctx.lineWidth = Math.max(ROAD_MIN_PX * this._dpr, ROAD_WIDTH_M * scale);
     for (const l of lines) { path(l.pts, l.closed); ctx.stroke(); }
-
-    ctx.strokeStyle = WALL;
-    ctx.lineWidth = Math.max(1.5 * this._dpr, 0.8 * scale);
-    for (const w of walls) { path(w.points, !!w.closed); ctx.stroke(); }
-
-    for (const g of gates) {
-      const half = (g.width ?? 20) / 2;
-      // Gates span perpendicular to their heading (see CheckpointManager).
-      const ex = Math.cos(g.heading) * half, ez = -Math.sin(g.heading) * half;
-      const [x0, y0] = this._toCanvas(g.centerX - ex, g.centerZ - ez);
-      const [x1, y1] = this._toCanvas(g.centerX + ex, g.centerZ + ez);
-      // By position: reverse races hand back a flipped copy of the feature.
-      const finish = !!startFinish && g.centerX === startFinish.centerX && g.centerZ === startFinish.centerZ;
-      ctx.strokeStyle = finish ? FINISH : GATE;
-      ctx.lineWidth = (finish ? 3 : 1.5) * this._dpr;
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    }
   }
 
   /**
@@ -186,7 +152,7 @@ export class Minimap {
         ctx.fillStyle = d.color;
         ctx.fill();
         ctx.lineWidth = (d.isPlayer ? 2 : 1) * this._dpr;
-        ctx.strokeStyle = d.isPlayer ? '#fff' : 'rgba(0,0,0,0.7)';
+        ctx.strokeStyle = 'rgba(0,0,0,0.7)';
         ctx.stroke();
       }
     }

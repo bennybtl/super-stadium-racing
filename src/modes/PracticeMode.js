@@ -68,7 +68,7 @@ export class PracticeMode extends DriveMode {
 
     // -- Track overview, bottom-right --
     const playerDotColor = DriveMode.dotColor(playerTruck.diffuseColor);
-    this.setupMinimap(currentTrack, startCp, () => [{
+    this.setupMinimap(currentTrack, () => [{
       x: playerTruck.mesh.position.x,
       z: playerTruck.mesh.position.z,
       color: playerDotColor,

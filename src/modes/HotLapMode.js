@@ -71,7 +71,7 @@ export class HotLapMode extends DriveMode {
 
     // -- Track overview, bottom-right --
     const playerDotColor = DriveMode.dotColor(playerTruck.diffuseColor);
-    this.setupMinimap(currentTrack, startFinishCp, () => [{
+    this.setupMinimap(currentTrack, () => [{
       x: playerTruck.mesh.position.x,
       z: playerTruck.mesh.position.z,
       color: playerDotColor,
