@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
+import { hideJokerIntro } from '../../settingsStorage.js';
 
 // ─── Race HUD store ───────────────────────────────────────────────────────────
 export const useRaceStore = defineStore('race', () => {
@@ -16,6 +17,27 @@ export const useRaceStore = defineStore('race', () => {
   const countdownVisible = ref(false);
   const oobCountdownVisible = ref(false);
   const oobCountdownSeconds = ref(0);
+
+  // Joker explainer, shown before the countdown; `onClose` starts the race.
+  const jokerIntroVisible = ref(false);
+  let _onJokerIntroClose = null;
+  function showJokerIntro(onClose) {
+    _onJokerIntroClose = onClose;
+    jokerIntroVisible.value = true;
+  }
+  function closeJokerIntro(dontShowAgain) {
+    if (!jokerIntroVisible.value) return;
+    jokerIntroVisible.value = false;
+    if (dontShowAgain) hideJokerIntro();
+    const onClose = _onJokerIntroClose;
+    _onJokerIntroClose = null;
+    onClose?.();
+  }
+  /** Leaving the race: drop it without starting anything. */
+  function cancelJokerIntro() {
+    _onJokerIntroClose = null;
+    jokerIntroVisible.value = false;
+  }
 
   // Hot Lap mode state
   const hotLapMode = ref(false);
@@ -59,6 +81,7 @@ export const useRaceStore = defineStore('race', () => {
     timerMs, timerVisible,
     countdownText, countdownVisible,
     oobCountdownVisible, oobCountdownSeconds,
+    jokerIntroVisible, showJokerIntro, closeJokerIntro, cancelJokerIntro,
     hotLapMode, hotLapBestMs, hotLapGhostVisible,
     hotLapFlashMs, hotLapFlashRecord, hotLapFlashNonce,
     telemetryRecording, telemetryHasData,

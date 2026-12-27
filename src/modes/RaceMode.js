@@ -17,7 +17,7 @@ import { loadPlayerUpgrades, jitterUpgrades } from "../managers/UpgradeStorage.j
 import { RacePositionLabels } from "../managers/RacePositionLabels.js";
 import { FloatingTextManager } from "../managers/FloatingTextManager.js";
 import { CheckpointArrow } from "../managers/CheckpointArrow.js";
-import { loadGameplaySettings } from "../settingsStorage.js";
+import { loadGameplaySettings, isJokerIntroHidden } from "../settingsStorage.js";
 import { RaceSimulation } from "../sim/RaceSimulation.js";
 import { randomSeed, rngStream } from "../sim/rng.js";
 import { buildRaceResultRows } from "./race-results.js";
@@ -174,7 +174,7 @@ export class RaceMode extends DriveMode {
     // Start the pre-race countdown
     const player = r.playerTruckData.truck;
     r.cameraController.update(player.mesh.position, player.state.heading); // pre-snap before first frame
-    this._startCountdown();
+    this._startCountdown({ explainJoker: true });
 
     return scene;
   }
@@ -414,7 +414,8 @@ export class RaceMode extends DriveMode {
     );
   }
 
-  _startCountdown() {
+  /** `explainJoker`: on a joker track, hold the countdown behind the explainer. */
+  _startCountdown({ explainJoker = false } = {}) {
     const r = this._race;
     r.countdownActive = true;
     r.aiDrivers.forEach(d => { d.paused = true; });
@@ -430,7 +431,7 @@ export class RaceMode extends DriveMode {
     // the player sees "3".
     r.sim.placeOnGrid({ parked: true });
 
-    this.runCountdownSequence(r.uiManager, () => {
+    const countDown = () => this.runCountdownSequence(r.uiManager, () => {
       r.countdownActive = false;
       r.aiDrivers.forEach(d => { d.paused = false; });
       // Green light: hand off from the theme to the regular playlist.
@@ -438,6 +439,9 @@ export class RaceMode extends DriveMode {
       this.musicManager?.start();
       r.sim.go();
     });
+    const hasJoker = r.checkpointManager.isJokerDone(r.playerTruckData.id) !== null;
+    if (explainJoker && hasJoker && !isJokerIntroHidden()) r.uiManager.showJokerIntro(countDown);
+    else countDown();
   }
 
   /** Full race reset (pause menu Restart / Exit). */

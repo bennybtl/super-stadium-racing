@@ -5,6 +5,7 @@ const STORAGE_KEYS = {
   audio: 'settings.audio',
   display: 'settings.display',
   gameplay: 'settings.gameplay',
+  jokerIntroHidden: 'settings.jokerIntroHidden',
 };
 
 export const DEFAULT_CONTROLS_SETTINGS = {
@@ -219,6 +220,24 @@ export function saveGameplaySettings(value) {
   window.dispatchEvent(new CustomEvent('offroad:gameplay-settings-changed', {
     detail: normalized,
   }));
+}
+
+/** Whether the player ticked "don't show again" on the joker explainer. */
+export function isJokerIntroHidden() {
+  try {
+    return localStorage.getItem(STORAGE_KEYS.jokerIntroHidden) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function hideJokerIntro() {
+  try {
+    setItemEvictingCosmetics(STORAGE_KEYS.jokerIntroHidden, 'true');
+  } catch (e) {
+    // Never hold up the race over this; the explainer just shows again.
+    console.warn("[settings] couldn't save the joker explainer preference", e);
+  }
 }
 
 export function getDefaultControlsSettings() {
