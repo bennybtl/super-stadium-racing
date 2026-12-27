@@ -150,6 +150,7 @@ export function scatterDirtChunks(scene, track, options = {}) {
     if (minDistToPolylines(x, z, aiPath) < cfg.driveClearance) return; // keep racing line clear
 
     // Don't scatter dirt over grass/asphalt regions (null = default dirt ground).
+    if (track.paint.water.at(x, z)) return; // in a puddle
     const terrain = track.getTerrainTypeAt(x, z);
     if (excluded.has(terrain?.name)) return;
 

@@ -1,14 +1,23 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "huevos_grande",
   "packId": "offroad_pack_1",
   "hidden": false,
   "dirtChunks": true,
+  "grassBlades": true,
   "oobDeadSpace": false,
+  "allowReverse": true,
+  "stadiumLighting": false,
   "borderWall": {
     "enabled": true,
     "thickness": 2,
     "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ],
     "color": "#808080"
   },
   "name": "Huevos Grande",
@@ -30,6 +39,22 @@
     "secondaryPathStrength": 0.88,
     "secondaryPathSpacing": 0.1,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "loose_dirt",
+        "rocky",
+        "mud"
+      ],
+      "cells": "eJzt2dtSo0AUQNEx+f9/Hug7UR+s6gMJvZZlzMxDiNv20OA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4C++rn4Dt7cV/to/cun8SICvLfHeeU+cPrUOkTpnpTZTpah5YuTP3DqNEWZKRdtazhND5dlq2zY2yugQeq48JL6rK5s5ylx+SX31u7qbFHTYa4gd5efEZfsh9Sw/L+V6sXLxm7uT3Pk1tmuVCK+d27+ufmP3Ua8EX1IbGdMNjcvOQ+QA7U7oobOLlOnGHVyfGCoHqPfqhttH9SszlcvCUlvoMMMeQ+BY+gIAAAAAAAAAAAAAAAAAAHAfj6vfwCr20GLH0zje41Ezb88UD5Ta7pEJ9tiIHWkfFa1y+iBGqbwl3p/oHOSwoOsTQqS13MeG1BHSZi51zg/lf5hrL5obF3YdUeqKLrlXX8xh336aFof1vHbpoJVWdxzj3Fg1dP7OI25ApF1Gevkh9LInwtoiIEH+AY6Do7ZeTTk3lYf5k7oNi76iV9Wu2uZ3OMyMfoS5B/kMZYbWOTo9wngazBeGkw/wGfqvdEsy/5dlOCOuud0oVxGt8OTI/dzaKgcc4jMMC7nsBlKY2aNjOOHmgyymn57ibkDkV2x3kuYf4P21u2jt7kNUhTyhY4/x1r7dgQg7EcS89Geo+4E+N9PD/E10PR0uPDjKag6dnv1lo47w7uq2NvZ22v6qbRcZcoS3l1dybx06pNb9G2GZm/MvBX8fHeuqf+pYe1MQql9tK3yGdU9QZ5P5HDoDwG+e6eGZvhBri6xzuLSYLehgz71zcvU7ubG0kHU+g85n6JWFjtSns86RDutZ6DA6n0TnMxyXs9BRdD7NWFnoIHvXtrWTOVLPTLCU2q3ReLmwzrGMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL9B2NdBxM="
+    },
+    "outOfBounds": {
+      "palette": [
+        {}
+      ],
+      "cells": "eJzt1QFKA0EQAEH9/6eVQFDMqXtsphNI1QMOtm+YeQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABewfuYR7/smcxV1vmbycw6X41W1vlqOLPOF9OVdb6Yz6xzUlnnTzo3dE4kmXXWudFk1lnnhs6JKLPOOid0TlSZdda5oHND54bODWEaMjdUbsjcULkhc0Pmhs4NnRs6N3Ru6NyQuaFzQ+eGzg2dGzo3dG7o3NC5oXND54bOEZ0bOjd0bujc0Lmhc0Pnhs4NnRs6N3Ru6NzQufGzs9AzdG7o3NC5oXND54bODZ0bOjd0bujc0Llx01noEbedhZ5w0FnoAUedhb6/w85C3999Qh9/xW/7stbm747/esjLnstmQaEXNZ2Fjjq/fGidGzo37h1T518sTeGJkdX52FqPM5tB5x0n9q/OW06cOZ23rB85nbecuHE6b1nfCDrvWR9UmTMyAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACDPgD7jRFR"
+    }
   },
   "features": [
     {
@@ -424,17 +449,6 @@
       "blendWidth": 1.5
     },
     {
-      "type": "terrain",
-      "centerX": 9,
-      "centerZ": 57.22478689483742,
-      "terrainType": "mud",
-      "shape": "circle",
-      "width": 16,
-      "depth": 16,
-      "rotation": 0,
-      "blendWidth": 2.5
-    },
-    {
       "type": "squareHill",
       "centerX": -6,
       "centerZ": -10,
@@ -573,17 +587,6 @@
       "z": -60.50000000000001
     },
     {
-      "type": "terrain",
-      "centerX": 65,
-      "centerZ": -47.5,
-      "terrainType": "loose_dirt",
-      "shape": "circle",
-      "width": 24,
-      "depth": 16,
-      "rotation": 0,
-      "blendWidth": 4
-    },
-    {
       "type": "squareHill",
       "centerX": 27,
       "centerZ": 26,
@@ -593,28 +596,6 @@
       "transition": 1,
       "terrainType": null,
       "angle": 0
-    },
-    {
-      "type": "terrain",
-      "centerX": 66.5,
-      "centerZ": 23.724786894837408,
-      "terrainType": "rocky",
-      "shape": "circle",
-      "width": 22,
-      "depth": 14,
-      "rotation": 52,
-      "blendWidth": 5
-    },
-    {
-      "type": "terrain",
-      "centerX": -29.5,
-      "centerZ": 31.724786894837408,
-      "terrainType": "rocky",
-      "shape": "circle",
-      "width": 14,
-      "depth": 14,
-      "rotation": 0,
-      "blendWidth": 5.5
     },
     {
       "type": "hill",
@@ -704,100 +685,6 @@
         }
       ],
       "branches": []
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": -4.109258565793564,
-      "z": 19.810772134505953,
-      "radius": 15,
-      "points": [
-        {
-          "x": -56.42752878163059,
-          "z": -19.890197734212258
-        },
-        {
-          "x": -51.66018998196702,
-          "z": -32.47719173626095
-        },
-        {
-          "x": -40.857022058226704,
-          "z": -39.69299158054073
-        },
-        {
-          "x": 49.303168562065316,
-          "z": -40.398433284626094
-        },
-        {
-          "x": 48.60329361170757,
-          "z": -17.106246080687274
-        },
-        {
-          "x": -29.252853696326657,
-          "z": -16.919356232229983
-        },
-        {
-          "x": -37.53240981470584,
-          "z": -11.210722845291556
-        },
-        {
-          "x": -39.52232198553985,
-          "z": 1.0110646647286607
-        },
-        {
-          "x": -37.88702162401628,
-          "z": 31.536198397134918
-        },
-        {
-          "x": -30.006806328829487,
-          "z": 38.92806955306938
-        },
-        {
-          "x": 45.010618590293255,
-          "z": 36.61021193213128
-        },
-        {
-          "x": 50.18821828274172,
-          "z": 41.164608969509985
-        },
-        {
-          "x": 50.0466477403474,
-          "z": 51.49020369281617
-        },
-        {
-          "x": 46.861271290277365,
-          "z": 54.134934273311686
-        },
-        {
-          "x": 38.77591708205811,
-          "z": 53.23891341232048
-        },
-        {
-          "x": 24.11830331599654,
-          "z": 43.44940286675944
-        },
-        {
-          "x": 10.746172159185786,
-          "z": 52.55899210176816
-        },
-        {
-          "x": -3.1771807985536284,
-          "z": 53.02869028377283
-        },
-        {
-          "x": -17.210600544381446,
-          "z": 45.05538988697714
-        },
-        {
-          "x": -52.16275679637606,
-          "z": 47.44024496912023
-        },
-        {
-          "x": -54.251348105784345,
-          "z": 44.0744293150535
-        }
-      ]
     },
     {
       "type": "trackSign",

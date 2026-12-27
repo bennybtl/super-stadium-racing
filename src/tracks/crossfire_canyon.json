@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "crossfire_canyon",
   "packId": "southwest_pack_1",
   "hidden": false,
@@ -11,7 +11,13 @@
   "borderWall": {
     "enabled": true,
     "thickness": 2,
-    "height": 12
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "Crossfire Canyon",
   "image": "crossfire_canyon.jpg",
@@ -32,6 +38,69 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "loose_dirt"
+      ],
+      "cells": "eJzt0LEJACEQAMG//pt+0EREjTwEnalg2Q8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICliNMFb4jidMX16mavszWfvU7UffY6yeCz1/tNNju92fyz0fl8BgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB41w+MCwCH"
+    },
+    "roughness": {
+      "palette": [
+        0.38,
+        0.14,
+        0.94,
+        1,
+        0.86,
+        0.62,
+        0.16,
+        0.88,
+        0.64,
+        0.4,
+        0.6,
+        0.9,
+        0.66,
+        0.42,
+        0.18,
+        0.82,
+        0.04,
+        0.92,
+        0.12,
+        0.2,
+        0.24,
+        0.28,
+        0.32,
+        0.36,
+        0.44,
+        0.48,
+        0.52,
+        0.56,
+        0.68,
+        0.72,
+        0.76,
+        0.8,
+        0.98,
+        0.02,
+        0.06,
+        0.1
+      ],
+      "cells": "eJzt1EcOglAARVEbIsUu9q77X6MBB8aYOCM/gXNW8HIHrwMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMBf3V7oBe3QH0RDrWsXDyqjJI1DT2m07ruz1jXLPp1L+XgyDT2pkWbfnbWux/w3c2WRhV7WLMt4Vaw323S3Pxyz5HS+XKO8fytLF6GntcD98ey5DgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAdnoBZiwElA=="
+    },
+    "outOfBounds": {
+      "palette": [
+        {}
+      ],
+      "cells": "eJzt3EENgAAMBEHwbxoDlFdZEjKj4LIC7gAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg0Tn6etm/6NzQuaFzQ+eGzg2dGzo3dG7o3NA5onND54bODZ0bMjd0bujc0Lmhc0Pnhs4NnRs6N3Ru6NzQuaFzQ+eGzA2dGzo3dG7o3NC5oXND54bODZ0bOjd0bujc0Lmhc0Pmhs4NnRs6NxQGAAAAAAAAAAAAAAAAAAAAAF7mSaZxf9uj9zadGzo3dG7o3NC5oXND54bODZ0bOjd0ToyZdV6lc0Pnhs4NnRs6N3Ru6NzQuaFzQ+eGzg2dGzo3dG7o3NC5oXND54bODZ0bOjd0bujc0Lmhc2PuLPQmnRs6N3Ru6NzQuaFzQ+eGzgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAmgsOuglo"
+    },
+    "slowZone": {
+      "palette": [
+        {
+          "slowStrength": 1
+        }
+      ],
+      "cells": "eJzt2EsOwjAQREG4/6XZJBYo347NIKDqBKPXK/sGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFLjPPn3IT2uVlX6jl8pnStvkikXmg3zZJkxWMu/VC0dhspp5O142CrONzFvxslFoss7ZKDSbmdfb6XxR1jkbhWYns84D7XVetgtXodG5hs41os7ZKDzRuYbONXQuEpXT+TKda+hcZMyzW+YjQ75FdT42pHPtyd8pCadzh6SbzB2SbDL3CLLJ3Od0NJWryFxHYwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4D88AJ7SBTA="
+    }
   },
   "features": [
     {
@@ -834,24 +903,6 @@
     },
     {
       "type": "actionZone",
-      "zoneType": "slowZone",
-      "shape": "circle",
-      "x": -21.590413488601357,
-      "z": 8.367808509112852,
-      "radius": 14.5,
-      "slowStrength": 1
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "slowZone",
-      "shape": "circle",
-      "x": 23.87932550013951,
-      "z": 10.13661748554987,
-      "radius": 14.5,
-      "slowStrength": 1
-    },
-    {
-      "type": "actionZone",
       "zoneType": "pickupSpawn",
       "shape": "polygon",
       "x": 0.3234172570147784,
@@ -1195,36 +1246,6 @@
       "blendWidth": 3.5
     },
     {
-      "type": "terrain",
-      "shape": "polygon",
-      "centerX": -24.145379654838834,
-      "centerZ": -36.45763061608913,
-      "terrainType": "loose_dirt",
-      "roughness": 1,
-      "width": 10,
-      "depth": 10,
-      "rotation": 0,
-      "blendWidth": 0,
-      "points": [
-        {
-          "x": -36.115979608893994,
-          "z": -42.03445723231953
-        },
-        {
-          "x": -12.169204697998047,
-          "z": -36.1190759143242
-        },
-        {
-          "x": -10.505000721641084,
-          "z": -33.282092003614316
-        },
-        {
-          "x": -37.791333590822205,
-          "z": -34.394897314098515
-        }
-      ]
-    },
-    {
       "type": "trackSign",
       "x": 45.75581867350273,
       "z": -35.283824344267565,
@@ -1238,58 +1259,6 @@
       "heightOffset": 2.4,
       "width": 7,
       "logoScale": 1.15
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 0.8254305354066163,
-      "z": -40.778094228078324,
-      "radius": 15,
-      "points": [
-        {
-          "x": -11.739235922726332,
-          "z": -65.2167063847573
-        },
-        {
-          "x": 14.5,
-          "z": -65.40002971482915
-        },
-        {
-          "x": 11.25,
-          "z": -16.900029714829152
-        },
-        {
-          "x": -10.709041935647203,
-          "z": -15.595611097897724
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 0.20043053540661626,
-      "z": 56.220815975103385,
-      "radius": 15,
-      "points": [
-        {
-          "x": -12.239235922726332,
-          "z": 32.28329361524269
-        },
-        {
-          "x": 12.5,
-          "z": 32.59997028517085
-        },
-        {
-          "x": 13.75,
-          "z": 80
-        },
-        {
-          "x": -13.209041935647203,
-          "z": 80
-        }
-      ]
     },
     {
       "type": "polyHill",

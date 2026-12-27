@@ -1,5 +1,6 @@
 import { Vector3 } from "@babylonjs/core";
 import { TRUCK_HALF_HEIGHT } from "../constants.js";
+import { PaintLayer } from "../world/paint-grid.js";
 import { isPointInPolygon } from "../utils/polyline-utils.js";
 import { gridSlotXZ, startGridSlot, DEFAULT_START_GRID, CHECKPOINT_GRID_BACK_OFFSET } from "../utils/start-grid.js";
 
@@ -12,9 +13,24 @@ import { gridSlotXZ, startGridSlot, DEFAULT_START_GRID, CHECKPOINT_GRID_BACK_OFF
  * `trucks` arguments accept Truck instances or truckData objects with `.truck`.
  */
 
-/** Action-zone features of one `zoneType` (slowZone, outOfBounds, speedBoost, fireworks). */
+/**
+ * The zones of one `zoneType` (slowZone, outOfBounds, speedBoost, fireworks):
+ * the track's action-zone features, after the painted layer if it has one.
+ * Look them up with `zoneAt`.
+ */
 export function getActionZones(track, zoneType) {
-  return track.features.filter(f => f.type === "actionZone" && f.zoneType === zoneType);
+  const placed = track.features.filter(f => f.type === "actionZone" && f.zoneType === zoneType);
+  const painted = track.paint?.[zoneType];
+  return painted && !painted.isEmpty ? [painted, ...placed] : placed;
+}
+
+/** The settings of the first of `zones` covering a point, or undefined. */
+export function zoneAt(zones, x, z) {
+  for (const zone of zones ?? []) {
+    const hit = zone instanceof PaintLayer ? zone.at(x, z) : isPointInActionZone(x, z, zone) && zone;
+    if (hit) return hit;
+  }
+  return undefined;
 }
 
 export function isPointInActionZone(x, z, zone) {
@@ -53,7 +69,7 @@ export function applySlowZones(trucks, slowZones) {
     if (!truck?.mesh || !truck?.state) continue;
 
     const pos = truck.mesh.position;
-    const zone = slowZones.find(z => isPointInActionZone(pos.x, pos.z, z));
+    const zone = zoneAt(slowZones, pos.x, pos.z);
 
     truck.state.slowZoneActive = zone;
     if (!zone) continue;
@@ -79,7 +95,7 @@ export function applySpeedBoostZones(trucks, boostZones) {
     if (!truck?.mesh || !truck?.state) continue;
 
     const pos = truck.mesh.position;
-    const zone = boostZones.find(z => isPointInActionZone(pos.x, pos.z, z));
+    const zone = zoneAt(boostZones, pos.x, pos.z);
     if (!zone) continue;
 
     const strength = Math.max(1, zone.boostStrength ?? 1.5);
@@ -140,7 +156,7 @@ export class OutOfBoundsTracker {
     }
 
     const pos = truck.mesh.position;
-    const inExplicitZone = outOfBoundsZones?.some(z => isPointInActionZone(pos.x, pos.z, z)) ?? false;
+    const inExplicitZone = !!zoneAt(outOfBoundsZones, pos.x, pos.z);
     // When enabled for the track, leaving the track perimeter (the dead space)
     // also counts as out of bounds.
     const inTrackDeadSpace = deadSpaceEnabled && isOutsideTrackBounds(pos.x, pos.z, track);

@@ -1,10 +1,24 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 4,
   "id": "wipeout",
   "packId": "offroad_pack_1",
   "hidden": false,
   "dirtChunks": true,
+  "grassBlades": true,
   "oobDeadSpace": false,
+  "allowReverse": true,
+  "stadiumLighting": false,
+  "borderWall": {
+    "enabled": true,
+    "thickness": 2,
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
+  },
   "name": "Wipeout",
   "image": "wipeout.jpg",
   "width": 160,
@@ -24,6 +38,21 @@
     "secondaryPathStrength": 1.7,
     "secondaryPathSpacing": 0.1,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "loose_dirt",
+        "mud"
+      ],
+      "cells": "eJzt2dFy2jAQQNGm///RBVkShkCnAXm1lc9JcJi8RL4jFjv8AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI9XVv9nL+Pw8B/9XsZefxZkChHx0cUuiryZEvZhcIMTvy1ewGASZHPUvn2bvyJJ2nv6zPMTgSDMjZfz/E9Mrn6Dx/N5+ic4bMGV5SB0uRef0NnSTz6p2zZF68c5rMiw/oRGeXZyXj5dnOS3fOlHnhzqkyZxphgyU7s1yrGSjZiSVbzjjJzmvZztczm72EnWRjbF06x9A5hs4xDOggOsfQOYbOMQzoIDrH0DmGzjEM6CA6vzI2isxPfJWvWnpQHp33SopS5PIox5and28/eN+lbfluiVvzLW4pzwi1cqndH/VQfz9qkJzVlrVt6W1gPDytw4QP1H3cyra+Xf3M8fq4m9b8SInYB8P3zPsxsgXX+Q39ra9dbLzo3DZ1fcJP3Ir1/fyXzltpld/Q70rqRXPf2TVru9Zru9l4/kRt2Xf1bl/fvTdKPEBpWO8Ha9DbbWFvvB35UPv/xq11Dz5tTWvTFQAAAAAAAAAAAGAdvzezl7G2GlnoI+0i63yY+8o6H+Oxss5H+F5Z5/GeVZZ5OJkjPK2s82gyh5A5hMwRXlSWeSyZQ6gcQuYQMsdQOYTMIVSOoXIMlWOoHEPlICIDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHC4PyEmCUQ="
+    },
+    "outOfBounds": {
+      "palette": [
+        {}
+      ],
+      "cells": "eJzt3MENwjAUREHov2kugEKwkR35LxHMVLB6BewFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICfd5307b2nMxtQ54N0ztA5Q+cUnUNUTpE5ReYQlVNkTlE5ReYQlVNkTlE5ROYUlVNkTlE5ROYUmVNUjpEZAAAAAAAAAAAAAAAAAAAAAAAAAPgHQxeujhnHTMYU+qCFnYX+YGVnpfvWdha6Z3FnoTtWd1a6bX1noVsKOgvdUNFZ6Xc1nYXeK+qs9E5ZZ6Ff1HUWequws9IbpZ2FfqrtLPRDcWeh73TOkDlD59PQGQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgFE3lHYM5w=="
+    }
   },
   "features": [
     {
@@ -308,8 +337,8 @@
       "type": "squareHill",
       "centerX": -2.4756015877775646,
       "centerZ": -4.182364717456139,
-      "width": 10,
-      "depth": 19,
+      "width": 32,
+      "depth": 41,
       "height": -2.5,
       "transition": 11,
       "terrainType": "water",
@@ -353,8 +382,8 @@
       "type": "squareHill",
       "centerX": 56.05448361115528,
       "centerZ": -34.22101999584942,
-      "width": 5,
-      "depth": 5.5,
+      "width": 13,
+      "depth": 13.5,
       "transition": 4,
       "terrainType": null,
       "heightAtMin": 3,
@@ -365,8 +394,8 @@
       "type": "squareHill",
       "centerX": 38.98176085825788,
       "centerZ": -40.32558783344928,
-      "width": 5,
-      "depth": 5.5,
+      "width": 13,
+      "depth": 13.5,
       "transition": 4,
       "terrainType": null,
       "heightAtMin": 3,
@@ -377,8 +406,8 @@
       "type": "squareHill",
       "centerX": 40.414377275605446,
       "centerZ": -25.532394876800353,
-      "width": 5,
-      "depth": 5.5,
+      "width": 13,
+      "depth": 13.5,
       "transition": 4,
       "terrainType": null,
       "heightAtMin": 3.5,
@@ -389,37 +418,13 @@
       "type": "squareHill",
       "centerX": 25.19070552197629,
       "centerZ": -30.657574100601074,
-      "width": 5,
-      "depth": 5.5,
+      "width": 13,
+      "depth": 13.5,
       "transition": 4,
       "terrainType": null,
       "heightAtMin": 3,
       "heightAtMax": 0,
       "angle": 147
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 73.74209028727287,
-          "z": -42.77312906208094
-        },
-        {
-          "x": 65.0283199122934,
-          "z": -76.89798310867485
-        },
-        {
-          "x": -59.97331012046288,
-          "z": -73.67650982399248
-        },
-        {
-          "x": -73.36753849179689,
-          "z": -58.0354042379768
-        }
-      ],
-      "width": 6,
-      "cornerRadius": 2.5,
-      "terrainType": "loose_dirt"
     },
     {
       "type": "trackSign",
@@ -450,8 +455,8 @@
       "type": "squareHill",
       "centerX": -35.5,
       "centerZ": -27.000463061688222,
-      "width": 20.5,
-      "depth": 0.5,
+      "width": 21.5,
+      "depth": 1.5,
       "height": 1.5,
       "waterLevelOffset": 0,
       "transition": 0.5,
@@ -462,8 +467,8 @@
       "type": "squareHill",
       "centerX": -31.5,
       "centerZ": -24.500463061688222,
-      "width": 22,
-      "depth": 0.5,
+      "width": 23,
+      "depth": 1.5,
       "height": 2.5,
       "waterLevelOffset": 0,
       "transition": 0.5,
@@ -474,8 +479,8 @@
       "type": "squareHill",
       "centerX": -28.5,
       "centerZ": -22.500463061688222,
-      "width": 23,
-      "depth": 0.5,
+      "width": 24,
+      "depth": 1.5,
       "height": 1,
       "waterLevelOffset": 0,
       "transition": 0.5,
@@ -486,23 +491,13 @@
       "type": "squareHill",
       "centerX": -39.5,
       "centerZ": -29.000463061688222,
-      "width": 20.5,
-      "depth": 0.5,
+      "width": 21.5,
+      "depth": 1.5,
       "height": 1.5,
       "waterLevelOffset": 0,
       "transition": 0.5,
       "terrainType": "loose_dirt",
       "angle": 133
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -32.041231964382874,
-      "centerZ": 14.588844302783542,
-      "terrainType": "mud",
-      "width": 42.5,
-      "depth": 14,
-      "rotation": 148
     },
     {
       "type": "checkpoint",
@@ -767,70 +762,6 @@
       "color": "red"
     },
     {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": -2.1446854187800377,
-      "z": -43.1854083526888,
-      "radius": 15,
-      "points": [
-        {
-          "x": -46.849534399083325,
-          "z": -52.08970999733955
-        },
-        {
-          "x": 40.51141394783014,
-          "z": -53.00421480416174
-        },
-        {
-          "x": 39.489530464897214,
-          "z": -47.17978003421061
-        },
-        {
-          "x": 13.10990209283683,
-          "z": -29.140031708427376
-        },
-        {
-          "x": -13.497940455474822,
-          "z": -29.516010506982397
-        },
-        {
-          "x": -45.63148416368627,
-          "z": -48.18270306501116
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 1.6389708465048785,
-      "z": 40.2279504171094,
-      "radius": 15,
-      "points": [
-        {
-          "x": -51.42498253489297,
-          "z": 29.113989229770212
-        },
-        {
-          "x": 21.41021534483587,
-          "z": 27.494005793751647
-        },
-        {
-          "x": 45.08830374863813,
-          "z": 45.144328656250416
-        },
-        {
-          "x": 43.7344984198934,
-          "z": 50.41967734644506
-        },
-        {
-          "x": -50.61318074595004,
-          "z": 48.96775105932963
-        }
-      ]
-    },
-    {
       "type": "trackSign",
       "x": -8.887836299170015,
       "z": 39.13072874021475,
@@ -933,17 +864,6 @@
       "color": "red"
     },
     {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -0.007170022674200638,
-      "centerZ": -34.15101682719074,
-      "terrainType": "loose_dirt",
-      "width": 38,
-      "depth": 10,
-      "rotation": 0,
-      "blendWidth": 3
-    },
-    {
       "type": "aiPath",
       "points": [
         {
@@ -1009,8 +929,8 @@
       "type": "squareHill",
       "centerX": -68.41494817718339,
       "centerZ": -51.172773140631584,
-      "width": 39.5,
-      "depth": 23,
+      "width": 51.5,
+      "depth": 35,
       "angle": 50,
       "waterLevelOffset": 0,
       "transition": 6,

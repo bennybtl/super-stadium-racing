@@ -153,7 +153,7 @@ terrain.
   terrain surface, covering the jagged edge where the terrain is cut. Keep the
   geometry simple for now, like the TrackLight poles; a nicer model can come
   later.
-- `TunnelEditor.js`: based on `PolyPointEditor` / `TerrainPathEditor`, with
+- `TunnelEditor.js`: based on `PolyPointEditor`, with
   width/height/cover controls and per-point floor handles. Draw portals and the
   floor ramp as a gizmo so a bad placement ("this hill is too low for a
   tunnel") is visible straight away.

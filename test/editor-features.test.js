@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 import { createPinia, setActivePinia } from "pinia";
-import { NullEngine, Scene, FreeCamera, Vector3, PointerEventTypes } from "@babylonjs/core";
+import { NullEngine, Scene, FreeCamera, MeshBuilder, Vector3, PointerEventTypes } from "@babylonjs/core";
+import rebuild from "../src/editor/editor-rebuild.js";
 import { EditorController } from "../src/editor/EditorController.js";
 import { CheckpointManager } from "../src/managers/CheckpointManager.js";
 import { decorationLoader } from "../src/managers/DecorationLoader.js";
 import { obstacleLoader } from "../src/managers/ObstacleLoader.js";
+import { PaintedPlants } from "../src/objects/PaintedPlants.js";
 import { Track } from "../src/world/track.js";
+import { getActionZones, zoneAt } from "../src/sim/race-rules.js";
 
 // Runs the real editor on a track with one of each feature type, and clicks each
 // one's gizmo. A type left out of EditorController.featureEditors, or given the
@@ -21,15 +24,13 @@ const CASES = [
   ["hill", "hillSphere", { type: "hill", centerX: 10, centerZ: 0, radiusX: 5, radiusZ: 5, height: 2 }, "rotate duplicate"],
   ["squareHill", "squareHillSphere", { type: "squareHill", centerX: 20, centerZ: 0, width: 8, depth: 8, height: 2 }, "rotate duplicate"],
   ["driveBox", "driveBoxSphere", { type: "driveBox", centerX: 30, centerZ: 0, width: 8, depth: 8, height: 2 }, "rotate duplicate"],
-  ["terrainShape", "edGizmoHandle_terrain", { type: "terrain", shape: "circle", centerX: 40, centerZ: 0, width: 8, depth: 8, terrainType: "mud" }, "rotate duplicate"],
   ["obstacle", "obstacleSphere", { type: "obstacle", obstacleType: "barrel", x: 50, z: 0 }, "rotate duplicate"],
   ["decoration", "edGizmoHandle_decoration", { type: "bannerString", x: -10, z: 0, heading: 0, width: 10 }, "rotate duplicate"],
   ["trackSign", "edGizmoHandle_sign", { type: "trackSign", x: -20, z: 0, name: "Sign", rotation: 0 }, "rotate duplicate"],
   ["startPosition", "edGizmoHandle_start", { type: "startPosition", x: -30, z: 0, heading: 0 }, "rotate"],
   ["trackLight", "trackLightPole_", { type: "trackLight", x: -40, z: 0 }, "rotate duplicate"],
-  ["actionZone", "azHandle", { type: "actionZone", zoneType: "slowZone", shape: "circle", x: -50, z: 0, radius: 5 }, "rotate duplicate"],
+  ["actionZone", "azHandle", { type: "actionZone", zoneType: "pickupSpawn", shape: "circle", x: -50, z: 0, radius: 5 }, "rotate duplicate"],
   ["aiPath", "aiWpt_main_", { type: "aiPath", points: pts }, ""],
-  ["terrainPath", "tpWpt_", { type: "terrainPath", points: pts, width: 8, terrainType: "mud" }, ""],
   ["meshGrid", "mgPt_", { type: "meshGrid", ...grid }, ""],
   ["bridgeMesh", "bmCenter_", { type: "bridgeMesh", ...grid }, ""],
   ["polyWall", "pwPt_", { type: "polyWall", points: line() }, ""],
@@ -62,7 +63,7 @@ afterAll(() => {
 function openEditor() {
   setActivePinia(createPinia());
   const scene = new Scene(new NullEngine());
-  const track = Track.fromJSON(JSON.stringify({ name: "T", id: "t", width: 160, depth: 160, features: CASES.map((c) => c[2]) }));
+  const track = Track.fromJSON(JSON.stringify({ schemaVersion: 4, name: "T", id: "t", width: 160, depth: 160, features: CASES.map((c) => c[2]) }));
   const checkpoints = new CheckpointManager(scene, track);
   checkpoints.createCheckpoints();
   const editor = new EditorController(new FreeCamera("cam", new Vector3(0, 50, -30), scene), scene);
@@ -190,6 +191,162 @@ describe("editor feature table", () => {
       editor._moveSelectedByPointerDelta(20, 0);
       const meshes = track.features.filter((f) => f.type === "meshGrid");
       expect(meshes.map((f) => f.centerX)).toEqual([0, 30]);
+    });
+  });
+
+  describe("paint brush", () => {
+    function openBrush() {
+      const ctx = openEditor();
+      const { editor, press } = ctx;
+      press("b");
+      Object.assign(editor._editorStore.paint, { terrainType: "mud", radius: 4, softness: 0, erase: false });
+      let at = null;
+      // Something always sits in front of the ground; the brush has to see past it.
+      editor.scene.pick = (_x, _y, only) => (only?.({ name: "ground" }) && !only({ name: "hillSphere" }) && at
+        ? { hit: true, pickedPoint: new Vector3(at.x, 0, at.z) }
+        : { hit: false });
+      const pointer = (type, x, z, event) => {
+        at = { x, z };
+        editor.handlePointerEvent({ type: PointerEventTypes[type], event });
+      };
+      const stroke = (from, to, button = 0) => {
+        pointer("POINTERDOWN", ...from, { button, buttons: button ? 2 : 1 });
+        pointer("POINTERMOVE", ...to, { button: -1, buttons: button ? 2 : 1 });
+        pointer("POINTERUP", ...to, { button, buttons: 0 });
+      };
+      const nameAt = (x, z) => ctx.track.getTerrainTypeAt(x, z).name;
+      return { ...ctx, pointer, stroke, nameAt };
+    }
+
+    it("paints a drag as one undo step", () => {
+      const { stroke, nameAt, press } = openBrush();
+      stroke([-30, -50], [30, -50]);
+      for (const x of [-30, 0, 30]) expect(nameAt(x, -50)).toBe("mud");
+      press("z", { ctrlKey: true });
+      for (const x of [-30, 0, 30]) expect(nameAt(x, -50)).toBe("packed_dirt");
+      press("z", { ctrlKey: true, shiftKey: true });
+      expect(nameAt(0, -50)).toBe("mud");
+    });
+
+    it("erases with X, resizes with [ and ], closes with Esc", () => {
+      const { editor, stroke, nameAt, press, togglePause } = openBrush();
+      stroke([-30, -50], [30, -50]);
+      press("x");
+      press("[");
+      expect(editor._editorStore.paint).toMatchObject({ erase: true, radius: 3 });
+      stroke([0, -50], [0, -50]);
+      expect(nameAt(0, -50)).toBe("packed_dirt");
+      expect(nameAt(20, -50)).toBe("mud");
+      press("Escape");
+      expect(editor._editorStore.selectedType).toBeNull();
+      expect(togglePause).not.toHaveBeenCalled();
+    });
+
+    it("leaves the right button to the camera, and stops when the button was released elsewhere", () => {
+      const { pointer, stroke, nameAt } = openBrush();
+      stroke([-30, -50], [30, -50], 2);
+      expect(nameAt(0, -50)).toBe("packed_dirt");
+      pointer("POINTERDOWN", -30, -50, { button: 0, buttons: 1 });
+      pointer("POINTERMOVE", 30, -50, { button: -1, buttons: 0 });
+      expect(nameAt(-30, -50)).toBe("mud");
+      expect(nameAt(0, -50)).toBe("packed_dirt");
+    });
+
+    it("paints zones, tints them on the ground, and erases any strength", () => {
+      const { editor, track, stroke, nameAt, press } = openBrush();
+      const { scene } = editor;
+      const ground = MeshBuilder.CreateGround("ground", { width: 180, height: 180, subdivisions: 4, updatable: true }, scene);
+      const strengthAt = (x, z) => zoneAt(getActionZones(track, "slowZone"), x, z)?.slowStrength;
+      const tintAt = (x, z) => editor.paintEditor._tint._pixels[((Math.floor(z) + 180) * 360 + Math.floor(x) + 180) * 4 + 3];
+
+      Object.assign(editor._editorStore.paint, { layer: "slowZone", slowStrength: 2 });
+      stroke([-30, -60], [-10, -60]);
+      editor._editorStore.paint.slowStrength = 5;
+      stroke([10, -60], [30, -60]);
+      expect([strengthAt(-20, -60), strengthAt(0, -60), strengthAt(20, -60)]).toEqual([2, undefined, 5]);
+      expect(nameAt(-20, -60)).toBe("packed_dirt");
+      expect([tintAt(-20, -60), tintAt(0, -60)]).toEqual([255, 0]);
+
+      const tint = scene.getMeshByName("paintTint");
+      expect(tint.geometry).toBe(ground.geometry);
+      // A ground corner's UV has to land on that corner's paint cell.
+      const uv = Vector3.TransformCoordinates(new Vector3(1, 0, 1), tint.material.diffuseTexture.getTextureMatrix());
+      expect(uv.x * 360 - 180).toBeCloseTo(90);
+
+      editor.setGizmosVisible(false);
+      expect(tint.isVisible).toBe(false);
+      editor.setGizmosVisible(true);
+
+      press("x");
+      stroke([-30, -60], [30, -60]);
+      expect([strengthAt(-20, -60), strengthAt(20, -60)]).toEqual([undefined, undefined]);
+      expect(tintAt(20, -60)).toBe(0);
+      press("z", { ctrlKey: true });
+      expect([strengthAt(-20, -60), strengthAt(20, -60)]).toEqual([2, 5]);
+      expect(tintAt(20, -60)).toBe(255);
+    });
+
+    it("paints plants as you drag, grass on release, and undoes them", async () => {
+      const { editor, track, pointer, stroke, press } = openBrush();
+      const plants = new PaintedPlants(editor.scene, track, null);
+      const drawn = vi.fn((kind) => plants.refresh(kind));
+      rebuild.plants = drawn;
+      const countOf = (name) => editor.scene.meshes.filter((m) => m.name === name).length;
+
+      Object.assign(editor._editorStore.paint, { layer: "rock", radius: 10 });
+      pointer("POINTERDOWN", -30, -60, { button: 0, buttons: 1 });
+      pointer("POINTERMOVE", 0, -60, { button: -1, buttons: 1 });
+      editor.paintEditor.update();
+      const rocks = countOf("rock_rock");
+      expect(rocks).toBeGreaterThan(5);
+      pointer("POINTERUP", 0, -60, { button: 0, buttons: 0 });
+      expect(drawn.mock.calls).toEqual([["rock"]]);
+
+      editor._editorStore.paint.layer = "grass";
+      pointer("POINTERDOWN", 30, -60, { button: 0, buttons: 1 });
+      editor.paintEditor.update();
+      expect(countOf("paintedGrass_0")).toBe(0);
+      pointer("POINTERUP", 30, -60, { button: 0, buttons: 0 });
+      expect(countOf("paintedGrass_0")).toBe(1);
+
+      press("x");
+      stroke([30, -60], [30, -60]);
+      expect(countOf("paintedGrass_0")).toBe(0);
+      expect(countOf("rock_rock")).toBe(rocks);
+
+      for (let i = 0; i < 3; i++) press("z", { ctrlKey: true });
+      expect(countOf("rock_rock")).toBe(0);
+      expect(editor.scene.meshes.some((m) => m.name.startsWith("rockBody_"))).toBe(false);
+      rebuild.plants = null;
+    });
+
+    it("moves the ground once per roughness stroke, on release", () => {
+      const { editor, track, pointer, press } = openBrush();
+      rebuild.terrainRegion = vi.fn();
+      Object.assign(editor._editorStore.paint, { layer: "roughness", roughness: 0.8 });
+      pointer("POINTERDOWN", -30, -60, { button: 0, buttons: 1 });
+      pointer("POINTERMOVE", 0, -60, { button: -1, buttons: 1 });
+      pointer("POINTERMOVE", 30, -60, { button: -1, buttons: 1 });
+      expect(rebuild.terrainRegion).not.toHaveBeenCalled();
+      pointer("POINTERUP", 30, -60, { button: 0, buttons: 0 });
+      expect(rebuild.terrainRegion.mock.calls).toEqual([[{ minX: -34, maxX: 34, minZ: -64, maxZ: -56 }]]);
+      expect(track.getTerrainTypeAt(0, -60).roughness).toBe(0.8);
+      press("z", { ctrlKey: true });
+      expect(track.getTerrainTypeAt(0, -60).roughness).not.toBe(0.8);
+      rebuild.terrainRegion = null;
+    });
+
+    it("paints water over the terrain without replacing it", () => {
+      const { editor, track, stroke, nameAt, press } = openBrush();
+      rebuild.puddles = vi.fn();
+      editor._editorStore.paint.terrainType = "water";
+      stroke([-30, -60], [30, -60]);
+      expect(rebuild.puddles).toHaveBeenCalled();
+      expect(track.paint.water.at(0, -60)).toBe(true);
+      expect(nameAt(0, -60)).toBe("packed_dirt");
+      press("z", { ctrlKey: true });
+      expect(track.paint.water.at(0, -60)).toBeUndefined();
+      rebuild.puddles = null;
     });
   });
 });

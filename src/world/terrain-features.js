@@ -8,7 +8,6 @@ import {
   getSquareHillParams,
   getPolyHillHalfWidth,
   toFeatureLocal as getHillLocalCoords,
-  rotateToLocal,
   edgeFalloff,
   getEdgeShape,
 } from "./feature-geometry.js";
@@ -16,7 +15,7 @@ import { usePrimaryTerrainWithBlend } from "./terrain-blend-utils.js";
 import { tunnelPath, tunnelCutReach } from "./tunnel-geometry.js";
 
 // Max vertical breakup a fully-rough (roughness = 1) area adds to the ground
-// mesh, in metres. Shared by the outside-border breakup and terrain-region
+// mesh, in metres. Shared by the outside-border breakup and painted
 // roughness (see roughnessNoise below) so both read as the same kind of
 // "rough ground" at the same knob value.
 export const ROUGHNESS_JITTER_AMPLITUDE = 1.0;
@@ -40,7 +39,7 @@ const _polylineExpansionCache = new WeakMap();
 const _tunnelPathCache = new WeakMap();
 
 // Cheap fingerprint of a control-point list. Changes whenever any coordinate,
-// per-point radius, uniform radius, point count, or closed-ness changes, so the
+// per-point radius, point count, or closed-ness changes, so the
 // cached expansion self-invalidates the moment an editor drags a point.
 function _polylineFingerprint(points, closed, extra = 0) {
   let h = points.length * 131.071 + (closed ? 0.5 : 0) + (extra ?? 0) * 7.31;
@@ -53,7 +52,7 @@ function _polylineFingerprint(points, closed, extra = 0) {
   return h;
 }
 
-function boundsOf(points) {
+export function boundsOf(points) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
@@ -74,28 +73,18 @@ const circleBounds = ({ centerX, centerZ }, r) => ({
 const noBounds = () => ({ minX: 0, maxX: 0, minZ: 0, maxZ: 0 });
 
 // Cached polyline expansion + bounding box, keyed on the feature. Returns
-// { points, minX, maxX, minZ, maxZ }. `uniformRadius` (terrainPath) applies a
-// single corner radius to every point; pass null when points already carry
-// their own `radius` (polyHill). On a cache hit nothing is expanded or
+// { points, minX, maxX, minZ, maxZ }. On a cache hit nothing is expanded or
 // allocated — only the O(n) fingerprint runs.
-function polylineOutline(feature, uniformRadius = null) {
+function polylineOutline(feature) {
   const { points, closed = false } = feature;
-  const key = _polylineFingerprint(points, closed, uniformRadius ?? 0);
+  const key = _polylineFingerprint(points, closed);
   const cached = _polylineExpansionCache.get(feature);
   if (cached && cached.key === key) return cached;
 
-  const input = uniformRadius == null
-    ? points
-    : points.map(p => ({ ...p, radius: uniformRadius }));
-  const expanded = expandPolyline(input, closed);
+  const expanded = expandPolyline(points, closed);
   const entry = { key, points: expanded, ...boundsOf(expanded) };
   _polylineExpansionCache.set(feature, entry);
   return entry;
-}
-
-function terrainPathOutline(feature) {
-  const cornerRadius = feature.cornerRadius ?? 0;
-  return polylineOutline(feature, cornerRadius > 0.1 ? cornerRadius : null);
 }
 
 // Cached tunnelPath + its bounding box, keyed on the feature and invalidated
@@ -116,17 +105,6 @@ export function getTunnelPath(feature) {
   }
   _tunnelPathCache.set(feature, { key, tp });
   return tp;
-}
-
-// Terrain-region features (`type: "terrain"`) may carry a `roughness`
-// override independent of their terrainType's baked-in value, so the same
-// visual terrain (say, packed dirt) can be made rougher or smoother in a
-// specific area. Returns the feature's terrainType as-is when no override
-// is set, or a shallow clone with `roughness` replaced when one is.
-function withRoughness(feature) {
-  const terrainType = feature.terrainType;
-  if (typeof feature.roughness !== 'number' || !terrainType) return terrainType;
-  return { ...terrainType, roughness: feature.roughness };
 }
 
 // Inverse of a bilinear map: given a point (px,pz) and the four corners of a
@@ -567,167 +545,6 @@ export const TERRAIN_FEATURES = {
         minX: exp.minX - reach, maxX: exp.maxX + reach,
         minZ: exp.minZ - reach, maxZ: exp.maxZ + reach,
       };
-    },
-  },
-
-  terrainPath: {
-    heightAt(feature, x, z) {
-      // Roughness breaks up the painted corridor the same way a `terrain`
-      // region does: procedural jitter that fades in from the
-      // strip edge over `blendWidth` so it never creases against the
-      // surrounding ground. Flat paint (no roughness) adds no height.
-      const roughness = feature.roughness;
-      if (!roughness) return 0;
-      const pts = feature.points;
-      if (!pts || pts.length < 2) return 0;
-      const halfWidth = (feature.width ?? 8) / 2;
-      const margin = Math.max(1, feature.blendWidth ?? 0);
-      const closed = feature.closed ?? false;
-      const exp = terrainPathOutline(feature);
-      if (x < exp.minX - halfWidth || x > exp.maxX + halfWidth ||
-          z < exp.minZ - halfWidth || z > exp.maxZ + halfWidth) return 0;
-      const minDist = distToPolyline(x, z, exp.points, closed);
-      if (!Number.isFinite(minDist) || minDist >= halfWidth) return 0;
-      const mask = Math.max(0, Math.min(1, (halfWidth - minDist) / margin));
-      return roughnessNoise(x, z) * ROUGHNESS_JITTER_AMPLITUDE * roughness * mask;
-    },
-
-    terrainAt(feature, x, z) {
-      const pts = feature.points;
-      if (!pts || pts.length < 2) return null;
-      const halfWidth = (feature.width ?? 8) / 2;
-      const blendWidth = Math.max(0, feature.blendWidth ?? 0);
-      const closed = feature.closed ?? false;
-      const exp = terrainPathOutline(feature);
-      const expanded = exp.points;
-      // AABB early-out: dithered band reaches halfWidth + blendWidth from the path.
-      const reach = halfWidth + blendWidth;
-      if (x < exp.minX - reach || x > exp.maxX + reach ||
-          z < exp.minZ - reach || z > exp.maxZ + reach) return null;
-      const minDist = distToPolyline(x, z, expanded, closed);
-      if (!Number.isFinite(minDist)) return null;
-      const signedDistToEdge = halfWidth - minDist;
-      return usePrimaryTerrainWithBlend(x, z, signedDistToEdge, blendWidth, blendWidth) ? feature.terrainType : null;
-    },
-
-    heightBounds(feature) {
-      if (!feature.roughness) return noBounds(); // flat paint — no height
-      const { points } = feature;
-      if (!points || points.length < 2) return noBounds();
-      const halfWidth = (feature.width ?? 8) / 2;
-      const exp = terrainPathOutline(feature);
-      return {
-        minX: exp.minX - halfWidth, maxX: exp.maxX + halfWidth,
-        minZ: exp.minZ - halfWidth, maxZ: exp.maxZ + halfWidth,
-      };
-    },
-  },
-
-  terrain: {
-    heightAt(feature, x, z) {
-      // Roughness adds the same procedural breakup as the outside border
-      // (see roughnessNoise), fading in from the shape's edge so it
-      // never creases against neighbouring terrain. blendWidth doubles as
-      // that fade-in margin; unset/zero roughness costs nothing.
-      const roughness = feature.roughness;
-      if (!roughness) return 0;
-      const margin = Math.max(1, feature.blendWidth ?? 0);
-      let insideDist;
-      if (feature.shape === 'rect') {
-        const halfWidth = feature.width / 2;
-        const halfDepth = feature.depth / 2;
-        const wx = x - feature.centerX;
-        const wz = z - feature.centerZ;
-        const rBound = Math.sqrt(halfWidth * halfWidth + halfDepth * halfDepth);
-        if (wx * wx + wz * wz > rBound * rBound) return 0;
-        const { lx, lz } = rotateToLocal(wx, wz, (feature.rotation ?? 0) * Math.PI / 180);
-        if (Math.abs(lx) > halfWidth || Math.abs(lz) > halfDepth) return 0;
-        insideDist = Math.min(halfWidth - Math.abs(lx), halfDepth - Math.abs(lz));
-      } else if (feature.shape === 'circle') {
-        const dx = x - feature.centerX;
-        const dz = z - feature.centerZ;
-        const hw = (feature.width ?? 10) / 2;
-        const hd = (feature.depth ?? 10) / 2;
-        const rBound = Math.max(hw, hd);
-        if (dx * dx + dz * dz > rBound * rBound) return 0;
-        const { lx: localX, lz: localZ } = rotateToLocal(dx, dz, (feature.rotation ?? 0) * Math.PI / 180);
-        const ellipseDist = Math.sqrt((localX * localX) / (hw * hw) + (localZ * localZ) / (hd * hd));
-        if (ellipseDist >= 1) return 0;
-        insideDist = (1 - ellipseDist) * Math.min(hw, hd);
-      } else if (feature.shape === 'polygon') {
-        const points = feature.points;
-        if (!points || points.length < 3) return 0;
-        const { minX, maxX, minZ, maxZ } = boundsOf(points);
-        if (x < minX || x > maxX || z < minZ || z > maxZ) return 0;
-        if (!isPointInPolygon(x, z, points)) return 0;
-        insideDist = distToPolyline(x, z, points, true);
-      } else {
-        return 0;
-      }
-      const mask = Math.max(0, Math.min(1, insideDist / margin));
-      return roughnessNoise(x, z) * ROUGHNESS_JITTER_AMPLITUDE * roughness * mask;
-    },
-
-    terrainAt(feature, x, z) {
-      const blendWidth = Math.max(0, feature.blendWidth ?? 0);
-      if (feature.shape === 'rect') {
-        const halfWidth = feature.width / 2;
-        const halfDepth = feature.depth / 2;
-        const wx = x - feature.centerX;
-        const wz = z - feature.centerZ;
-        // AABB early-out: dithered band reaches blendWidth past the rect.
-        const tBoundX = halfWidth + blendWidth;
-        const tBoundZ = halfDepth + blendWidth;
-        if (wx * wx + wz * wz > tBoundX * tBoundX + tBoundZ * tBoundZ) return null;
-        const { lx, lz } = rotateToLocal(wx, wz, (feature.rotation ?? 0) * Math.PI / 180);
-        const edgeDx = Math.max(0, Math.abs(lx) - halfWidth);
-        const edgeDz = Math.max(0, Math.abs(lz) - halfDepth);
-        const insideDist = Math.min(halfWidth - Math.abs(lx), halfDepth - Math.abs(lz));
-        const signedDistToEdge = insideDist >= 0
-          ? insideDist
-          : -Math.sqrt(edgeDx * edgeDx + edgeDz * edgeDz);
-        return usePrimaryTerrainWithBlend(x, z, signedDistToEdge, blendWidth, blendWidth) ? withRoughness(feature) : null;
-      } else if (feature.shape === 'circle') {
-        const dx = x - feature.centerX;
-        const dz = z - feature.centerZ;
-        const { lx: localX, lz: localZ } =
-          rotateToLocal(dx, dz, (feature.rotation ?? 0) * Math.PI / 180);
-
-        const hw = (feature.width ?? 10) / 2;
-        const hd = (feature.depth ?? 10) / 2;
-
-        // AABB early-out: dithered band reaches ellipse-scale
-        // (1 + blendWidth/min(hw,hd)); bound its circumscribed circle.
-        const rBound = Math.max(hw, hd)
-          * (1 + blendWidth / Math.max(1e-6, Math.min(hw, hd)));
-        if (dx * dx + dz * dz > rBound * rBound) return null;
-
-        // Standard ellipse formula inside bounds check
-        const ellipseDist = Math.sqrt((localX * localX) / (hw * hw) + (localZ * localZ) / (hd * hd));
-        const signedDistToEdge = (1 - ellipseDist) * Math.min(hw, hd);
-        return usePrimaryTerrainWithBlend(x, z, signedDistToEdge, blendWidth, blendWidth) ? withRoughness(feature) : null;
-      } else if (feature.shape === 'polygon') {
-        const points = feature.points;
-        if (!points || points.length < 3) return null;
-        const { minX, maxX, minZ, maxZ } = boundsOf(points);
-        // AABB early-out: dithered band reaches blendWidth past the polygon.
-        if (x < minX - blendWidth || x > maxX + blendWidth ||
-            z < minZ - blendWidth || z > maxZ + blendWidth) return null;
-        const minDist = distToPolyline(x, z, points, true);
-        const inside = isPointInPolygon(x, z, points);
-        const signedDistToEdge = inside ? minDist : -minDist;
-        return usePrimaryTerrainWithBlend(x, z, signedDistToEdge, blendWidth, blendWidth) ? withRoughness(feature) : null;
-      }
-      return null;
-    },
-
-    heightBounds(feature) {
-      if (!feature.roughness) return noBounds(); // flat — no height contribution
-      if (feature.shape === 'polygon') return feature.points?.length >= 3 ? boundsOf(feature.points) : noBounds();
-      const hw = (feature.width ?? 10) / 2;
-      const hd = (feature.depth ?? 10) / 2;
-      const r = Math.sqrt(hw * hw + hd * hd); // rotation-invariant circumscribed circle
-      return circleBounds(feature, r);
     },
   },
 

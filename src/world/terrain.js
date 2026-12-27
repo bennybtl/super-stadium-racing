@@ -4,10 +4,14 @@ import { TERRAIN_COLORS } from "../constants";
 // Terrain types with their properties.
 // `snowCover` is winter mode's snow: 1 is a full blanket, anything less is
 // patches (cleared along the racing line), missing is none.
+// Where a type meets another (ground-shader.js): `edgeCrumbs` breaks its edge into
+// bits, `edgeDust` spreads a film of it over its neighbour, and `edgeShade` darkens
+// the neighbour beside it, for types that stand up like grass. All 0–1.
 export const TERRAIN_TYPES = {
   ASPHALT: {
     name: "asphalt",
     snowCover: 0.45,
+    edgeCrumbs: 0.1,
     gripMultiplier: 3.8,    // Best grip
     color: TERRAIN_COLORS.asphalt,
     smokeColor: new Color3(0.9, 0.9, 0.9), // Light gray smoke
@@ -24,6 +28,8 @@ export const TERRAIN_TYPES = {
   PACKED_DIRT: {
     name: "packed_dirt",
     snowCover: 0.55,
+    edgeCrumbs: 0.3,
+    edgeDust: 0.8,
     gripMultiplier: 2.0,    // Baseline
     color: TERRAIN_COLORS.packed_dirt,
     dustIntensity: 0.25,     // Compacted — light haze
@@ -39,6 +45,8 @@ export const TERRAIN_TYPES = {
   LOAMY_DIRT: {
     name: "loamy_dirt",
     snowCover: 0.55,
+    edgeCrumbs: 0.25,
+    edgeDust: 0.8,
     gripMultiplier: 0.75,    // Slides much more
     color: TERRAIN_COLORS.loamy_dirt,
     dustIntensity: 0.35,      // Loose soil — kicks up readily
@@ -55,6 +63,8 @@ export const TERRAIN_TYPES = {
   LOOSE_DIRT: {
     name: "loose_dirt",
     snowCover: 0.55,
+    edgeCrumbs: 0.2,
+    edgeDust: 0.6,
     gripMultiplier: 1.5,    // Slides more
     color: TERRAIN_COLORS.loose_dirt,
     dustIntensity: 0.35,      // Loose — kicks up readily
@@ -106,6 +116,7 @@ export const TERRAIN_TYPES = {
   ROCKY: {
     name: "rocky",
     snowCover: 0.55,
+    edgeCrumbs: 0.1,
     gripMultiplier: 1.0,     // Unpredictable rocky surface
     color: TERRAIN_COLORS.rocky, // Dark reddish-brown rock
     dustIntensity: 0.2,      // Grit and rock powder
@@ -121,6 +132,8 @@ export const TERRAIN_TYPES = {
   GRASS: {
     name: "grass",
     snowCover: 1,
+    edgeCrumbs: 0.05,
+    edgeShade: 0.45,
     gripMultiplier: 0.15,     // Slippery, especially when wet
     color: TERRAIN_COLORS.grass, // Green grass
     dustIntensity: 0.12,     // Light clippings/haze
@@ -144,6 +157,8 @@ export const TERRAIN_TYPES = {
   WEEDYGRASS: {
     name: "weedy_grass",
     snowCover: 1,
+    edgeCrumbs: 0.05,
+    edgeShade: 0.45,
     gripMultiplier: 1.00,     // Not as slick as grass.
     color: TERRAIN_COLORS.loose_dirt,
     roosterTail: 0.5,        // Tires throw a rooster tail under throttle
@@ -171,7 +186,8 @@ export const TERRAIN_TYPES = {
 
 };
 
-// How rain changes a terrain. Puddles are slicker still, and drag at the wheels.
+// How rain changes a terrain. Puddles, rained or painted, are slicker still, and
+// drag at the wheels.
 const WET_GRIP = 0.82;
 const PUDDLE_GRIP = 0.55;
 const PUDDLE_DRAG = 0.8;

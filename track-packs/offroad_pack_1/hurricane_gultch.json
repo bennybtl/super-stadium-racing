@@ -1,14 +1,23 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "hurricane_gultch",
   "packId": "offroad_pack_1",
   "hidden": false,
   "dirtChunks": true,
+  "grassBlades": true,
   "oobDeadSpace": false,
+  "allowReverse": true,
+  "stadiumLighting": false,
   "borderWall": {
     "enabled": true,
     "thickness": 2,
     "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ],
     "color": "#808080"
   },
   "name": "Hurricane Gultch",
@@ -30,6 +39,21 @@
     "secondaryPathStrength": 1.3,
     "secondaryPathSpacing": 0.14,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "rocky",
+        "loamy_dirt"
+      ],
+      "cells": "eJzt2wtuqzAQBdDX7H/RD2xD+NgJGAMqPUdKoqitZF2NhsGm/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAsp+7F/An/PQxi/pEY8Ahas7Sx/sT3+5eyoP12YaAu6jlfKIu3T7i/l1/PkvINsSc9FFLu7Whimc5i7m5WL5rd6/rYdKkIebT5TLWOVpbXgSVc9Hr9Tr09+p5my7lV/9WK1PNUl4KIYeU+1cF08YGXcsITWP43C/fn210zMR4x5Crkh7uuZV0WUg46b5UBr1q0bY55qYxVzeOzrKiNY2J/uo3DzldD3dbdA4pL6TOPAm6KuZVPesZU4uUD3WO+ZZdy1U+QDbmAxWdDgjjzlLDdf5yuZgrU+69y1jMU5mY42xXIzYNT3BkZHM+tqHk6Y21UszHdu5YEfQVskPd4cbBSilmOTcl5mvoztdQzpcotg1JNybnK6jna3wanw8cfTM3nL3m5o34MIfZo4UPXaMPNx7JVm/e8VaMedjqHzMP36hTLufxdHbaO+I7FYo5Lx7omNY4u5VmjdIBS/pgr/zEUcqfSrnaLQ/Vprxq+1LWoWstcy3fu2gex+wr6ANPhf1t4R7706ihQ7cRK/R9R7LF3Wv+jWINp52jLRGr6GrTtrsl6fSr7JTa7saeIeXjdOdLfJ+fFXQDIcDvg50rYQsfKzpWPEeNx4JuU073rUXfvb6HSClns44/vHuFD5Hu+XSNkw0Xu1lZjyPf3at7lBTwcJMY8zXSNffexIs5j//03b9oa9o77l7L44WExXwJMQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADACf4DIL4Mzw=="
+    },
+    "outOfBounds": {
+      "palette": [
+        {}
+      ],
+      "cells": "eJzt2UtSAlEUBFHd/6YdqXy6kYZ3kyA8ZwUVOa0PAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+l89jXj33XR3MrPODdG7o3NC5oXND54zOL6JzReeKzhGdKzpXdK7oHNG5onNF54rOEZ0bOjd0bujc0Lmhc0Pnhs4NnRs6N3Ru6BzRuaFzQ+eGzg2dGzI3dG7o3NC5oXND54bODZ0bOjd0bujc0Lmhc0Pnhs4NnRs6N3Ru6NzQOeGGbeic+M6s86ifzDqP0jnxm1nnQSeZdR6kc+I0s85jzjLrPEbnxHlmnYdcZNZ5iM6Jy8w6z9A5cZVZ5wnXmXWeoHNiI7PO621l1nk9nRObmXVebTuzzqvpnNjJrPNiOif2Muu81G5mnZfSObGfWeeFbmTWeY1biXV+xp9ldX7MwbA63+25sjrfYWVinffp3NC5oXND54zOLZ1jOsd0jukc0zmmc0znmM4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAO/tCzwECZg="
+    }
   },
   "features": [
     {
@@ -702,17 +726,6 @@
       "_altCount": 1
     },
     {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 67.53298735233187,
-      "centerZ": -67.50827782376685,
-      "terrainType": "rocky",
-      "width": 21.5,
-      "depth": 20,
-      "rotation": 0,
-      "blendWidth": 3.5
-    },
-    {
       "type": "polyHill",
       "points": [
         {
@@ -989,28 +1002,6 @@
       "_altCount": 2
     },
     {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 16.13545119452363,
-      "centerZ": -29.460182277055495,
-      "terrainType": "loamy_dirt",
-      "width": 25,
-      "depth": 37.5,
-      "rotation": 102,
-      "blendWidth": 3
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -6.466881718169523,
-      "centerZ": -47.95608928726921,
-      "terrainType": "loamy_dirt",
-      "width": 25,
-      "depth": 37.5,
-      "rotation": 11,
-      "blendWidth": 2
-    },
-    {
       "type": "aiPath",
       "points": [
         {
@@ -1174,56 +1165,6 @@
       "depth": 30,
       "rotation": 0,
       "radius": 15
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 18.546223769575214,
-      "z": -5.759765204257912,
-      "radius": 15,
-      "points": [
-        {
-          "x": 44.49534100901666,
-          "z": 1.3886191698390782
-        },
-        {
-          "x": 43.009834761696474,
-          "z": -33.645866573952766
-        },
-        {
-          "x": 23.76708163803638,
-          "z": -44.66310944584869
-        },
-        {
-          "x": 3.524328514376286,
-          "z": -45.68035231774461
-        },
-        {
-          "x": 4.763940331320335,
-          "z": -53.17529276997701
-        },
-        {
-          "x": 51.95856733397191,
-          "z": -53.359404547739246
-        },
-        {
-          "x": 50.62700050739058,
-          "z": 53.29650977115626
-        },
-        {
-          "x": -29.703997071814523,
-          "z": 44.246397649209996
-        },
-        {
-          "x": -29.906421218974923,
-          "z": 38.866018527288595
-        },
-        {
-          "x": 22.926561890732966,
-          "z": 35.128828495189275
-        }
-      ]
     },
     {
       "type": "checkpoint",

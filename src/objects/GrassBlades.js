@@ -16,6 +16,8 @@ import {
   groundColor,
 } from "./scatter-utils.js";
 import { growTuft, meshTuft } from "../decorations/lib/grass/GrassGen.js";
+import { placePlants } from "../world/paint-plants.js";
+import { TERRAIN_TYPES } from "../world/terrain.js";
 
 /**
  * Procedural "grass blade" scatter — the grass-terrain counterpart to
@@ -60,14 +62,22 @@ const DEFAULTS = {
   areaAccept: 0.4, // fraction of open-ground candidates kept
 };
 
+// Terrain whose own color suits the grass standing on it.
+const GRASSY = new Set(["grass", "weedy_grass"]);
+
 // Matches terrainSnowColor in ground-shader.js.
 const SNOW_COLOR = [0.5, 0.53, 0.57];
+
+const _scale = new Vector3();
+const _pos = new Vector3();
+const _rot = new Quaternion();
 
 /** True when any grass terrain is in play — a cheap gate so all-dirt tracks
  *  skip the candidate loop entirely. */
 function trackHasGrass(track, names) {
   const set = new Set(names);
   if (set.has(track.defaultTerrainType?.name)) return true;
+  if (track.paint?.terrain.palette.some((name) => set.has(name))) return true;
   return !!track.features?.some((f) => set.has(f?.terrainType?.name));
 }
 
@@ -118,6 +128,7 @@ export async function scatterGrassBlades(scene, track, options = {}) {
     if (Math.abs(x) > halfW || Math.abs(z) > halfD) return;
     if (aiPath.length && minDistToPolylines(x, z, aiPath) < cfg.driveClearance) return;
 
+    if (track.paint.water.at(x, z)) return; // in a puddle
     const terrain = track.getTerrainTypeAt(x, z);
     if (!included.has(terrain?.name)) return;
 
@@ -179,77 +190,78 @@ export async function scatterGrassBlades(scene, track, options = {}) {
     tryPlace((rng() * 2 - 1) * halfW, (rng() * 2 - 1) * halfD, 1.0);
   }
 
-  if (placements.length === 0) return null;
+  return drawTufts(scene, placements.map((p) => growPlacement(p, rng, cfg, track.isWinter)), "grassBlade");
+}
+
+/**
+ * The grass painted with the brush (track.paint.grass), on any terrain. Grass
+ * terrain colors it. Anywhere else it is grass green.
+ */
+export function drawPaintedGrass(scene, track) {
+  const cfg = DEFAULTS;
+  const tufts = [];
+  for (const { x, z, scale, rng } of placePlants(track.paint.grass, "grass")) {
+    if (track.paint.water.at(x, z)) continue; // in a puddle
+    const terrain = track.getTerrainTypeAt(x, z);
+    const ground = GRASSY.has(terrain?.name) ? terrain : TERRAIN_TYPES.GRASS;
+    const p = { x, z, y: track.getHeightAt(x, z), wallDistNorm: 0.5, color: groundColor(ground, track.isRaining) };
+    tufts.push(growPlacement(p, rng, { ...cfg, baseScale: cfg.baseScale * scale }, track.isWinter));
+  }
+  return drawTufts(scene, tufts, "paintedGrass");
+}
+
+/** Size, lean, shade and shape of one tuft, all rolled from `rng`. */
+function growPlacement(p, rng, cfg, isWinter) {
+  const variant = (rng() * TUFT_SEEDS.length) | 0;
+
+  // Taller and lusher against walls (wallDistNorm 0), shorter in the open.
+  const tall = 1.25 + rng() * 0.5;
+  const short = 0.6 + rng() * 0.3;
+  const sc = cfg.baseScale * (tall + (short - tall) * p.wallDistNorm);
+  const widthJitter = 0.85 + rng() * 0.3;
+  _scale.set(sc * widthJitter, sc, sc * widthJitter);
+
+  Quaternion.FromEulerAnglesToRef(
+    (rng() - 0.5) * 2 * cfg.tiltMax,
+    rng() * Math.PI * 2,
+    (rng() - 0.5) * 2 * cfg.tiltMax,
+    _rot,
+  );
+  _pos.set(p.x, p.y - cfg.sink, p.z);
+  const matrix = new Float32Array(16);
+  Matrix.Compose(_scale, _rot, _pos).copyToArray(matrix);
+
+  // Per-instance colour: grass tint with random shade + a little dry-out.
+  const shade = 0.8 + rng() * 0.4;
+  const dry = rng() < 0.15 ? 0.35 * rng() : 0; // toward tan
+  const [gr, gg, gb] = p.color;
+  const rgb = [gr * shade + dry * 0.35, gg * shade + dry * 0.22, gb * shade];
+  const frost = isWinter ? cfg.snowTint : 0;
+  return { variant, matrix, color: [...rgb.map((c, i) => c + (SNOW_COLOR[i] - c) * frost), 1.0] };
+}
+
+/** One thin-instanced mesh per tuft shape in use, or null when there are no tufts. */
+function drawTufts(scene, tufts, name) {
+  if (tufts.length === 0) return null;
 
   // Shared material — diffuse white so vertex gradient × per-instance tint give
   // the colour. No emissive: it lifted the tufts off the ground they grow from.
-  const mat = new StandardMaterial("grassBladeMat", scene);
+  const mat = new StandardMaterial(`${name}Mat`, scene);
   mat.diffuseColor = new Color3(1, 1, 1);
   mat.specularColor = new Color3(0.04, 0.06, 0.03);
   mat.backFaceCulling = false; // grass planes read from both sides
 
-  const baseMeshes = TUFT_SEEDS.map((seed, v) =>
-    buildTuftMesh(scene, seed, `grassBlade_${v}`, mat),
-  );
-
-  const variants = baseMeshes.length;
-  const buckets = Array.from({ length: variants }, () => []);
-  const colorBuckets = Array.from({ length: variants }, () => []);
-
-  const _scale = new Vector3();
-  const _pos = new Vector3();
-  const _rot = new Quaternion();
-
-  for (const p of placements) {
-    const v = (rng() * variants) | 0;
-
-    // Taller and lusher against walls (wallDistNorm 0), shorter in the open.
-    const tall = 1.25 + rng() * 0.5;
-    const short = 0.6 + rng() * 0.3;
-    const sc = cfg.baseScale * (tall + (short - tall) * p.wallDistNorm);
-    const widthJitter = 0.85 + rng() * 0.3;
-    _scale.set(sc * widthJitter, sc, sc * widthJitter);
-
-    Quaternion.FromEulerAnglesToRef(
-      (rng() - 0.5) * 2 * cfg.tiltMax,
-      rng() * Math.PI * 2,
-      (rng() - 0.5) * 2 * cfg.tiltMax,
-      _rot,
-    );
-    _pos.set(p.x, p.y - cfg.sink, p.z);
-
-    const arr = new Float32Array(16);
-    Matrix.Compose(_scale, _rot, _pos).copyToArray(arr);
-    buckets[v].push(arr);
-
-    // Per-instance colour: grass tint with random shade + a little dry-out.
-    const shade = 0.8 + rng() * 0.4;
-    const dry = rng() < 0.15 ? 0.35 * rng() : 0; // toward tan
-    const [gr, gg, gb] = p.color;
-    const r = gr * shade + dry * 0.35;
-    const g = gg * shade + dry * 0.22;
-    const bch = gb * shade;
-    const frost = track.isWinter ? cfg.snowTint : 0;
-    colorBuckets[v].push(...[r, g, bch].map((c, i) => c + (SNOW_COLOR[i] - c) * frost), 1.0);
-  }
-
-  for (let v = 0; v < variants; v++) {
-    const list = buckets[v];
-    if (list.length === 0) {
-      baseMeshes[v].dispose();
-      baseMeshes[v] = null;
-      continue;
-    }
-    const data = new Float32Array(list.length * 16);
-    list.forEach((arr, i) => data.set(arr, i * 16));
-    baseMeshes[v].thinInstanceSetBuffer("matrix", data, 16, true);
-    baseMeshes[v].thinInstanceSetBuffer(
-      "color",
-      new Float32Array(colorBuckets[v]),
-      4,
-      false,
-    );
-  }
-
-  return baseMeshes.filter(Boolean);
+  const meshes = [];
+  TUFT_SEEDS.forEach((seed, v) => {
+    const list = tufts.filter((t) => t.variant === v);
+    if (list.length === 0) return;
+    const mesh = buildTuftMesh(scene, seed, `${name}_${v}`, mat);
+    const matrices = new Float32Array(list.length * 16);
+    const colors = new Float32Array(list.length * 4);
+    list.forEach((t, i) => { matrices.set(t.matrix, i * 16); colors.set(t.color, i * 4); });
+    mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
+    mesh.thinInstanceSetBuffer("color", colors, 4, false);
+    meshes.push(mesh);
+  });
+  return meshes;
 }

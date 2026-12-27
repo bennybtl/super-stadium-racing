@@ -247,7 +247,7 @@ export function applySteepGrassTerrainRemap(terrainManager, track, options = {})
 }
 
 /** Per-cell texels: R = terrain type index, G = the weather mask
- *  (winter: snow depth, rain: puddles), B = nearness to a wet edge (shoreline.js). */
+ *  (winter: snow depth, otherwise: puddles), B = nearness to a wet edge (shoreline.js). */
 export function buildTerrainIdTexturePixelData(terrainManager) {
   const n = terrainManager.cellsPerSide;
   const data = new Uint8Array(n * n * 4);

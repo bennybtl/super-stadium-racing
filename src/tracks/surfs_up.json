@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "surfs_up",
   "packId": "southwest_pack_1",
   "hidden": false,
@@ -11,7 +11,13 @@
   "borderWall": {
     "enabled": true,
     "thickness": 2,
-    "height": 12
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "Surfs' Up",
   "image": "surfs_up.jpg",
@@ -32,6 +38,22 @@
     "secondaryPathStrength": 0.9,
     "secondaryPathSpacing": 0.02,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "packed_dirt"
+      ],
+      "cells": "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"
+    },
+    "slowZone": {
+      "palette": [
+        {
+          "slowStrength": 4
+        }
+      ],
+      "cells": "eJzt0NsJgDAUBUHTf9MqIj4/c25AZypYdgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADiWhtd8AdtMbrh+9bLPqdtl33O2i/7nHRc9jnnfNnnlOtlmyNuk32OeF72ub+3yz7353INl4uYXMTlGiYXcbmGyQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQ0wwJfwDS"
+    }
   },
   "features": [
     {
@@ -353,64 +375,6 @@
       "jitterSeed": 7033
     },
     {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 65.74065360215167,
-          "z": -35.32340955859462
-        },
-        {
-          "x": 66.89976084896198,
-          "z": 59.31071421259952
-        },
-        {
-          "x": 32.174337645636676,
-          "z": 26.088295220435434
-        },
-        {
-          "x": 27.78308571811084,
-          "z": 60.97306426131101
-        },
-        {
-          "x": -36.266962573274675,
-          "z": 70.36279926320192
-        },
-        {
-          "x": -57.85,
-          "z": 47.83
-        },
-        {
-          "x": -36.07,
-          "z": 33.07
-        },
-        {
-          "x": 43.56267661986823,
-          "z": 1.4791675792606327
-        },
-        {
-          "x": 42.40614652458401,
-          "z": -32.574779119912996
-        },
-        {
-          "x": -15.104159861086028,
-          "z": 2.7631953578646957
-        },
-        {
-          "x": -38.662302104422125,
-          "z": 12.065537671826089
-        },
-        {
-          "x": -60.929276263737215,
-          "z": 6.871066265481696
-        }
-      ],
-      "width": 18,
-      "blendWidth": 2,
-      "cornerRadius": 8.5,
-      "closed": false,
-      "terrainType": "packed_dirt"
-    },
-    {
       "type": "squareHill",
       "centerX": -66.52211391831926,
       "centerZ": -73.46428198331843,
@@ -667,33 +631,6 @@
       "friction": 0.05,
       "closed": true,
       "fence": true
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "slowZone",
-      "shape": "polygon",
-      "x": 35.0485699312297,
-      "z": 20.82782445445656,
-      "radius": 6,
-      "points": [
-        {
-          "x": 22.457277421714476,
-          "z": 21.890230872880124
-        },
-        {
-          "x": 45.86765429678263,
-          "z": 10.67569825335664
-        },
-        {
-          "x": 45.31835329948312,
-          "z": 21.69002016939387
-        },
-        {
-          "x": 26.55099470693856,
-          "z": 29.055348522195604
-        }
-      ],
-      "slowStrength": 4
     },
     {
       "type": "tent",

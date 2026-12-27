@@ -87,8 +87,8 @@ offroad/
     │   ├── editor-rebuild.js        #   in-place rebuild registry (rebuild.terrain?.() etc.)
     │   ├── GizmoHandle.js / gizmo-height.js
     │   └── {ActionZone,AiPath,BridgeMesh,Checkpoint,Decorations,DriveBox,Hill,MeshGrid,Obstacle,
-    │        PolyCurb,PolyHill,PolyWall,SquareHill,StartPosition,SurfaceDecal,TerrainPath,
-    │        TerrainShape,TrackSign}Editor.js
+    │        PolyCurb,PolyHill,PolyWall,SquareHill,StartPosition,SurfaceDecal,
+    │        TrackSign}Editor.js
     ├── managers/                    # scene-object lifecycle owners + persistence + small render helpers
     │   ├── SceneBuilder-wired managers: CheckpointManager, WallManager, ObstacleManager,
     │   │   DecorationManager, PickupManager, BridgeMeshManager, TrackSignManager,
@@ -219,14 +219,18 @@ Tracks are a composable `features[]` array, loaded from JSON in `src/tracks/`
 `TrackLoader`), or built programmatically.
 
 **Feature types:** `hill`, `squareHill`, `slopedRect`, `polyHill`, `meshGrid`,
-`terrainRect` / `terrainCircle`, `terrainPath` (terrain painted along a
-polyline), `checkpoint`, `polyWall`, `polyCurb`, `driveBox` (drivable
+`checkpoint`, `polyWall`, `polyCurb`, `driveBox` (drivable
 box/wedge), `bridgeMesh` (elevated drive surface), `obstacle`, `pickup`,
-`decoration`, `trackSign`, `startPosition`, `actionZone` (slowZone / speedBoost /
-outOfBounds / fireworks), `normalMapDecal` / surface decal.
+`decoration`, `trackSign`, `startPosition`, `actionZone` (pickupSpawn / fireworks), `normalMapDecal` / surface decal.
+
+**Paint** (`track.paint`, `world/paint-grid.js`): 1 m grids for terrain type, water
+(puddles), roughness and the out-of-bounds, slow and speed-boost zones, drawn with the
+editor's brush. Plants and rocks are painted too: `world/paint-plants.js` works out where
+they stand and `objects/PaintedPlants.js` draws them. See `docs/PAINT_BRUSH.md`. Old tracks' terrain shapes, terrain paths and
+area zones become paint on load (`world/paint-migration.js`).
 
 **Key methods:** `getHeightAt(x,z)` (additive sum of elevation features),
-`getTerrainTypeAt(x,z)` (topmost matching terrain feature).
+`getTerrainTypeAt(x,z)` (paint, then the topmost typed hill).
 
 **`squareHill` skirt:** `t = clamp(edgeDist / transition, 0, 1)`,
 `height = feature.height * (cos(tπ) + 1) / 2`.
@@ -262,9 +266,8 @@ custom terrain-blend material (`shaders/ground-shader.js`, documented in its
 `.md`) — blends between painted regions, bakes AI-path wear ruts.
 
 ### Adding a terrain type
-Add to `TERRAIN_TYPES` (grip, drag, color, smokeColor). Paint via
-`terrainRect` / `terrainCircle` / `terrainPath`, or set as a hill's
-`terrainType`.
+Add to `TERRAIN_TYPES` (grip, drag, color, smokeColor). Paint it with
+the editor's brush, or set it as a hill's `terrainType`.
 
 ---
 

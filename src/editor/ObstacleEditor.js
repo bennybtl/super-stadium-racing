@@ -402,7 +402,6 @@ export class ObstacleEditor {
     e.deselectCheckpoint();
     e.deselectHill();
     e.squareHillEditor.deselect();
-    e.terrainShapeEditor.deselect();
     this.select(stackData);
     return stackData;
   }

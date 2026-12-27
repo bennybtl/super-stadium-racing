@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "hot_shot",
   "packId": "onroad_pack_1",
   "hidden": false,
@@ -12,6 +12,12 @@
     "enabled": true,
     "thickness": 2,
     "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ],
     "color": "#808080"
   },
   "name": "Hot Shot",
@@ -33,6 +39,73 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "asphalt",
+        "mud",
+        "loamy_dirt"
+      ],
+      "cells": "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"
+    },
+    "roughness": {
+      "palette": [
+        0.7,
+        0.02,
+        0.06,
+        0.1,
+        0.16,
+        0.2,
+        0.24,
+        0.3,
+        0.08,
+        0.12,
+        0.22,
+        0.26,
+        0.36,
+        0.4,
+        0.46,
+        0.5,
+        0.54,
+        0.52,
+        0.04,
+        0.14,
+        0.18,
+        0.28,
+        0.32,
+        0.38,
+        0.42,
+        0.56,
+        0.6,
+        0.66,
+        0.34,
+        0.44,
+        0.48,
+        0.58,
+        0.62,
+        0.68,
+        0.64
+      ],
+      "cells": "eJzt2ttuolAUgOFu1AK1nnFAptbT+7/jSJ3pNODlJiTk+7zwduXPCmwILwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADEE+6GnmHkwv33SD3sHCPXLHIymc5e02wy9Cwj83dx739J/jabv2eL5Wq92c4tdGQh7PJin/4qq8NqW//+aK7OoZroHFcIx+rztDlfrl+BHzbzoccan3D8WfihcnWOLYSy03mTDj3VGHU7L/OhZxqh7j7XqZtgfN3O1rkX7c51+u9QTUztzoepzH0oH48m/zvn9rkHod15PdO5D+3OZ6fnPnT2+aO0z/GFzj6HpZdIfeh0PhU69yBrd669retDp/Mts8896HQOlQfv+EK3c50lNjqy8KRz2DpCx/ekc1jth55qbMJLdut2vi4LDyuRPescLsdc57jana+3y7nerrNk6MFG5qtzE3ezPa0Oy8Uxe09f98Wbw11c2eehWpRN3FkxzXdJ83Fd832d60ZUoZhOdknT9vsrRnrwHVdjAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIDx+QPV/A83"
+    },
+    "slowZone": {
+      "palette": [
+        {
+          "slowStrength": 3
+        }
+      ],
+      "cells": "eJzt0IEJgEAQwDB//6UVRNABrgomE5RuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBlvR3wE2s5HTg2Ox04Pzs97Nrs9KzbZ6fnPDY7PcjpitMVpytOV5yu2FzxuWJzxeeMzQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMBH7M/MALM="
+    },
+    "speedBoost": {
+      "palette": [
+        {
+          "boostStrength": 1.25,
+          "boostDuration": 1
+        }
+      ],
+      "cells": "eJzt3QEJgFAUBEF//9IKiljgraAzCY4tcBsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAATFlvD/iHtYSed1QWet6ZWedhV2ahZ92ZhZ4kc0LmwqOyzINkbsgckTmickPmiMwAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8C5fAw2dGzo3dG7o3NC5oXND54bODZ0bOjd0bujc0BgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACA79oBpDQAwA=="
+    }
   },
   "features": [
     {
@@ -133,120 +206,6 @@
       "reverseOverride": {
         "rotation": 172
       }
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 111.23490057511393,
-          "z": -32.623964055438286
-        },
-        {
-          "x": 91.19258951395655,
-          "z": -31.173069674104205
-        },
-        {
-          "x": 83.7222588708386,
-          "z": -42.64799835334777
-        },
-        {
-          "x": 93.85637153341206,
-          "z": -35.81703390666487
-        },
-        {
-          "x": 109.41,
-          "z": -33.59
-        }
-      ],
-      "width": 7,
-      "cornerRadius": 0,
-      "terrainType": "mud",
-      "blendWidth": 2.5
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 108.65,
-          "z": 45.99
-        },
-        {
-          "x": 115.13,
-          "z": 51.24
-        },
-        {
-          "x": 126.53,
-          "z": 50.67
-        },
-        {
-          "x": 128.07,
-          "z": 44.58
-        }
-      ],
-      "width": 8,
-      "cornerRadius": 0,
-      "terrainType": "mud",
-      "blendWidth": 3
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -57.35257029360609,
-          "z": -49.41721509703804
-        },
-        {
-          "x": -80.07,
-          "z": -22.61
-        },
-        {
-          "x": -138.00547544204107,
-          "z": -20.14168123412303
-        },
-        {
-          "x": -140.16214860203354,
-          "z": 32.164090066307615
-        },
-        {
-          "x": 59.53146445673805,
-          "z": 1.2064691632085882
-        },
-        {
-          "x": 83.5832720512441,
-          "z": 19.087331794956555
-        },
-        {
-          "x": 105.1824937795248,
-          "z": 64.60394448908401
-        },
-        {
-          "x": 138.5679502128094,
-          "z": 61.09293773678215
-        },
-        {
-          "x": 139.90094182266563,
-          "z": -27.963695394322613
-        },
-        {
-          "x": 85.12055430243971,
-          "z": -17.226782157542786
-        },
-        {
-          "x": 58.614600916014766,
-          "z": -63.99301586443231
-        },
-        {
-          "x": -42.76680368882796,
-          "z": -65.18442227754204
-        },
-        {
-          "x": -74.47733156996567,
-          "z": -29.506399701301433
-        }
-      ],
-      "width": 20,
-      "cornerRadius": 10,
-      "terrainType": "asphalt"
     },
     {
       "type": "polyCurb",
@@ -741,33 +700,6 @@
       "logoScale": 1
     },
     {
-      "type": "actionZone",
-      "zoneType": "slowZone",
-      "shape": "polygon",
-      "x": 84.9557727312143,
-      "z": -3.056376394301191,
-      "radius": 15,
-      "points": [
-        {
-          "x": 72.12814766879929,
-          "z": -5.479420098319185
-        },
-        {
-          "x": 75.46390511739344,
-          "z": -11.542055356831842
-        },
-        {
-          "x": 97.69632898983703,
-          "z": -0.6942047264603577
-        },
-        {
-          "x": 94.53470914882743,
-          "z": 5.490174604406619
-        }
-      ],
-      "slowStrength": 3
-    },
-    {
       "type": "polyWall",
       "points": [
         {
@@ -843,17 +775,6 @@
       "colors": [
         "grey"
       ]
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 83.87961107088806,
-      "centerZ": -2.678104723314675,
-      "terrainType": "loamy_dirt",
-      "width": 19.5,
-      "depth": 19,
-      "rotation": 24,
-      "blendWidth": 3.5
     },
     {
       "type": "aiPath",
@@ -1024,28 +945,6 @@
       "jitterSeed": 6297
     },
     {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -93,
-      "centerZ": -35.501298386521114,
-      "terrainType": "mud",
-      "width": 22,
-      "depth": 5.5,
-      "rotation": 170,
-      "blendWidth": 5.5
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 127,
-      "centerZ": -13.001433015453191,
-      "terrainType": "mud",
-      "width": 2.5,
-      "depth": 7,
-      "rotation": 126,
-      "blendWidth": 3
-    },
-    {
       "type": "checkpoint",
       "centerX": 6.929940062184453,
       "centerZ": -64.36454864071953,
@@ -1054,88 +953,6 @@
       "checkpointNumber": 6,
       "_altIndex": 0,
       "_altCount": 1
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -93.7319998683648,
-          "z": 11.971895109762615
-        },
-        {
-          "x": -101.11262082531732,
-          "z": 4.703734870724832
-        },
-        {
-          "x": -96.08336338090547,
-          "z": -9.864964565583486
-        }
-      ],
-      "width": 6.5,
-      "blendWidth": 2,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "mud"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -88.70943622676756,
-          "z": 10.314567416143072
-        },
-        {
-          "x": -90.79169440317607,
-          "z": 0.21931968647465006
-        },
-        {
-          "x": -85.40565150352307,
-          "z": -9.883809774516758
-        }
-      ],
-      "width": 6.5,
-      "blendWidth": 2,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "mud"
-    },
-    {
-      "type": "terrain",
-      "shape": "polygon",
-      "centerX": -113.8250701627037,
-      "centerZ": 3.6265748924197836,
-      "terrainType": "mud",
-      "roughness": 0.7,
-      "width": 10,
-      "depth": 10,
-      "rotation": 0,
-      "blendWidth": 2,
-      "points": [
-        {
-          "x": -128.4521175983705,
-          "z": -8.356294902072257
-        },
-        {
-          "x": -104.80774434775125,
-          "z": -11.577147882306527
-        },
-        {
-          "x": -110.39382507828843,
-          "z": -0.10162992604115573
-        },
-        {
-          "x": -108.46549686536139,
-          "z": 8.199954194836486
-        },
-        {
-          "x": -102.50315360970043,
-          "z": 15.646843273857435
-        },
-        {
-          "x": -128.32808347675024,
-          "z": 17.94772459624472
-        }
-      ]
     },
     {
       "type": "model",
@@ -1486,62 +1303,6 @@
       }
     },
     {
-      "type": "actionZone",
-      "zoneType": "speedBoost",
-      "shape": "polygon",
-      "x": -57.73532837147494,
-      "z": -56.4002899188994,
-      "radius": 15,
-      "boostStrength": 1.25,
-      "boostDuration": 1,
-      "points": [
-        {
-          "x": -65.40741050229514,
-          "z": -54.75495521810261
-        },
-        {
-          "x": -54.28378235225457,
-          "z": -64.38073942814806
-        },
-        {
-          "x": -50.16126106847729,
-          "z": -58.27659732563038
-        },
-        {
-          "x": -61.08885956287278,
-          "z": -48.18886770371655
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "speedBoost",
-      "shape": "polygon",
-      "x": 144.89995044088099,
-      "z": 21.71542386398609,
-      "radius": 15,
-      "boostStrength": 1.25,
-      "boostDuration": 1,
-      "points": [
-        {
-          "x": 141.78855380844624,
-          "z": 28.656854390144694
-        },
-        {
-          "x": 141.8484510928867,
-          "z": 15.076606644917923
-        },
-        {
-          "x": 147.9644124079802,
-          "z": 14.86068508240399
-        },
-        {
-          "x": 147.99838445421076,
-          "z": 28.26754933847775
-        }
-      ]
-    },
-    {
       "type": "trackSign",
       "x": -21.365298169906946,
       "z": -27.88002377918204,
@@ -1585,36 +1346,6 @@
       "width": 10,
       "primaryColor": "red",
       "logoScale": 1.2
-    },
-    {
-      "type": "terrain",
-      "shape": "polygon",
-      "centerX": 7.374594271102968,
-      "centerZ": -51.0005136564738,
-      "terrainType": "asphalt",
-      "roughness": 0,
-      "width": 10,
-      "depth": 10,
-      "rotation": 0,
-      "blendWidth": 0,
-      "points": [
-        {
-          "x": -2.747308820642006,
-          "z": -54.59730269495817
-        },
-        {
-          "x": 17.918205209300233,
-          "z": -54.77131494822054
-        },
-        {
-          "x": 21.525468380641392,
-          "z": -47.38082849803731
-        },
-        {
-          "x": -7.197987684887748,
-          "z": -47.252608484679186
-        }
-      ]
     },
     {
       "type": "model",

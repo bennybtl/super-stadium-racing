@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "onroad_7",
   "packId": "onroad_pack_1",
   "hidden": false,
@@ -11,7 +11,13 @@
   "borderWall": {
     "enabled": true,
     "thickness": 2,
-    "height": 12
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "onroad 7",
   "image": "onroad_7.jpg",
@@ -32,6 +38,36 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "grass",
+        "asphalt",
+        "weedy_grass",
+        "mud"
+      ],
+      "cells": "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"
+    },
+    "roughness": {
+      "palette": [
+        0.02,
+        0.04,
+        0.06,
+        0.25,
+        0.08,
+        0.1,
+        0.12,
+        0.14,
+        0.16,
+        0.2,
+        0.22,
+        0.24,
+        0.18,
+        0.26
+      ],
+      "cells": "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"
+    }
   },
   "features": [
     {
@@ -126,267 +162,6 @@
         0,
         0
       ]
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 30.69,
-          "z": -47.64
-        },
-        {
-          "x": -7.08,
-          "z": -34.89
-        },
-        {
-          "x": -43.29,
-          "z": -27.41
-        },
-        {
-          "x": -55.34,
-          "z": -9.59
-        }
-      ],
-      "width": 16,
-      "blendWidth": 2,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "weedy_grass"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -50.98,
-          "z": 45.16
-        },
-        {
-          "x": -48.92,
-          "z": 6.74
-        },
-        {
-          "x": -31.36,
-          "z": -15.93
-        },
-        {
-          "x": 33.85,
-          "z": -36.72
-        },
-        {
-          "x": 43.87,
-          "z": -25.18
-        },
-        {
-          "x": 44.18,
-          "z": 19.79
-        },
-        {
-          "x": 43.46,
-          "z": 39.24
-        }
-      ],
-      "width": 21.5,
-      "blendWidth": 2,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "grass"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 13.41,
-          "z": -9.16
-        },
-        {
-          "x": 11.78,
-          "z": 35
-        },
-        {
-          "x": 24.53,
-          "z": 63.38
-        },
-        {
-          "x": 53.16,
-          "z": 69.19
-        },
-        {
-          "x": 69.43,
-          "z": 49.13
-        },
-        {
-          "x": 76.57,
-          "z": 23.15
-        },
-        {
-          "x": 74.42,
-          "z": -39.68
-        },
-        {
-          "x": 63.19,
-          "z": -58.88
-        },
-        {
-          "x": 42.29,
-          "z": -73.65
-        },
-        {
-          "x": 21.1,
-          "z": -75.88
-        },
-        {
-          "x": -8.66,
-          "z": -66.54
-        },
-        {
-          "x": -44.42,
-          "z": -59.71
-        },
-        {
-          "x": -67.45,
-          "z": -44.94
-        },
-        {
-          "x": -81.04,
-          "z": -25.29
-        },
-        {
-          "x": -79.58,
-          "z": 64.61
-        },
-        {
-          "x": -63.38,
-          "z": 78.75
-        },
-        {
-          "x": -37.77,
-          "z": 76.61
-        },
-        {
-          "x": -24.32,
-          "z": 64.13
-        },
-        {
-          "x": -21.18,
-          "z": 52.66
-        },
-        {
-          "x": -7.66,
-          "z": 38.35
-        },
-        {
-          "x": -3.09,
-          "z": 21.09
-        },
-        {
-          "x": 0.25,
-          "z": 10.97
-        },
-        {
-          "x": 3.14,
-          "z": 47.78
-        }
-      ],
-      "width": 20,
-      "blendWidth": 2,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "grass"
-    },
-    {
-      "type": "terrain",
-      "shape": "rect",
-      "centerX": 45.75165156501518,
-      "centerZ": -8.792051918138128,
-      "terrainType": "asphalt",
-      "roughness": 0,
-      "width": 31,
-      "depth": 21,
-      "rotation": 25,
-      "blendWidth": 0
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -13.579999999999998,
-          "z": -47.58
-        },
-        {
-          "x": -46.94,
-          "z": -42.72
-        },
-        {
-          "x": -64.16,
-          "z": -26.11
-        },
-        {
-          "x": -67.64,
-          "z": 13.34
-        },
-        {
-          "x": -65.78,
-          "z": 62.32
-        },
-        {
-          "x": -40.16,
-          "z": 65.36
-        },
-        {
-          "x": -36.739999999999995,
-          "z": 41.21
-        },
-        {
-          "x": -17.44,
-          "z": 27.2
-        },
-        {
-          "x": -21.41,
-          "z": 5.42
-        },
-        {
-          "x": -1.5151665826341136,
-          "z": -2.4490161494866456
-        },
-        {
-          "x": -1.7568570813317215,
-          "z": -25.11359175587819
-        },
-        {
-          "x": 30.56,
-          "z": -25.26
-        },
-        {
-          "x": 23.773175078958275,
-          "z": 35.749752906235045
-        },
-        {
-          "x": 40.74597894203081,
-          "z": 59.61978036583168
-        },
-        {
-          "x": 60.620000000000005,
-          "z": 43.01
-        },
-        {
-          "x": 62.69,
-          "z": -27.35
-        },
-        {
-          "x": 50.23,
-          "z": -53.43
-        },
-        {
-          "x": 27.54,
-          "z": -62.67
-        }
-      ],
-      "width": 20,
-      "blendWidth": 0,
-      "cornerRadius": 13,
-      "closed": true,
-      "terrainType": "asphalt",
-      "roughness": 0.05
     },
     {
       "type": "polyWall",
@@ -708,42 +483,6 @@
       "checkpointNumber": 4,
       "_altIndex": 0,
       "_altCount": 1
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 44.11530574058885,
-      "centerZ": -23.17745868672842,
-      "terrainType": "mud",
-      "roughness": 0.25,
-      "width": 16,
-      "depth": 9.5,
-      "rotation": 0,
-      "blendWidth": 2.5
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 44.61530574058885,
-      "centerZ": 5.322541313271578,
-      "terrainType": "mud",
-      "roughness": 0.25,
-      "width": 16,
-      "depth": 9.5,
-      "rotation": 0,
-      "blendWidth": 2.5
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -51.82935740457811,
-      "centerZ": 45.62944144595494,
-      "terrainType": "mud",
-      "roughness": 0.25,
-      "width": 10,
-      "depth": 14,
-      "rotation": 0,
-      "blendWidth": 2.5
     },
     {
       "type": "decal",
