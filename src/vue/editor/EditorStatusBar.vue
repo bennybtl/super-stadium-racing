@@ -16,7 +16,7 @@
       </button>
 
       <div class="text-slate-400 text-[11px] font-sans">
-        Add Feature: Space | Pan/Move: W,A,S,D | Orbit: Middle-Drag | Rotate: Q,E | Delete: Del | Undo: Ctrl+Z | Zoom: +/- | Move Faster: Shift
+        Add Feature: Space | Paint: B | Pan/Move: W,A,S,D | Orbit: Middle-Drag | Rotate: Q,E | Delete: Del | Undo: Ctrl+Z | Zoom: +/- | Move Faster: Shift
       </div>
 
       <!-- Right: snap controls -->

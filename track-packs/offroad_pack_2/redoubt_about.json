@@ -1,7 +1,24 @@
 {
+  "schemaVersion": 4,
   "id": "redoubt_about",
   "packId": "offroad_pack_2",
   "hidden": false,
+  "dirtChunks": true,
+  "grassBlades": true,
+  "oobDeadSpace": false,
+  "allowReverse": true,
+  "stadiumLighting": false,
+  "borderWall": {
+    "enabled": true,
+    "thickness": 2,
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
+  },
   "name": "Redoubt-About",
   "image": "redoubt_about.png",
   "width": 160,
@@ -21,6 +38,14 @@
     "secondaryPathStrength": 1.7,
     "secondaryPathSpacing": 0.1,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "mud"
+      ],
+      "cells": "eJzt28sOwiAURVH7/z+t9JXC0PRcErKWA6dkhyAV+gEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYF1b+2ztm7DtZ/YYlrdHFrpAK72bPZCl3ZWFTjoWDaHzutBt90FGn1nnHGt0iWdmoXP6FVroHJmrWDtq2NrVuXZ2Oke1P0ftoSvsiXWuoHIJkQEAAADgD06X8hwu1biOPWaPY3HndDals9yyqKBy3nBT2QIdMtwHlzlivNVp5chQucTwvo7MEdfdN7uNrPPBROewfjKrnPGcy34Bk8zlCselZNM57n5tROSw8zFb5zyNK6gMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC84AsqugGE"
+    }
   },
   "features": [
     {
@@ -621,28 +646,6 @@
       "heading": 1.6231562043547265,
       "width": 27,
       "poleHeight": 10
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": 67.04813344406625,
-      "centerZ": -70.16852037549134,
-      "terrainType": "mud",
-      "width": 23,
-      "depth": 10,
-      "rotation": 40,
-      "blendWidth": 1.5
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -22.967266010882593,
-      "centerZ": -36.53693875412445,
-      "terrainType": "mud",
-      "width": 23,
-      "depth": 10,
-      "rotation": 143,
-      "blendWidth": 1.5
     }
   ]
 }

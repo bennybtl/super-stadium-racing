@@ -8,7 +8,7 @@ import { MAX_TRACK_LIGHTS } from '../../objects/TrackLight.js';
 
 // ─── Editor store ─────────────────────────────────────────────────────────────
 export const useEditorStore = defineStore('editor', () => {
-  // Which entity type is currently selected (null | 'checkpoint' | 'hill' | 'squareHill' | 'terrainShape' | 'meshGrid' | 'polyWall' | 'flag' | 'obstacle')
+  // Which entity type is currently selected (null | 'checkpoint' | 'hill' | 'squareHill' | 'meshGrid' | 'polyWall' | 'flag' | 'obstacle')
   const selectedType = ref(null);
   const activeTool = ref(null);
 
@@ -87,19 +87,6 @@ export const useEditorStore = defineStore('editor', () => {
     // unchanged), 'rotate180' (turned to face the oncoming direction — the
     // ramp case), or 'remove' (dropped entirely — a one-way jump).
     reverseMode: 'active',
-  });
-
-  // ── Terrain shape panel (rect + circle/ellipse + polygon) ──
-  const terrainShape = reactive({
-    shape: 'rect',
-    width: 10,
-    depth: 10,
-    rotation: 0,
-    blendWidth: 0,
-    terrainType: 'mud',
-    roughness: 0.15,
-    pointCount: 0,
-    selectedPointIndex: -1,
   });
 
   // ── Obstacle panel ──
@@ -270,9 +257,6 @@ export const useEditorStore = defineStore('editor', () => {
     radius: 15,
     pointCount: 0,
     selectedPointIndex: -1,
-    boostStrength: 1.5,
-    boostDuration: 1.5,
-    slowStrength: 3,
     fireworkMode: 'shell',
     fireworkCount: 4,
     fireworkDuration: 2,
@@ -380,16 +364,26 @@ export const useEditorStore = defineStore('editor', () => {
   function setActiveAiPathBranchWeight(val) { aiPathBranch.activeBranchWeight = val; _bridge.value?.setActiveAiPathBranchWeight?.(val); }
   function setActiveAiPathBranchRejoinIndex(val) { aiPathBranch.activeBranchToMainIndex = val; _bridge.value?.setActiveAiPathBranchRejoinIndex?.(val); }
 
-  // ── Terrain path panel ──
-  const terrainPath = reactive({
-    width: 8,
-    blendWidth: 0,
-    cornerRadius: 0,
-    closed: false,
-    roughness: 0,
-    terrainType: 'mud',
+  // ── Paint brush panel ── (PaintEditor reads these directly)
+  const paint = reactive({
+    layer: 'terrain', // or roughness, a zone type (outOfBounds, …) or a kind of plant (tree, …)
+    terrainType: 'packed_dirt',
+    radius: 5,
+    softness: 0.2,
+    erase: false,
+    roughness: 0.3,
+    slowStrength: 3,
+    boostStrength: 1.5,
+    boostDuration: 1.5,
+    plants: {
+      tree: { preset: 'oak_medium', color: 'green', density: 0.5, minScale: 0.8, maxScale: 1.2 },
+      bush: { preset: 'bush_1', color: 'green', density: 0.4, minScale: 0.7, maxScale: 1.2 },
+      cactus: { preset: 'saguaro', color: 'green', density: 0.3, minScale: 0.7, maxScale: 1.2 },
+      rock: { preset: 'boulder', color: 'gray', density: 0.3, minScale: 0.6, maxScale: 1.6 },
+      mushroom: { density: 0.3, minScale: 0.4, maxScale: 1 },
+      grass: { density: 0.5, minScale: 0.8, maxScale: 1.2 },
+    },
   });
-
 
   // ── Vue panel bridge (set to EditorController instance on activate) ──
   const _bridge = shallowRef(null);
@@ -567,9 +561,9 @@ export const useEditorStore = defineStore('editor', () => {
   // Only irregular setters (composite, normalizing, or convention-breaking
   // names) keep explicit actions above. New panels need zero store edits.
   const _panels = {
-    checkpoint, hill, squareHill, driveBox, terrainShape, obstacle,
+    checkpoint, hill, squareHill, driveBox, obstacle,
     meshGrid, bridgeMesh, polyWall, polyHill, flag, decoration, trackSign, startPosition, trackLight,
-    bannerString, actionZone, polyCurb, aiPathWear, terrainPath, decal, tunnel,
+    bannerString, actionZone, polyCurb, aiPathWear, decal, tunnel,
   };
   function setFeatureProp(panelKey, prop, val) {
     const panel = _panels[panelKey];
@@ -605,7 +599,6 @@ export const useEditorStore = defineStore('editor', () => {
     hill,
     squareHill,
     driveBox,
-    terrainShape,
     obstacle,
     meshGrid,
     bridgeMesh,
@@ -634,7 +627,7 @@ export const useEditorStore = defineStore('editor', () => {
     setObstacleType, openAiPath, closeAiPath,
     aiPathWear,
     aiPathBranch, aiPathBranches,
-    editMainAiPath, selectAiPathBranch, setActiveAiPathBranchWeight, setActiveAiPathBranchJoker, setActiveAiPathBranchRejoinIndex, terrainPath,
+    editMainAiPath, selectAiPathBranch, setActiveAiPathBranchWeight, setActiveAiPathBranchJoker, setActiveAiPathBranchRejoinIndex, paint,
     decal,
     setMeshGridPointHeight,
     setMeshGridDensity, setMeshGridWidth, setMeshGridDepth,

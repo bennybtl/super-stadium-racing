@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "lucky_eight",
   "packId": "midwest_pack_1",
   "hidden": false,
@@ -7,10 +7,17 @@
   "grassBlades": true,
   "oobDeadSpace": false,
   "allowReverse": true,
+  "stadiumLighting": false,
   "borderWall": {
     "enabled": true,
     "thickness": 2,
-    "height": 12
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "Lucky Eight",
   "image": "lucky_eight.jpg",
@@ -31,6 +38,14 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "grass"
+      ],
+      "cells": "eJzt3YtynCAYBtDm/V+69YKikDQm/LDLnNPppm06Eb9hAQHdPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQwsftK7y1j6Umf6yvxFkS/vdL0GGWfNeXPWRJx1kiXir0Gre+MMQW8EHOgbKchRwkNRmSDpZHvKYs6BBldRZ0iEvIWo4YRess5kCajQ5uzbP6HKEc1Yk5xNJQ3I0u06SuGUs5wjZFpzp3UIYs6faK9nl0gSZ1y1ltjqM+d7CtWok63HqpbWAXzSR/D2tdvl2oEOMStGmkKPdecHR55nS/5t5SH12qOdm+0cGxsc64LljRdAi6vco0vxmOEHZv9KI6x7v3gq5UgqwzzupzPN1gF+U0kpgjFNPPy99GF2o6xWqKC+8wLge7uLfPYo5Rqc6ibq46v0EE1TnedpVtwBGvmOYXc4RiHml0gaZV3G81ukBTurTO22IhIfKWQ9CRtr5PxMH2piO9EmcbzgkZACgYIITbruKMxqKdk5hyjrIka0aiD/OY8crNLQTxiIF4lQfOyTmElaY+btXZboAYxRZ8VTpC7YlzOsMQZc46wwCVZ9xqPILUdtOq022taX5VocXdTqXpOLcI0Eitgd4fMnzcQxW3tJB+9O3rfA/OrD117qzS6Vdg57j+2Lw/yHuHoGMO8smgI9Xss0pvr02WcPZrpDTo2Q+Rjrd99576+/ss5su4r+H5pkyvnzt2fkpFejfNt2H9i6TPBrvh+aZr0X1t8vLY+exr2kk2ja9zblqjs4gr75rsSWFn9Z4h6Oosx6fVOqLn/d/xU+5v7run22TQUTwV7FumaDn6nu+Dt89MMy7frcetGo6fZDxBzs9rV8d3z3WR59dHHmlMvfpJdX7rmBfdc36e8gTtxvOz/d0pP+oOZkm5GMl2OOMfjereP+gnVbrR+T7OeYbW+dlpR7+J9sml67XMFDtZn42em87XrYdef99KkW6qPXqEt095cd7CeptwOL9zXpq3OuQxLbrX33N69PjnbDmn2YFHyt+l54pRtnp1vjZ+Gx3zdset4SnVPfHs+zM4Jh+P93E67bO2rX9pGXO2rHL952zxMJVmDse5pX4oW7a7/oeQ4x7LK9kfUsMxnTSvnme6d1ZlLPzOnFUIAAAAAIA5mMOOdtwpRaDz9rQt6u2VxvZwsy0KhEkbt/Y9HwS43NI5y2at15PHrNmIc98QObo8syo3QxpyNLelOuHm8NdzSzlVadoq7vd0aRijeOiAkV2I4tkO+sEIxbBurc2Cbmu/2WG+Zzm8oMpoQ9IBPnn4Dk1db600fo5TGdiNLtKUqjcRjy7UlLQb0fZ7OoubtAcXa05qcx+VnGXdWm1UJ+X2as/xGF2m+eSPXTWui5M/sSO77h5drClZT+miWO+2pNLemqfpjR7KCbvRJZpSOaozgA5i9ByvWB7c+8XR5ZpOerifAXQ0zXMfUu6inEgaXaIpFVeDUzxN+BWZF+2gcjUo5whlbdZuxJByF7WNX6PLNKPKdn45x9ByxLNbtBsD6A7K+ybEHEbMXVw/LEkvGOP8/BUL3nGWTPOg949UorXzM6u2sEeXZ17HB2XdP+GGpra+L3WBYo6Tt8rbKyFSxAZ1HYgYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKD0F7EXDl4="
+    }
   },
   "features": [
     {
@@ -1616,86 +1631,6 @@
       "radius": 0.6,
       "collider": false,
       "heading": 0.9250245035569946
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 0.85,
-          "z": -79.66
-        },
-        {
-          "x": 0.65,
-          "z": -42.73
-        }
-      ],
-      "width": 16,
-      "blendWidth": 3.5,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "grass"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 76.78956945180624,
-          "z": -1.2593531980505972
-        },
-        {
-          "x": 39.0888060398881,
-          "z": -0.5232009436560929
-        }
-      ],
-      "width": 16,
-      "blendWidth": 3.5,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "grass"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -0.41,
-          "z": 38.32
-        },
-        {
-          "x": 0.31,
-          "z": 75.62
-        }
-      ],
-      "width": 18,
-      "blendWidth": 4,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "grass"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -76.51,
-          "z": -19.71
-        },
-        {
-          "x": -66.63,
-          "z": -6.779999999999999
-        },
-        {
-          "x": -38.75,
-          "z": 0.16
-        },
-        {
-          "x": -74.63,
-          "z": 0.92
-        }
-      ],
-      "width": 16,
-      "blendWidth": 3,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "grass"
     },
     {
       "type": "hill",

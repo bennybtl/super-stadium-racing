@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "desert_doublecross",
   "packId": "southwest_pack_1",
   "hidden": false,
@@ -11,7 +11,13 @@
   "borderWall": {
     "enabled": true,
     "thickness": 2,
-    "height": 10
+    "height": 10,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "Desert Doublecross",
   "image": "desert_doublecross.jpg",
@@ -32,6 +38,75 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.05,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "loose_dirt"
+      ],
+      "cells": "eJzt2llugzAUQNGy/003eCid7ARqPyT3HKlNpPxYN9bDoLwBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACxju3sBS8t10/9N6om2h1L58ZrfM1hOWwPXyOWFYfZNnO1x61smqKFL7T333UtazLGDvzI5hmplzjOEYdKYUHq6NI1lnq1c9wzoyerZ+fftLPQ4relscIzUrlzO0Yyhc4xO5vTh3etbhf0co32b4kI4Uud+0GO7gfqd717dQuzmCL3KbgjHad9329BD9RK3M/sGzmpdBp+17H7IT40Ho+kgIvNQjStgo+Xe3/C+IGf7Xrs1ODyfvijtz5K6Vnxp++t8yh7r43j3KWJ3+3uUd9FRur9Lj73vMdN55UeM9a9fumzogGUtKc/pF78Slf/qeUGjOUI+lty9in9B5QDpQGJyzOboHMXZOYb77Rgix9A5iMtghHKo03o+5+cYIkdRGgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgknfL4wMT"
+    },
+    "roughness": {
+      "palette": [
+        1,
+        0.04,
+        0.06,
+        0.02,
+        0.12,
+        0.2,
+        0.28,
+        0.32,
+        0.34,
+        0.3,
+        0.26,
+        0.18,
+        0.1,
+        0.4,
+        0.48,
+        0.56,
+        0.6,
+        0.62,
+        0.64,
+        0.58,
+        0.54,
+        0.46,
+        0.36,
+        0.14,
+        0.42,
+        0.66,
+        0.76,
+        0.82,
+        0.88,
+        0.92,
+        0.9,
+        0.86,
+        0.8,
+        0.74,
+        0.52,
+        0.38,
+        0.24,
+        0.08,
+        0.68,
+        0.7,
+        0.16,
+        0.78,
+        0.96,
+        0.72,
+        0.98,
+        0.84,
+        0.94,
+        0.44,
+        0.5,
+        0.22
+      ],
+      "cells": "eJzt2ttS2lAUBmA2YAhg5BACVBRUUJF6aPv+D9cE21ot9GqjM873zXC4zPyz5mdlhxoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwKcRPvoCPrXndLfvQdQHFEq1Wr3RaDTLz+o70VWxhvpR0krb7Xane5w1NcghlFVRP+6c9PqDYT4cFeNJd1pNNdFNW1/6p7Oz8/l8cXF5lS9X1zeCjqvqjOPJ8vZyXnX01mI27HWONEdMVczJanS1+JNy5WK9TKdijimEu9Vo8/VVzOVI3y/TzEBHFLK0mD28ibkMet3rbtcOogjherx+qea/qiM/uTPP0YRsMnjcEXMIs2XLdhdPMl6/Ledn58NVuXMQR7NVXO6MOTzcjxPzHEsjHVzszjlsltdyjiWbDF+vzi/OirKgJR1Htsr35tzv2OxiySb7cy7n+aMv79NotP/Tz121EYt9450k4/s9+3Nuf44nHO27H9wUrbqTpFjK843e/dOOmLfnG2KOJmTt/ubf87p5eV5XF3M8oXa8Gly+DXp+VaSZmGMKzeRkNHt9NHq+Ltrl8xRBR9VMVsXt2UtJLzZ5L516PhhbqE0730a3m8fF/Gl+fnaVFyfdqjT8DEZV9UMjSb987w/z03xQ9FatOzfc8VVTG0Jj+qPVnkwmaSs5Ko/pjPKBlMk26zc3jbpePqBffxX9/ZL0AVXxCvjdiBoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+1k8nExtH"
+    },
+    "outOfBounds": {
+      "palette": [
+        {}
+      ],
+      "cells": "eJzt2lGS4jAQRMHd+196Y7+xJBuXivGQeYLmESbcEn8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgK/y95JPT/tcMnfI3KFzh8wdMnfI3CFzh84dMnfI3CFzh8wdOnfI3CFzh8wdMnfo3CFzh8wdn8n8fd/g/syelP+inec/Ql8dOlTiSmGdi5l1vt7hjcpfFzpSQeWlj3Te81F+tEwJkVcyLUReCdUQeaG2oeRHf5RUFJHnCit3fugH2n22kZ/4mbZ2zo/7WLmnXeWZXZ3zkz7bsPOd0PkxHy/6miDy0LjzW6HT4/0ak86iBencMessdI7OHdPOQsfMOwudonPHorPQITp3rDoLnbHsLHSEzh3rzkIn6NxxorPQAWc6C32fzB0id6jcoXKHyh0qd4jcoXKHyh0qd4jcoXKHyh0qd6jcITIAAN4KO6w4DTb2Asd8DQ6tG1zBNLhQbHitLHTeYWWhw0aVdU4aVxY6ZhpZ6JBlZZ0DTlQW+rZzlYW+S+eO052FvkfnDplLZO6QuUTlDplLVC6RuUPlEpk7ZC5RuUPmEpU7ZC5RuUPmEpk7VC6RuUTlDpkBAGADC02D/bzCeVOF49MGty4VLhErXIo3vPzDQ+gdDjILHXdYWei0UWaho8aZhc6ZVRY6ZpFZ6IxlZqUDzlQW+q6TlYW+4Xxjod90MbHQ172VWOgrbiQW+pzbiYU+IVRZ6IVcZ6Fngp2Fnkh2Fnos2lnooWxnoUfCnZUeiHcW+lC+s9BHNnQW+sCOzkK/2tJZaAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgwD/ZwxSG"
+    }
   },
   "features": [
     {
@@ -643,126 +718,6 @@
       "color": "red"
     },
     {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": -59.12614803440688,
-      "z": -47.17907023828801,
-      "radius": 15,
-      "points": [
-        {
-          "x": -80,
-          "z": -80
-        },
-        {
-          "x": -33.62622135599462,
-          "z": -80
-        },
-        {
-          "x": -58.79411766411434,
-          "z": -48.42254753996102
-        },
-        {
-          "x": -43.210401151925446,
-          "z": -22.054596954178415
-        },
-        {
-          "x": -80,
-          "z": -5.41820669730064
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": -11.493437164163874,
-      "z": 67.22810204835432,
-      "radius": 15,
-      "points": [
-        {
-          "x": -16.845883748718105,
-          "z": 62.34567370305308
-        },
-        {
-          "x": 5.711336769779473,
-          "z": 45.73927712372756
-        },
-        {
-          "x": 42.44953527272498,
-          "z": 80
-        },
-        {
-          "x": -44.44736138948571,
-          "z": 80
-        },
-        {
-          "x": -44.33481272512001,
-          "z": 68.05555941499091
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": -26.650307346207473,
-      "z": 17.819933095218758,
-      "radius": 15,
-      "points": [
-        {
-          "x": -48.67306979737891,
-          "z": 14.861365380034155
-        },
-        {
-          "x": -16.815675180419817,
-          "z": -0.13681815302604156
-        },
-        {
-          "x": -5.400418910708741,
-          "z": 17.656396331418748
-        },
-        {
-          "x": -35.71206549632244,
-          "z": 38.89878882244816
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 9.223166414410011,
-      "z": -50.17909462698038,
-      "radius": 15,
-      "points": [
-        {
-          "x": -5.578358872475456,
-          "z": -40.907536949262024
-        },
-        {
-          "x": -11.766402092221016,
-          "z": -53.681543073427946
-        },
-        {
-          "x": -7.489172893165367,
-          "z": -56.28923320288978
-        },
-        {
-          "x": 39.91918220013415,
-          "z": -58.58184824180408
-        },
-        {
-          "x": 41.654636118380004,
-          "z": -53.231793626739105
-        },
-        {
-          "x": -1.4008859741922528,
-          "z": -38.38261266775936
-        }
-      ]
-    },
-    {
       "type": "trackSign",
       "x": -30.93591931250186,
       "z": 11.115472041310891,
@@ -924,17 +879,6 @@
       "width": 12,
       "height": 4,
       "collider": true
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -33.70302338618258,
-      "centerZ": -57.078343905225985,
-      "terrainType": "loose_dirt",
-      "width": 10,
-      "depth": 25,
-      "rotation": 6,
-      "blendWidth": 2.5
     },
     {
       "type": "trackLight",
@@ -1271,18 +1215,6 @@
       "text": "TEXT",
       "brand": "energizer-racing.png",
       "opacity": 1
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -74.65190240085813,
-      "centerZ": -71.46910807965543,
-      "terrainType": "loose_dirt",
-      "roughness": 1,
-      "width": 30.5,
-      "depth": 28.5,
-      "rotation": 0,
-      "blendWidth": 3.5
     },
     {
       "type": "model",

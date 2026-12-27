@@ -1,8 +1,24 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 4,
   "id": "leapin_lizards",
   "packId": "offroad_pack_2",
   "hidden": false,
+  "dirtChunks": true,
+  "grassBlades": true,
+  "oobDeadSpace": false,
+  "allowReverse": true,
+  "stadiumLighting": false,
+  "borderWall": {
+    "enabled": true,
+    "thickness": 2,
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
+  },
   "name": "Leapin' Lizards",
   "image": "leapin_lizards.png",
   "width": 160,
@@ -22,6 +38,17 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "speedBoost": {
+      "palette": [
+        {
+          "boostStrength": 1.8,
+          "boostDuration": 1.5
+        }
+      ],
+      "cells": "eJzt0MEJAlEUBEF//kmrICi6rh7mzYJWRdD0CQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOtY6uuAvrIujG37f9bLR026XjZ5132z0nMfLRk95umz0jNfNRudtXfY5bfuy0WFvNxsdtHPZ6Jj9y0aHfNxsdMIXm41OMLrE6BKbS2wusbnE5hKXO2wusbnE5RKbS2wucbnE5hKbS2wucbnEZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEg6A3q1AqI="
+    }
   },
   "features": [
     {
@@ -302,8 +329,8 @@
       "type": "squareHill",
       "centerX": 57,
       "centerZ": -46,
-      "width": 13.5,
-      "depth": 17.5,
+      "width": 26.5,
+      "depth": 30.5,
       "angle": 158,
       "waterLevelOffset": 0,
       "transition": 6.5,
@@ -460,23 +487,14 @@
       "type": "squareHill",
       "centerX": 4,
       "centerZ": 5,
-      "width": 12,
-      "depth": 26,
+      "width": 20,
+      "depth": 34,
       "angle": 58,
       "height": -2,
       "waterLevelOffset": 2,
       "transition": 4,
       "terrainType": "water",
       "blendWidth": 3.5
-    },
-    {
-      "type": "terrainPath",
-      "points": [],
-      "width": 8,
-      "blendWidth": 0,
-      "cornerRadius": 0,
-      "closed": false,
-      "terrainType": "mud"
     },
     {
       "type": "polyHill",
@@ -836,34 +854,6 @@
       "height": -3.5,
       "waterLevelOffset": 1.5,
       "terrainType": null
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "speedBoost",
-      "shape": "polygon",
-      "x": -19.010790702569263,
-      "z": -27.922030142990984,
-      "radius": 15,
-      "boostStrength": 1.8,
-      "boostDuration": 1.5,
-      "points": [
-        {
-          "x": -39.32692197131591,
-          "z": -29.88536768534174
-        },
-        {
-          "x": -15.442980631422005,
-          "z": -44.32986445330047
-        },
-        {
-          "x": 0.04690669878965184,
-          "z": -26.955871332725668
-        },
-        {
-          "x": -21.320166906328794,
-          "z": -10.517017100596053
-        }
-      ]
     }
   ]
 }

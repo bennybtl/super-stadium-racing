@@ -303,7 +303,7 @@ export class DecalEditor {
 
   /**
    * Handle pointer selection for the center/point handles. Returns true when
-   * the click was consumed by this editor (mirrors TerrainShapeEditor / ActionZoneEditor).
+   * the click was consumed by this editor (mirrors ActionZoneEditor).
    */
   onPointerDown(mesh) {
     const entry = this.findByMesh(mesh);

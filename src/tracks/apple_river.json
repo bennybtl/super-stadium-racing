@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "apple_river",
   "packId": "midwest_pack_1",
   "hidden": false,
@@ -11,7 +11,13 @@
   "borderWall": {
     "enabled": true,
     "thickness": 4,
-    "height": 4
+    "height": 4,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "Apple River",
   "image": "apple_river.jpg",
@@ -32,6 +38,61 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "packed_dirt",
+        "loamy_dirt",
+        "mud"
+      ],
+      "cells": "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"
+    },
+    "roughness": {
+      "palette": [
+        0.8,
+        0.02,
+        0.04,
+        0.06,
+        0.1,
+        0.16,
+        0.2,
+        0.24,
+        0.28,
+        0.32,
+        0.34,
+        0.36,
+        0.38,
+        0.3,
+        0.26,
+        0.22,
+        0.12,
+        0.08,
+        0.14,
+        0.42,
+        0.46,
+        0.52,
+        0.56,
+        0.62,
+        0.64,
+        0.68,
+        0.7,
+        0.66,
+        0.58,
+        0.54,
+        0.48,
+        0.18,
+        0.4,
+        0.76,
+        0.78,
+        0.72,
+        0.5,
+        0.44,
+        0.6,
+        0.74
+      ],
+      "cells": "eJzt19uOmlAUgGFBRVRmQDzgEXVGZ3z/J+wGbaeJd6PtRft9gYRw+WdlZe8OAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP+o6O6D5wphoyZu8/KHRG3e0DmOu72g242bf+GH7E/TTHIn6vWTQTocjbOXIBuPXvMimfTi24C3o843XeNFUVxOi2E2my+q5Wq9Cdbb5a7ez7LX9NAPqS3sJ4iiMklHx3212ryFTfHL+2m7O8/GeSjdTPP14VvagGWSjz8Wn5v33yu3Tqt6ng0HIbTIj2jzxf3DMJvXq9Nd5uhtu9sfX4tJV+QHNQeK3rRo18blLvP6s1kcSWk9P6wZ6TDR+fi4r5fry9fuuGxW1fkjbI1mmlV+XHtK7k0H+SicOM6Lutrtqqo+z2cvo2GRlNeTndCPago2qTudbjlJBkWa5nmeFoPDtB9OzxI/18/a7SXwenG5fen8PF8pb9dvN5O/RGMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4P/yAyCKDyU="
+    }
   },
   "features": [
     {
@@ -323,94 +384,6 @@
       "blendWidth": 5.5
     },
     {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": 69.20750737922933,
-          "z": 3.8086163079942637
-        },
-        {
-          "x": 71.42,
-          "z": 45.56
-        },
-        {
-          "x": 38.25,
-          "z": 62.81
-        },
-        {
-          "x": -60.72,
-          "z": 44.5
-        },
-        {
-          "x": -65.11,
-          "z": 10.42
-        },
-        {
-          "x": -43.68,
-          "z": -5.27
-        },
-        {
-          "x": 19.240000000000002,
-          "z": 34.1
-        },
-        {
-          "x": 35.34,
-          "z": 4.57
-        },
-        {
-          "x": 6.34,
-          "z": -4.960000000000001
-        },
-        {
-          "x": -28.3874221260338,
-          "z": -26.14910786967018
-        },
-        {
-          "x": -65.91,
-          "z": -25.32
-        },
-        {
-          "x": -68.41,
-          "z": -36.82
-        }
-      ],
-      "width": 22,
-      "blendWidth": 2,
-      "cornerRadius": 11.5,
-      "closed": false,
-      "terrainType": "loamy_dirt"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -68.31207370785634,
-          "z": -68.75769777025958
-        },
-        {
-          "x": -59.25,
-          "z": -74.46
-        },
-        {
-          "x": 16.63,
-          "z": -71.48
-        },
-        {
-          "x": 53,
-          "z": -63.94
-        },
-        {
-          "x": 66.37,
-          "z": -32.33
-        }
-      ],
-      "width": 19.5,
-      "blendWidth": 2,
-      "cornerRadius": 11.5,
-      "closed": false,
-      "terrainType": "loamy_dirt"
-    },
-    {
       "type": "squareHill",
       "centerX": 15.239785994280991,
       "centerZ": -70.534896521048,
@@ -556,40 +529,6 @@
       "terrainType": "mud",
       "jitter": 0.24,
       "jitterSeed": 8545
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -36.84915026867756,
-      "centerZ": -65.69935969919646,
-      "terrainType": "mud",
-      "roughness": 0.8,
-      "width": 35.5,
-      "depth": 10,
-      "rotation": 0,
-      "blendWidth": 2.5
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -62.07,
-          "z": -86.46
-        },
-        {
-          "x": -37.18,
-          "z": -88.33
-        },
-        {
-          "x": -11.28,
-          "z": -87.15
-        }
-      ],
-      "width": 4.5,
-      "blendWidth": 0.5,
-      "cornerRadius": 5,
-      "closed": false,
-      "terrainType": "packed_dirt"
     },
     {
       "type": "polyWall",

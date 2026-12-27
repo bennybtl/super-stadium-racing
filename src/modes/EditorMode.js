@@ -10,6 +10,7 @@ import {
   applySteepWaterTerrainRemap,
 } from "../world/terrain-utils.js";
 import { bakeShoreMask } from "../world/shoreline.js";
+import { bakePaintedPuddleMask } from "../world/puddles.js";
 import { trackLoader } from "../managers/TrackLoader.js";
 
 /**
@@ -53,6 +54,7 @@ export class EditorMode extends BaseMode {
       steepSlopeColliderManager,
       decalManager,
       driveSurfaceManager,
+      paintedPlants,
     } = await buildScene(engine, trackKey, { editable: true });
 
     // Dispose runtime ObstacleManager stacks – the ObstacleEditor creates
@@ -101,6 +103,7 @@ export class EditorMode extends BaseMode {
       const cancel = () => { clearTimeout(timer); timer = null; };
       this._cancelRebuilds.push(cancel);
       return {
+        cancel,
         now: () => { cancel(); fn(); },
         later: () => { cancel(); timer = setTimeout(fn, delayMs); },
       };
@@ -124,6 +127,7 @@ export class EditorMode extends BaseMode {
       // Steep-slope normal overlays are baked from heights, so any height
       // edit stales them — not just the editors that remembered to ask.
       rebuild.normalMap?.();
+      rebuild.plants(); // stand them on the new ground
     }, 300);
 
     // Dirty-region terrain updates: when the caller names the one feature that
@@ -149,6 +153,15 @@ export class EditorMode extends BaseMode {
           region = currentTrack.expandHeightRegionForTunnels(region);
         }
       }
+      patchGround(region);
+    };
+    // The same for ground whose painted roughness changed inside `region`. The
+    // bumps fade out up to a metre beyond it.
+    rebuild.terrainRegion = ({ minX, maxX, minZ, maxZ }) => patchGround(
+      currentTrack.expandHeightRegionForTunnels({ minX: minX - 1, maxX: maxX + 1, minZ: minZ - 1, maxZ: maxZ + 1 }),
+    );
+    // Re-read the ground's heights inside `region`, or everywhere.
+    const patchGround = (region) => {
       const positions = ground.getVerticesData(VertexBuffer.PositionKind);
       for (let i = 0; i < positions.length; i += 3) {
         const x = positions[i];
@@ -166,19 +179,28 @@ export class EditorMode extends BaseMode {
       editorController.scheduleGizmoHeightRefresh();
     };
 
-    // Sync terrainManager.grid from track features. Costs up to ~250 ms, and only
-    // the texture bakes read the grid here, so it runs with them, not per edit.
-    const syncTerrainGrid = () => {
+    // Re-read terrainManager.grid from the track, for the cells centred inside
+    // `region` or for all of them.
+    const readTerrainCells = (region = null) => {
       const worldWidth = terrainManager.worldWidth ?? terrainManager.gridSize;
       const worldDepth = terrainManager.worldDepth ?? terrainManager.gridSize;
       for (let row = 0; row < terrainManager.cellsPerSide; row++) {
+        const worldZ = ((row + 0.5) / terrainManager.cellsPerSide) * worldDepth - worldDepth / 2;
+        if (region && (worldZ < region.minZ || worldZ > region.maxZ)) continue;
         for (let col = 0; col < terrainManager.cellsPerSide; col++) {
           const worldX = ((col + 0.5) / terrainManager.cellsPerSide) * worldWidth - worldWidth / 2;
-          const worldZ = ((row + 0.5) / terrainManager.cellsPerSide) * worldDepth - worldDepth / 2;
+          if (region && (worldX < region.minX || worldX > region.maxX)) continue;
           terrainManager.grid[row * terrainManager.cellsPerSide + col] =
             currentTrack.getTerrainTypeAt(worldX, worldZ);
         }
       }
+    };
+
+    // Sync terrainManager.grid from the track. Costs up to ~250 ms, and only
+    // the texture bakes read the grid here, so it runs with them, not per edit.
+    const syncTerrainGrid = () => {
+      readTerrainCells();
+      bakePaintedPuddleMask(terrainManager, currentTrack);
       applySteepGrassTerrainRemap(terrainManager, currentTrack);
       applySteepWaterTerrainRemap(terrainManager, currentTrack);
     };
@@ -198,6 +220,7 @@ export class EditorMode extends BaseMode {
         syncTerrainGrid();
         bakeShoreMask(terrainManager, currentTrack);
         updateTerrainIdTexture(terrainIdTex, terrainManager);
+        rebuild.plants('grass'); // takes its color from the terrain
         // A tunnel floor takes after the ground at its start.
         if (currentTrack.features.some((f) => f.type === 'tunnel')) rebuild.tunnel(null);
       }
@@ -214,6 +237,25 @@ export class EditorMode extends BaseMode {
       if (immediate) terrainTextureBake.now();
       else terrainTextureBake.later();
     };
+
+    // Show a brush stroke as it is drawn: just the cells it touched. The bakes
+    // that follow from the terrain type wait for rebuild.terrainTexture when the
+    // stroke ends; one still waiting from the last stroke is held back until then,
+    // or it would stall this one.
+    rebuild.paint = (region) => {
+      terrainTextureBake.cancel();
+      readTerrainCells(region);
+      updateTerrainIdTexture(terrainIdTex, terrainManager);
+    };
+
+    // The same for painted water, which lies on the terrain without changing it.
+    rebuild.puddles = () => {
+      bakePaintedPuddleMask(terrainManager, currentTrack);
+      updateTerrainIdTexture(terrainIdTex, terrainManager);
+    };
+
+    // Match painted plants of one kind, or all of them, to the track.
+    rebuild.plants = (kind) => paintedPlants.refresh(kind);
 
     // Rebuild composite normal map from normal map decal features
     const _rebuildNormalMapNow = async () => {

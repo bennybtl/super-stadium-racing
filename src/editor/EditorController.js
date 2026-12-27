@@ -10,7 +10,6 @@ import { HillEditor } from "./HillEditor.js";
 import { CheckpointEditor } from "./CheckpointEditor.js";
 import { SquareHillEditor } from "./SquareHillEditor.js";
 import { DriveBoxEditor } from "./DriveBoxEditor.js";
-import { TerrainShapeEditor } from "./TerrainShapeEditor.js";
 import { ObstacleEditor } from "./ObstacleEditor.js";
 import { DecorationsEditor } from "./DecorationsEditor.js";
 import { TrackSignEditor } from "./TrackSignEditor.js";
@@ -21,8 +20,8 @@ import { PolyCurbEditor } from './PolyCurbEditor.js';
 import { TunnelEditor } from './TunnelEditor.js';
 import { BridgeMeshEditor } from './BridgeMeshEditor.js';
 import { AiPathEditor } from './AiPathEditor.js';
-import { TerrainPathEditor } from './TerrainPathEditor.js';
 import { DecalEditor } from './DecalEditor.js';
+import { PaintEditor } from './PaintEditor.js';
 import { scatterDirtChunks } from '../objects/DirtChunks.js';
 import { scatterGrassBlades } from '../objects/GrassBlades.js';
 import { buildBorderWalls, resolveBorderWall } from '../objects/BorderWall.js';
@@ -32,6 +31,7 @@ import { isModelFeature } from '../decorations/decorations-registry.js';
 import { useEditorStore } from '../vue/store.js';
 import { TERRAIN_TYPES } from '../world/terrain.js';
 import { DEFAULT_TERRAIN_WEAR_CONFIG } from '../world/terrain-utils.js';
+import { TrackPaint } from '../world/paint-grid.js';
 import { loadControlsSettings, loadDisplaySettings } from '../settingsStorage.js';
 import { storeTrackImage } from '../managers/TrackPackLoader.js';
 import { getTrackJson, setTrackJson } from '../managers/TrackStore.js';
@@ -93,7 +93,6 @@ export class EditorController {
     this.hillEditor = new HillEditor(this);
     this.squareHillEditor = new SquareHillEditor(this);
     this.driveBoxEditor = new DriveBoxEditor(this);              // drivable box/wedge
-    this.terrainShapeEditor = new TerrainShapeEditor(this);      // terrain rect + circle
     this.obstacleEditor = new ObstacleEditor(this);              // tire stacks
     this.decorationsEditor = new DecorationsEditor(this);        // flags + banner strings
     this.trackSignEditor = new TrackSignEditor(this);
@@ -107,8 +106,8 @@ export class EditorController {
     this.tunnelEditor = new TunnelEditor(this);
     this.bridgeMeshEditor = new BridgeMeshEditor(this);          // elevated mesh grid
     this.aiPathEditor = new AiPathEditor(this);
-    this.terrainPathEditor = new TerrainPathEditor(this);        // terrain-painted paths
     this.decalEditor = new DecalEditor(this);
+    this.paintEditor = new PaintEditor(this);                    // paints the track, not a feature
 
     // One row per feature type. Selecting, dragging, deleting, duplicating, undo,
     // Esc and activate/dispose all loop over this, so adding a feature type means
@@ -130,7 +129,6 @@ export class EditorController {
       { type: 'squareHill', editor: this.squareHillEditor },
       { type: 'driveBox', editor: this.driveBoxEditor },
       { type: 'actionZone', editor: this.actionZoneEditor, subHandles: true },
-      { type: 'terrainShape', featureType: 'terrain', editor: this.terrainShapeEditor, subHandles: true },
       { type: 'decalEdit', featureType: 'decal', editor: this.decalEditor, subHandles: true },
       { type: 'startPosition', editor: this.startPositionEditor, subHandles: true },
       { type: 'obstacle', editor: this.obstacleEditor, close: () => this.closeObstacle() },
@@ -138,7 +136,6 @@ export class EditorController {
       { type: 'trackSign', editor: this.trackSignEditor },
       { type: 'trackLight', editor: this.trackLightEditor },
       { type: 'aiPath', editor: this.aiPathEditor, waypoints: true, close: () => this.closeAiPath() },
-      { type: 'terrainPath', editor: this.terrainPathEditor, waypoints: true, close: () => this.closeTerrainPath() },
       { type: 'meshGrid', editor: this.meshGridEditor, deleteAll: () => this.meshGridEditor.deleteMeshGrid() },
       { type: 'bridgeMesh', editor: this.bridgeMeshEditor, deleteAll: () => this.bridgeMeshEditor.deleteBridgeMesh(), rebuild: 'bridgeMesh' },
       { type: 'polyWall', editor: this.polyWallEditor, placesPoints: true, close: () => this.closePolyWall() },
@@ -234,6 +231,7 @@ export class EditorController {
     for (const editor of this.subEditors) {
       editor.activate(this.scene, track);
     }
+    this.paintEditor.refreshTint();
 
     // Wire Vue editor panels
     this._editorStore.setBridge(this);
@@ -279,6 +277,8 @@ export class EditorController {
       else editor.deactivate();
     }
 
+    this.paintEditor.dispose();
+
     // Hide all editor panels via Vue store
     if (this._editorStore) {
       this._editorStore.addMenuOpen = false;
@@ -310,6 +310,7 @@ export class EditorController {
       borderTerrainType: this.currentTrack.borderTerrainType?.name ?? this.currentTrack.defaultTerrainType?.name ?? 'packed_dirt',
       borderWall: resolveBorderWall(this.currentTrack),
       features: this.currentTrack.features,
+      paint: this.currentTrack.paint,
       wear: this.currentTrack.wear ?? null,
       ...Object.fromEntries(SNAPSHOT_SETTINGS.map((key) => [key, this.currentTrack[key]])),
     });
@@ -582,7 +583,7 @@ export class EditorController {
   _applySnapshot(snap) {
     // Deselect everything, then clear gizmo meshes (materials stay alive for
     // re-use). Editors without clearMeshes rebuild via onSnapshotRestored
-    // below; aiPath/terrainPath have both and clear again there — harmless.
+    // below; aiPath has both and clears again there — harmless.
     this.deselectAll();
     for (const editor of this.subEditors) {
       editor.clearMeshes?.();
@@ -610,6 +611,7 @@ export class EditorController {
       }
       this.currentTrack.borderWall = { ...resolveBorderWall({ borderWall: parsed.borderWall }) };
       this.currentTrack.features = parsed.features ?? [];
+      this.currentTrack.paint = TrackPaint.fromJSON(parsed.paint);
       this.currentTrack.wear = {
         ...DEFAULT_TERRAIN_WEAR_CONFIG,
         ...(parsed.wear ?? {}),
@@ -650,16 +652,20 @@ export class EditorController {
     rebuild.terrain?.();
     rebuild.terrainTexture?.();
     rebuild.polyWall?.(null);
+    rebuild.plants?.();
+    this.paintEditor.refreshTint();
     // Perimeter walls follow both the restored size and the restored wall settings.
     this._refreshPerimeter();
   }
 
   undo() {
+    this.paintEditor.endStroke();
     this._history.undo();
     console.debug('[Undo] stack remaining:', this._history.undoDepth);
   }
 
   redo() {
+    this.paintEditor.endStroke();
     this._history.redo();
     console.debug('[Redo] stack remaining:', this._history.undoDepth);
   }
@@ -675,7 +681,9 @@ export class EditorController {
     if (event.key === 'Escape') {
       const closePanel = this._editorStore?.selectedType === 'decal'
         ? () => this.closeDecalStamp()
-        : this._openRow()?.close;
+        : this.paintEditor.isOpen
+          ? () => this.closePaint()
+          : this._openRow()?.close;
       if (closePanel) {
         closePanel();
         event.preventDefault();
@@ -745,6 +753,13 @@ export class EditorController {
       return;
     }
 
+    // Handle B key — open the paint brush
+    if (event.key.toLowerCase() === 'b' && !event.ctrlKey && !event.metaKey) {
+      this.openPaint();
+      event.preventDefault();
+      return;
+    }
+
     // Handle G / Shift+G for grid snap
     if (event.key.toLowerCase() === 'g' && !event.ctrlKey && !event.metaKey) {
       if (event.shiftKey) {
@@ -752,6 +767,11 @@ export class EditorController {
       } else {
         this._editorStore.toggleSnap();
       }
+      event.preventDefault();
+      return;
+    }
+
+    if (this.paintEditor.onKeyDown(event)) {
       event.preventDefault();
       return;
     }
@@ -805,6 +825,7 @@ export class EditorController {
    */
   update() {
     if (!this.isActive) return;
+    this.paintEditor.update();
     const now = performance.now();
     const selection = this._getActiveSelectionInteraction();
     const hasSelection = !!selection;
@@ -882,6 +903,13 @@ export class EditorController {
         return;
       }
 
+      if (this.paintEditor.isOpen) {
+        this._clearDragHoldTimer();
+        // The brush has the left button, so the right one pans.
+        if (!this.paintEditor.onPointer(pointerInfo)) this._beginPan();
+        return;
+      }
+
       const pickResult = this.scene.pick(this.scene.pointerX, this.scene.pointerY);
       const clickedMesh = pickResult?.pickedMesh ?? null;
       // Captured BEFORE handlePointerDown runs, since that call may itself
@@ -911,10 +939,7 @@ export class EditorController {
         // camera pan. Only dragging the gizmo you already had selected moves
         // it; a plain click (no movement past the threshold) still just
         // selects.
-        const anchor = this._groundXZUnderPointer();
-        if (anchor) {
-          this._panState = { anchor, startX: this.scene.pointerX, startY: this.scene.pointerY, active: false };
-        }
+        this._beginPan();
       }
       return;
     }
@@ -946,6 +971,11 @@ export class EditorController {
         }
       }
 
+      if (this.paintEditor.isOpen) {
+        this.paintEditor.onPointer(pointerInfo);
+        return;
+      }
+
       // A drag hold is pending but not yet active: engage it as soon as the
       // pointer moves past the threshold, so click-and-drag works without
       // holding still for the full delay.
@@ -974,6 +1004,8 @@ export class EditorController {
     }
 
     if (pointerInfo.type === PointerEventTypes.POINTERUP) {
+      if (this.paintEditor.isOpen) this.paintEditor.onPointer(pointerInfo);
+
       // End any in-progress middle-mouse orbit.
       this._orbitState = null;
 
@@ -985,15 +1017,10 @@ export class EditorController {
       this._panState = null;
 
       if (this._aiPathMouseDownSelectedWaypoint && !this._aiPathMouseDownMoved) {
-        if (this._aiPathMouseDownType === 'terrainPath') {
-          this.closeTerrainPath();
-        } else {
-          this.closeAiPath();
-        }
+        this.closeAiPath();
       }
       this._aiPathMouseDownSelectedWaypoint = null;
       this._aiPathMouseDownMoved = false;
-      this._aiPathMouseDownType = null;
       // Only flush a point-drag rebuild if a gizmo drag actually happened.
       // A plain click or a camera pan (which keeps the selection now) must not
       // trigger endDrag — some point editors re-bake the terrain unconditionally
@@ -1005,6 +1032,13 @@ export class EditorController {
         this.meshGridEditor.endDrag();
       }
     }
+  }
+
+  /** Arm a camera pan; it starts once the pointer has moved far enough. */
+  _beginPan() {
+    const anchor = this._groundXZUnderPointer();
+    if (!anchor) return;
+    this._panState = { anchor, startX: this.scene.pointerX, startY: this.scene.pointerY, active: false };
   }
 
   _pointerWorldXZ() {
@@ -1228,18 +1262,6 @@ export class EditorController {
       }
     }
 
-    // Terrain shape: like the action zone above, a polygon's point handles are
-    // only "already selected" for the specific vertex currently active — any
-    // other point on the same polygon must fall through so clicking it can
-    // switch the active vertex instead of being swallowed as a no-op.
-    const tsData = this.terrainShapeEditor?.selected;
-    if (tsData) {
-      if (meshMatches(tsData.handle?.mesh)) return true;
-      if (tsData.feature.shape === 'polygon' && this.terrainShapeEditor._selectedPointIndex >= 0) {
-        if (meshMatches(tsData.pointHandles?.[this.terrainShapeEditor._selectedPointIndex])) return true;
-      }
-    }
-
     // Decal: same "only the active vertex counts" rule, plus clicking the baked
     // decal mesh itself (not just its gizmo handles) also counts.
     const dEntry = this.decalEditor?.selected;
@@ -1364,7 +1386,6 @@ export class EditorController {
         if (editor.selected === waypoint) {
           this._aiPathMouseDownSelectedWaypoint = clickedMesh;
           this._aiPathMouseDownMoved = false;
-          this._aiPathMouseDownType = selectedType;
           if (this._editorStore) this._editorStore.selectedType = selectedType;
           return true;
         }
@@ -1436,7 +1457,7 @@ export class EditorController {
         return;
       }
 
-      // Panel-open editing modes (aiPath / terrainPath / polyWall / polyCurb / tunnel).
+      // Panel-open editing modes (aiPath / polyWall / polyCurb / tunnel).
       // Each consumes its own gestures: right-click terrain adds a point/waypoint,
       // clicking one of its own handles (re)selects it. Anything the mode does NOT
       // claim — another object's gizmo, or empty terrain — falls through to the
@@ -1496,16 +1517,6 @@ export class EditorController {
   deselectCheckpoint() { this.checkpointEditor.deselect(); }
   deleteSelectedCheckpoint() { this.checkpointEditor.deleteSelected(); }
   duplicateSelectedCheckpoint() { this.checkpointEditor.duplicateSelected(); }
-
-  // ─── Terrain Shape Editing (delegated to TerrainShapeEditor) ─────────────
-
-  addTerrainEntity()                     { this.terrainShapeEditor.addEntity(); }
-  deselectTerrainShape()           { this.terrainShapeEditor.deselect(); }
-  duplicateSelectedTerrainShape()  { this.terrainShapeEditor.duplicateSelected(); }
-  deleteSelectedTerrainShape()     { this.terrainShapeEditor.deleteSelected(); }
-
-  get selectedTerrainRect()  { return this.terrainShapeEditor.selected?.feature.shape === 'rect'   ? this.terrainShapeEditor.selected : null; }
-  get selectedTerrainCircle(){ return this.terrainShapeEditor.selected?.feature.shape === 'circle' ? this.terrainShapeEditor.selected : null; }
 
   toggleAddMenu()     { this._editorStore.toggleAddMenu(); }
   hideAddMenu()       { this._editorStore.closeAddMenu(); }
@@ -1860,16 +1871,6 @@ export class EditorController {
   changeSquareHillBlendWidth(val)   { this.squareHillEditor.changeBlendWidth(val); }
   changeSquareHillReverseMode(val)  { this.squareHillEditor.changeReverseMode(val); }
 
-  changeTerrainShapeShape(val)     { this.terrainShapeEditor.changeShape(val); }
-  changeTerrainShapeWidth(val)    { this.terrainShapeEditor.changeWidth(val); }
-  changeTerrainShapeDepth(val)    { this.terrainShapeEditor.changeDepth(val); }
-  changeTerrainShapeRotation(val) { this.terrainShapeEditor.changeRotation(val); }
-  changeTerrainShapeBlendWidth(val) { this.terrainShapeEditor.changeBlendWidth(val); }
-  changeTerrainShapeTerrainType(n) { this.terrainShapeEditor.changeTerrainType(n); }
-  changeTerrainShapeRoughness(val) { this.terrainShapeEditor.changeRoughness(val); }
-  insertTerrainShapePoint()        { this.terrainShapeEditor.insertPoint(); }
-  deleteTerrainShapePoint()        { this.terrainShapeEditor.deletePoint(); }
-
   // ─── Obstacle Editing (delegated to ObstacleEditor) ─────────────────────
 
   addObstacleEntity() {
@@ -2026,9 +2027,6 @@ export class EditorController {
   changeActionZoneRadius(val)     { this.actionZoneEditor.changeRadius(val); }
   changeActionZoneType(val)       { this.actionZoneEditor.changeZoneType(val); }
   changeActionZoneShape(val)      { this.actionZoneEditor.changeShape(val); }
-  changeActionZoneBoostStrength(val) { this.actionZoneEditor.changeBoostStrength(val); }
-  changeActionZoneBoostDuration(val) { this.actionZoneEditor.changeBoostDuration(val); }
-  changeActionZoneSlowStrength(val) { this.actionZoneEditor.changeSlowStrength(val); }
   changeActionZoneFireworkCount(val) { this.actionZoneEditor.changeFireworkCount(val); }
   changeActionZoneFireworkHeight(val) { this.actionZoneEditor.changeFireworkHeight(val); }
   changeActionZoneHeading(degrees) { this.actionZoneEditor.changeHeading(degrees); }
@@ -2272,31 +2270,9 @@ export class EditorController {
   changeAiPathWearSecondaryPathStrength(val) { this._updateAiPathWear({ secondaryPathStrength: val }, true); }
   changeAiPathWearSecondaryPathSpacing(val) { this._updateAiPathWear({ secondaryPathSpacing: val }, true); }
 
-  // ── Terrain Path helper methods ──────────────────────────────────────────
-
-  closeTerrainPath() {
-    this.terrainPathEditor.deselect();
-    this.terrainPathEditor.discardActiveIfEmpty();
-    if (this._editorStore) this._editorStore.selectedType = null;
-  }
-
-  // ── Terrain Path Vue bridge methods ──────────────────────────────────────
-  addTerrainPathEntity() {
-    this.terrainPathEditor.createNewPath();
-    if (this._editorStore) this._editorStore.selectedType = 'terrainPath';
-    this.hideAddMenu();
-    this.terrainPathEditor.syncPanel();
-  }
-  deleteTerrainPathWaypoint()   { this.terrainPathEditor.deleteSelected(); }
-  insertTerrainPathWaypoint()   { this.terrainPathEditor.insertAfterSelected(); }
-  duplicateTerrainPath()        { this.terrainPathEditor.duplicateActivePath(); }
-  deleteTerrainPath()           { this.terrainPathEditor.clearActivePath(); }
-  changeTerrainPathWidth(val)          { this.terrainPathEditor.changeWidth(val); }
-  changeTerrainPathBlendWidth(val)     { this.terrainPathEditor.changeBlendWidth(val); }
-  changeTerrainPathCornerRadius(val)   { this.terrainPathEditor.changeCornerRadius(val); }
-  changeTerrainPathClosed(val)         { this.terrainPathEditor.setClosed(val); }
-  changeTerrainPathRoughness(val)      { this.terrainPathEditor.changeRoughness(val); }
-  changeTerrainPathTerrainType(name)   { this.terrainPathEditor.changeTerrainType(name); }
+  // ── Paint brush ─────────────────────────────────────────────────────────
+  openPaint()  { this.paintEditor.open(); this.hideAddMenu(); }
+  closePaint() { this.paintEditor.close(); }
 
   /**
    * Dispose of the controller
@@ -2483,6 +2459,7 @@ export class EditorController {
   setGizmosVisible(visible) {
     this.gizmosVisible = visible;
     if (this._editorStore) this._editorStore.gizmosVisible = visible;
+    this.paintEditor.setVisible(visible);
 
     const setMeshVisibility = (item, props) => {
       for (const prop of props) {
@@ -2566,14 +2543,6 @@ export class EditorController {
       }
     }
 
-    if (this.terrainPathEditor) {
-      for (const h of this.terrainPathEditor.handles || []) {
-        if (h.mesh) h.mesh.isVisible = visible;
-      }
-      for (const lm of this.terrainPathEditor.lineMeshes?.values() ?? []) {
-        lm.isVisible = visible;
-      }
-    }
 
     if (this.hillEditor?.selected?.mesh) {
       this.hillEditor.selected.mesh.isVisible = visible;

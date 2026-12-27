@@ -11,11 +11,9 @@ const CYLINDER_HEIGHT = 8;
 const POLY_POINT_MIN = 3;
 
 /**
- * ActionZoneEditor – editor gizmos for circular "action zone" features.
- *
- * An action zone is a named circular region on the track that drives gameplay
- * behaviours (e.g. zoneType="pickupSpawn" tells PickupManager to restrict
- * spawns to these circles instead of the whole map).
+ * ActionZoneEditor – editor gizmos for "action zone" features: pickup spawns and
+ * fireworks. The zones that are just an area (out of bounds, slow, speed boost)
+ * are painted instead: see PaintEditor.
  *
  * Visuals:
  *   • A translucent vertical cylinder marks the zone boundary.
@@ -44,18 +42,6 @@ export class ActionZoneEditor {
       pickupSpawn: {
         normal: new Color3(1.0, 0.45, 0.75),
         highlight: new Color3(1.0, 0.75, 0.9),
-      },
-      slowZone: {
-        normal: new Color3(1.0, 0.65, 0.15),
-        highlight: new Color3(1.0, 0.85, 0.3),
-      },
-      outOfBounds: {
-        normal: new Color3(0.95, 0.2, 0.2),
-        highlight: new Color3(1.0, 0.45, 0.45),
-      },
-      speedBoost: {
-        normal: new Color3(0.4, 0.9, 0.3),
-        highlight: new Color3(0.6, 1.0, 0.45),
       },
       fireworks: {
         normal: new Color3(0.75, 0.45, 1.0),
@@ -179,16 +165,6 @@ export class ActionZoneEditor {
   _normaliseFeature(feature) {
     if (feature.shape !== 'polygon' && feature.shape !== 'circle') {
       feature.shape = 'circle';
-    }
-
-    // Speed-boost zones carry a configurable strength + linger duration.
-    if (feature.zoneType === 'speedBoost') {
-      feature.boostStrength = feature.boostStrength ?? 1.5;
-      feature.boostDuration = feature.boostDuration ?? 1.5;
-    }
-
-    if (feature.zoneType === 'slowZone') {
-      feature.slowStrength = feature.slowStrength ?? 3;
     }
 
     // Firework zones set off a volley of shells when a truck drives in. Heading
@@ -629,9 +605,6 @@ export class ActionZoneEditor {
     s.actionZone.radius = zoneData.feature.radius ?? 15;
     s.actionZone.pointCount = zoneData.feature.shape === 'polygon' ? (zoneData.feature.points?.length ?? 0) : 0;
     s.actionZone.selectedPointIndex = zoneData.feature.shape === 'polygon' ? this._selectedPointIndex : -1;
-    s.actionZone.boostStrength = zoneData.feature.boostStrength ?? 1.5;
-    s.actionZone.boostDuration = zoneData.feature.boostDuration ?? 1.5;
-    s.actionZone.slowStrength = zoneData.feature.slowStrength ?? 3;
     s.actionZone.fireworkMode = zoneData.feature.fireworkMode ?? 'shell';
     s.actionZone.fireworkCount = zoneData.feature.fireworkCount ?? 4;
     s.actionZone.fireworkDuration = zoneData.feature.fireworkDuration ?? 2;
@@ -681,27 +654,6 @@ export class ActionZoneEditor {
     this._normaliseFeature(this._selected.feature); // seed type-specific defaults
     this._syncLaunchers(this._selected);            // cans appear/vanish with the type
     this._applyZoneVisualState(this._selected, true);
-    this._showProperties(this._selected);
-  }
-
-  changeBoostStrength(val) {
-    if (!this._selected) return;
-    this.editor.saveSnapshot(true);
-    this._selected.feature.boostStrength = val;
-    this._showProperties(this._selected);
-  }
-
-  changeBoostDuration(val) {
-    if (!this._selected) return;
-    this.editor.saveSnapshot(true);
-    this._selected.feature.boostDuration = val;
-    this._showProperties(this._selected);
-  }
-
-  changeSlowStrength(val) {
-    if (!this._selected) return;
-    this.editor.saveSnapshot(true);
-    this._selected.feature.slowStrength = val;
     this._showProperties(this._selected);
   }
 

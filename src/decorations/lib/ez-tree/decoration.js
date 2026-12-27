@@ -64,7 +64,7 @@ export function ezTreeDecoration({ presetFilter, defaultPreset, scale, colorOpti
         preset:    feature.preset ?? fd.preset ?? defaultPreset,
         seed:      Number(feature.seed ?? fd.seed ?? 1),
         leafColor: feature.color ?? def.leafColor ?? DEFAULT_LEAF,
-        detail:    loadDisplaySettings().treeDetail, // read at scene build
+        detail:    feature.detail ?? loadDisplaySettings().treeDetail, // read at scene build
       };
     },
 

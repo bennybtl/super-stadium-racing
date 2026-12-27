@@ -1,14 +1,23 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "fandango",
   "packId": "offroad_pack_1",
   "hidden": false,
   "dirtChunks": true,
+  "grassBlades": true,
   "oobDeadSpace": false,
+  "allowReverse": true,
+  "stadiumLighting": false,
   "borderWall": {
     "enabled": true,
     "thickness": 2,
     "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ],
     "color": "#808080"
   },
   "name": "Fandango",
@@ -30,6 +39,14 @@
     "secondaryPathStrength": 0.62,
     "secondaryPathSpacing": 0.13,
     "seed": 1337
+  },
+  "paint": {
+    "outOfBounds": {
+      "palette": [
+        {}
+      ],
+      "cells": "eJzt0LENAkEQwEDov2lE9mRIsN6XbqYD+wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAc4DljO+tuhjYb/Wlss89Xc5uNvvI5YnPD5j1+bjK14XPD54bPDZ8bPjd8bvjc8Lnhc8Pnhs8Nnxs+N3xu+NzwueFzw+eGzw2fGz43fG743PC54XPD54bPDZ8bPjd8bvjc8Lnhc8Pnhs8Nnxs+N3xu+NzwueFzw+eGzw2fGz43fG743PC54XPD54bPDZ8bPjd8bvjc8Lnhc8Pnhs8Nnxs+N3xu+NzwueFzw+eGzw2fGz43fG74POl990fbCVv+sM7pL/Sfzzztc8Pnhs8Nnxs+N3xu+NzwubHx+cTRPldcrthccRkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgKC9/9Qq/"
+    }
   },
   "features": [
     {
@@ -830,98 +847,6 @@
       "width": 12,
       "primaryColor": "red",
       "logoScale": 1
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 10.29696630210627,
-      "z": 47.6801952897148,
-      "radius": 15,
-      "points": [
-        {
-          "x": -56.8328765039321,
-          "z": 41.23020291285864
-        },
-        {
-          "x": 19.753173870212457,
-          "z": 39.99013280068608
-        },
-        {
-          "x": 54.04586574907237,
-          "z": 40.24714003253979
-        },
-        {
-          "x": 58.99966247487396,
-          "z": 42.535876271826695
-        },
-        {
-          "x": 59.59539235110858,
-          "z": 52.725153948927506
-        },
-        {
-          "x": 53.89887649820339,
-          "z": 56.13240123373852
-        },
-        {
-          "x": -50.4732763629725,
-          "z": 56.07676706846695
-        },
-        {
-          "x": -56.61108765971597,
-          "z": 52.50388804867427
-        }
-      ]
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "outOfBounds",
-      "shape": "polygon",
-      "x": 0.5578020351527527,
-      "z": -19.58929724621159,
-      "radius": 15,
-      "points": [
-        {
-          "x": -45.052513985475976,
-          "z": -36.819556197494904
-        },
-        {
-          "x": -41.54054318459411,
-          "z": -40.44418547855196
-        },
-        {
-          "x": 44.48334204547579,
-          "z": -39.77817605905676
-        },
-        {
-          "x": 47.375195243191484,
-          "z": -36.47359374301289
-        },
-        {
-          "x": 44.64118547932802,
-          "z": -33.056840407870766
-        },
-        {
-          "x": 2.163166959019912,
-          "z": -32.039286000503566
-        },
-        {
-          "x": 1.7053591242014532,
-          "z": 44.12546278444138
-        },
-        {
-          "x": -2.096528685606848,
-          "z": 43.522136564104756
-        },
-        {
-          "x": -2.299458307312439,
-          "z": -31.740888962170345
-        },
-        {
-          "x": -43.801184336699755,
-          "z": -33.18804496200086
-        }
-      ]
     },
     {
       "type": "polyHill",

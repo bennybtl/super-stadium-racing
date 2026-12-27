@@ -4,7 +4,7 @@ import { Track } from "../src/world/track.js";
 import { TERRAIN_TYPES, TerrainManager, snowTerrain, wetTerrain } from "../src/world/terrain.js";
 import { applySnow, SNOW_EDGE } from "../src/world/snow.js";
 import { cornerGripFactor } from "../src/ai/controllers/AIPathPlanner.js";
-import { applyRain } from "../src/world/puddles.js";
+import { applyPaintedPuddles, applyRain } from "../src/world/puddles.js";
 import { bakeShoreMask } from "../src/world/shoreline.js";
 import { createWaterDepthSampler } from "../src/objects/water-field.js";
 import { hotLapTrackKey, parseHotLapTrackKey } from "../src/managers/HotLapStorage.js";
@@ -120,14 +120,18 @@ describe("winter", () => {
   });
 });
 
+const gridOf = (track) => {
+  const terrain = new TerrainManager(180, 1, 180, 180);
+  for (let i = 0; i < terrain.grid.length; i++) {
+    const x = (i % 180) - 89.5, z = Math.floor(i / 180) - 89.5;
+    terrain.grid[i] = track.getTerrainTypeAt(x, z);
+  }
+  return terrain;
+};
+
 describe("rain", () => {
   const rainOn = (track, seed) => {
-    track.setWeather("rain", seed);
-    const terrain = new TerrainManager(180, 1, 180, 180);
-    for (let i = 0; i < terrain.grid.length; i++) {
-      const x = (i % 180) - 89.5, z = Math.floor(i / 180) - 89.5;
-      terrain.grid[i] = track.getTerrainTypeAt(x, z);
-    }
+    const terrain = gridOf(track.setWeather("rain", seed));
     applyRain(terrain, track);
     return terrain;
   };
@@ -162,6 +166,43 @@ describe("rain", () => {
     const ramp = new Track("Ramp");
     ramp.getHeightAt = (x) => x * 0.3;
     expect(puddles(rainOn(ramp, 1))).toBe(0);
+  });
+});
+
+describe("painted water", () => {
+  const painted = () => {
+    const track = new Track("Painted");
+    track.paint.water.stroke({ x: 0, z: 0 }, { x: 0, z: 0 }, { value: true, radius: 6 });
+    return track;
+  };
+
+  it("is a rain puddle on the ground it was painted on, with dry ground round it", () => {
+    const track = painted();
+    const terrain = gridOf(track);
+    applyPaintedPuddles(terrain, track);
+    expect(terrain.getTerrainAt({ x: 0, z: 0 })).toBe(wetTerrain(TERRAIN_TYPES.PACKED_DIRT, true));
+    expect(terrain.getTerrainAt({ x: 20, z: 0 })).toBe(TERRAIN_TYPES.PACKED_DIRT);
+    terrain.grid.forEach((t, k) => expect(!!t.puddle).toBe(terrain.weatherMask[k] >= 127));
+  });
+
+  it("stays put in rain, which adds more", () => {
+    const track = painted().setWeather("rain", 3);
+    const terrain = gridOf(track);
+    applyRain(terrain, track);
+    expect(terrain.getTerrainAt({ x: 0, z: 0 }).puddle).toBe(true);
+    expect(terrain.grid.filter((t) => t.puddle).length).toBeGreaterThan(200); // the painted one is about 113
+  });
+
+  it("freezes in winter", () => {
+    const track = painted().setWeather("winter");
+    expect(track.getTerrainTypeAt(0, 0)).toBe(TERRAIN_TYPES.ICE);
+    expect(track.getTerrainTypeAt(20, 0)).toBe(TERRAIN_TYPES.PACKED_DIRT);
+  });
+
+  it("leaves the grid alone on a track without any", () => {
+    const terrain = gridOf(new Track("Dry"));
+    applyPaintedPuddles(terrain, new Track("Dry"));
+    expect(terrain.weatherMask).toBeUndefined();
   });
 });
 

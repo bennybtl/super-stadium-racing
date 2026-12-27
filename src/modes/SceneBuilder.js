@@ -14,6 +14,7 @@ import { createWakeField } from "../managers/WakeFieldManager.js";
 import { createWaterDepthSampler, createMudDepthSampler } from "../objects/water-field.js";
 import { scatterDirtChunks } from "../objects/DirtChunks.js";
 import { scatterGrassBlades } from "../objects/GrassBlades.js";
+import { PaintedPlants } from "../objects/PaintedPlants.js";
 import { loadDisplaySettings, loadGameplaySettings } from "../settingsStorage.js";
 import { createSceneLighting } from "./scene-lighting.js";
 import { createGroundVisuals } from "./scene-ground.js";
@@ -66,7 +67,7 @@ function resolveTrack(trackKey, opts) {
 }
 
 /**
- * Signs, light poles, decorations and decals, with the managers that own them.
+ * Signs, light poles, decorations, painted plants and decals, with the managers that own them.
  * Decals land on everything else, so the ground, walls and obstacles come first.
  */
 function buildVisualFeatures(scene, track, { shadows, ground, obstacleManager }) {
@@ -90,6 +91,9 @@ function buildVisualFeatures(scene, track, { shadows, ground, obstacleManager })
     }
   }
 
+  const paintedPlants = new PaintedPlants(scene, track, shadows);
+  paintedPlants.refresh();
+
   // Decals run after the feature loop so every surface they can land on exists:
   //  1. flat (ground / bridge decks)   2. wall-ish (perimeter + poly walls)
   //  3. attached — stuck to a decoration / obstacle built above.
@@ -109,7 +113,7 @@ function buildVisualFeatures(scene, track, { shadows, ground, obstacleManager })
     }
   }
 
-  return { trackSignManager, trackLightManager, decorationManager, decalManager };
+  return { trackSignManager, trackLightManager, decorationManager, decalManager, paintedPlants };
 }
 
 /** Water, wake field, rain or snow, and the dirt and grass scatter. */

@@ -15,9 +15,6 @@
       @change="editor.setActionZoneType($event.target.value)"
     >
       <option value="pickupSpawn">Pickup Spawn</option>
-      <option value="slowZone">Slow Zone</option>
-      <option value="speedBoost">Speed Boost</option>
-      <option value="outOfBounds">Out of Bounds</option>
       <option value="fireworks">Fireworks</option>
     </select>
 
@@ -69,53 +66,9 @@
       </div>
     </template>
 
-    <template v-if="['speedBoost', 'slowZone', 'fireworks'].includes(editor.actionZone.zoneType)">
+    <template v-if="editor.actionZone.zoneType === 'fireworks'">
       <hr class="ed-divider" />
       <div class="ed-heading">Effect</div>
-    </template>
-
-    <!-- Speed boost controls -->
-    <template v-if="editor.actionZone.zoneType === 'speedBoost'">
-      <div class="ed-label">
-        <span>Boost Strength</span>
-        <span>{{ editor.actionZone.boostStrength.toFixed(2) }}×</span>
-      </div>
-      <input
-        type="range"
-        class="ed-slider"
-        min="1.1" max="2.5" step="0.05"
-        :value="editor.actionZone.boostStrength"
-        @input="editor.setFeatureProp('actionZone', 'boostStrength', +$event.target.value)"
-      />
-      <div class="ed-label">
-        <span>Boost Duration</span>
-        <span>{{ editor.actionZone.boostDuration.toFixed(1) }}s</span>
-      </div>
-      <input
-        type="range"
-        class="ed-slider"
-        min="0.2" max="4" step="0.1"
-        :value="editor.actionZone.boostDuration"
-        @input="editor.setFeatureProp('actionZone', 'boostDuration', +$event.target.value)"
-      />
-      <div class="ed-hint">Multiplies top speed &amp; acceleration. Duration is how long the boost lingers after leaving the zone.</div>
-    </template>
-
-    <template v-if="editor.actionZone.zoneType === 'slowZone'">
-      <div class="ed-label">
-        <span>Slow Strength</span>
-        <span>{{ editor.actionZone.slowStrength * 10 }}%</span>
-      </div>
-      <input
-        type="range"
-        class="ed-slider"
-        min="0.5" max="6" step="0.5"
-        :value="editor.actionZone.slowStrength"
-        @input="editor.setFeatureProp('actionZone', 'slowStrength', +$event.target.value)"
-      />
-    </template>
-    <!-- Firework controls -->
-    <template v-if="editor.actionZone.zoneType === 'fireworks'">
       <div class="ed-label">Firework</div>
       <select
         class="ed-select"

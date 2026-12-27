@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Vector3 } from "@babylonjs/core";
 import { DriveMode } from "../src/modes/DriveMode.js";
+import { TrackPaint } from "../src/world/paint-grid.js";
 
 const profiler = { measure: (_label, fn) => fn(), addDuration() {}, beginFrame() {}, endFrame() {} };
 
 const zone = (zoneType, x, extra) => ({ type: "actionZone", zoneType, shape: "circle", x, z: 0, radius: 5, ...extra });
 
 /** One truck driving the shared loop; `frame()` renders 1/60 s. */
-function startDrive({ features = [], ...opts } = {}) {
+function startDrive({ features = [], paint, ...opts } = {}) {
   const frames = [];
   const truck = {
     mesh: { position: new Vector3(0, 0, 0), rotation: new Vector3(0, 0, 0) },
@@ -17,7 +18,7 @@ function startDrive({ features = [], ...opts } = {}) {
   const manager = () => ({ update: vi.fn() });
   const built = {
     scene: { onAfterRenderObservable: { add() {} }, onBeforeRenderObservable: { add: (fn) => frames.push(fn) } },
-    currentTrack: { features, width: 160, depth: 160 },
+    currentTrack: { features, paint, width: 160, depth: 160 },
     terrainManager: {},
     cameraController: manager(), obstacleManager: manager(), decorationManager: manager(), pickupManager: manager(),
   };
@@ -49,6 +50,20 @@ describe("solo drive loop", () => {
     frame();
     expect(truck.state.speedBoostActive).toBe(true);
     expect(truck.state.speedBoostSpeedMult).toBe(2);
+  });
+
+  it("treats painted zones like placed ones", () => {
+    const paint = new TrackPaint();
+    const dab = (layer, value) => paint[layer].stroke({ x: 0, z: 0 }, { x: 0, z: 0 }, { value, radius: 5 });
+    dab("slowZone", { slowStrength: 5 });
+    dab("speedBoost", { boostStrength: 2, boostDuration: 1 });
+    dab("outOfBounds", {});
+    const { truck, respawn, frame } = startDrive({ paint: TrackPaint.fromJSON(JSON.parse(JSON.stringify(paint))) });
+    frame();
+    expect(truck.state.velocity.length()).toBeCloseTo(10);
+    expect(truck.state.speedBoostSpeedMult).toBe(2);
+    for (let i = 0; i < 5.5 * 60; i++) frame();
+    expect(respawn).toHaveBeenCalled();
   });
 
   it("respawns the truck after 5 s out of bounds, counting down on the HUD", () => {

@@ -15,7 +15,6 @@ export const LINE_COLOR_POLY_CURB   = basicColors.teal.diffuse;  // teal (matche
 export const LINE_COLOR_TUNNEL      = basicColors.purple.diffuse; // purple (matches its nodes)
 export const LINE_COLOR_TUNNEL_WARN = basicColors.red.diffuse;    // stretch with too little hill above
 export const LINE_COLOR_TUNNEL_PORTAL = basicColors.white.diffuse; // portal posts
-export const LINE_COLOR_TERRAIN_SHAPE = new Color3(0.76, 0.60, 0.42); // matches terrain-shape handle hue
 export const LINE_COLOR_SURFACE_DECAL = basicColors.white.diffuse; // matches decal handle hue
 
 /**
@@ -49,10 +48,9 @@ function makeMat(name, scene, { diffuse, emissive, alpha, backFaceCulling, specu
 }
 
 // The two shared gizmo alphas. Selection everywhere reads as RESTING → SELECTED
-// with the hue unchanged. Exported so editors that build per-feature materials
-// by hand (TerrainPathEditor) use the same numbers.
-export const RESTING_ALPHA  = 0.50;
-export const SELECTED_ALPHA = 0.90;
+// with the hue unchanged.
+const RESTING_ALPHA  = 0.50;
+const SELECTED_ALPHA = 0.90;
 
 /**
  * Selected-state material derived from a gizmo's normal look. The convention
@@ -315,15 +313,10 @@ export class EditorMaterials {
 }
 
 /** Light brown — terrain-shape handles. basicColors.brown is far darker. */
-const LIGHT_BROWN = {
-  diffuse:  new Color3(0.76, 0.60, 0.42),
-  emissive: new Color3(0.20, 0.15, 0.10),
-};
 
 /** Per-feature handle-sphere hue, used by EditorMaterials.handleMaterials(kind). */
 const HANDLE_COLORS = {
   grey:       basicColors.gray,   // hills, checkpoint, obstacle
-  terrain:    LIGHT_BROWN,        // terrain shape
   sign:       basicColors.black,  // track signs
   decoration: basicColors.green,  // flags / decorations / banners
   decal:      basicColors.white,  // surface decals
@@ -337,8 +330,5 @@ const AI_WAYPOINT_BRANCH = { diffuse: [0.2, 0.85, 1],  emissive: [0.08, 0.32, 0.
 /** Per-zone-type gizmo hue. Line colours are tuned separately in ActionZoneEditor. */
 const ZONE_COLORS = {
   pickupSpawn: basicColors.magenta,
-  slowZone:    basicColors.orange,
-  outOfBounds: basicColors.red,
-  speedBoost:  basicColors.green,
   fireworks:   basicColors.purple,
 };

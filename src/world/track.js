@@ -1,5 +1,7 @@
 import { TERRAIN_TYPES } from "./terrain.js";
 import { usePrimaryTerrainWithBlend } from "./terrain-blend-utils.js";
+import { TrackPaint } from "./paint-grid.js";
+import { convertShapesToPaint } from "./paint-migration.js";
 import { tunnelCutReach, cutTunnelHeight } from "./tunnel-geometry.js";
 import {
   TERRAIN_FEATURES,
@@ -10,7 +12,19 @@ import {
 import { createIceSampler } from "../objects/water-field.js";
 import { DEFAULT_BORDER_WALL, isBuriedInBorderWall } from "../objects/BorderWall.js";
 
-const TRACK_SCHEMA_VERSION = 3;
+const TRACK_SCHEMA_VERSION = 4;
+
+const TERRAIN_BY_NAME = new Map(Object.values(TERRAIN_TYPES).map((type) => [type.name, type]));
+
+// The type with its bumpiness replaced. Shared per type and value, because the
+// weather's own versions of a type are cached by object.
+const _roughenedTypes = new WeakMap();
+function withPaintedRoughness(type, roughness) {
+  let byValue = _roughenedTypes.get(type);
+  if (!byValue) _roughenedTypes.set(type, byValue = new Map());
+  if (!byValue.has(roughness)) byValue.set(roughness, { ...type, roughness });
+  return byValue.get(roughness);
+}
 
 // How far the ground extends past the editable area on each side. Height fades to
 // flat across exactly this strip (see HEIGHT_BLEND_OUTER in getHeightAt), so the
@@ -46,7 +60,7 @@ const GROUND_SUBDIVISIONS_MAX = 256;
 
 // Point-list feature types that are meaningless with zero points. Loaded tracks
 // strip any of these that carry an empty `points` array (see Track.fromJSON).
-const EMPTY_STRIP_TYPES = new Set(['terrainPath', 'polyWall', 'polyCurb', 'polyHill', 'aiPath', 'tunnel']);
+const EMPTY_STRIP_TYPES = new Set(['polyWall', 'polyCurb', 'polyHill', 'aiPath', 'tunnel']);
 
 function getFeatureSerializationPriority(feature) {
   if (!feature || typeof feature !== 'object') return 10;
@@ -84,6 +98,8 @@ export class Track {
     this.width = width;
     this.depth = depth;
     this.features = [];
+    // Terrain drawn with the editor's brush. Lies on top of every feature's terrain.
+    this.paint = new TrackPaint();
     this.defaultTerrainType = TERRAIN_TYPES.PACKED_DIRT;
     this.borderTerrainType = TERRAIN_TYPES.PACKED_DIRT;
     this.image = null;
@@ -263,12 +279,16 @@ export class Track {
 
   _uncutHeightAt(x, z, skip = null) {
     let totalHeight = 0;
+    const rough = this.paint.roughness.blendAt(x, z);
+    if (rough) totalHeight = roughnessNoise(x, z) * ROUGHNESS_JITTER_AMPLITUDE * rough;
 
     for (const raw of this.features) {
       const feature = this._resolveFeature(raw);
       if (!feature) continue;
       if (skip !== null && skip(feature)) continue;
-      totalHeight += TERRAIN_FEATURES[feature.type]?.heightAt?.(feature, x, z) ?? 0;
+      const shape = TERRAIN_FEATURES[feature.type];
+      if (!shape?.heightAt) continue;
+      totalHeight += shape.heightAt(feature, x, z);
     }
 
     // Fade height from the editable boundary through the full outside border area
@@ -314,6 +334,8 @@ export class Track {
     const painted = this._paintedTerrainTypeAt(x, z);
     if (!this._ice) return painted;
     if (this._ice.heightAt(x, z) > this.getBedHeightAt(x, z)) return TERRAIN_TYPES.ICE;
+    // Painted puddles freeze where they lie.
+    if (this.paint.water.at(x, z) && !this._ice.covers(x, z)) return TERRAIN_TYPES.ICE;
     if ((painted?.name ?? painted) !== "water") return painted;
     // Water paint: a pool's dry banks are bare ground; anywhere else it's
     // standing in for water, so it freezes.
@@ -321,6 +343,16 @@ export class Track {
   }
 
   _paintedTerrainTypeAt(x, z) {
+    const type = this._unroughenedTerrainTypeAt(x, z);
+    const roughness = this.paint.roughness.at(x, z);
+    return roughness === undefined || !type ? type : withPaintedRoughness(type, roughness);
+  }
+
+  // The type before any painted roughness.
+  _unroughenedTerrainTypeAt(x, z) {
+    const brushed = TERRAIN_BY_NAME.get(this.paint.terrain.at(x, z));
+    if (brushed) return brushed;
+
     // Check features in reverse order so later additions take priority
     for (let i = this.features.length - 1; i >= 0; i--) {
       const feature = this._resolveFeature(this.features[i]);
@@ -424,6 +456,7 @@ export class Track {
       defaultTerrainType: this.defaultTerrainType?.name ?? 'packed_dirt',
       borderTerrainType: this.borderTerrainType?.name ?? this.defaultTerrainType?.name ?? 'packed_dirt',
       wear: this.wear ?? undefined,
+      paint: this.paint,
       features: serializedFeatures,
     }, null, 2);
   }
@@ -474,6 +507,8 @@ export class Track {
       track.wear = { ...data.wear };
     }
 
+    track.paint = TrackPaint.fromJSON(data.paint);
+
     // v3: squareHill's transition band moved from outside the rect to inside it,
     // so `width`/`depth` now mean the whole footprint instead of just the flat
     // top. Folding the old skirt into the size reproduces the previous shape
@@ -522,7 +557,7 @@ export class Track {
     });
 
     // Drop degenerate point-list features left behind with zero points — e.g.
-    // picking a placement tool (Terrain Path / Poly Wall / Poly Curb) from the
+    // picking a placement tool (Poly Wall / Poly Curb) from the
     // Add menu then pressing Esc before dropping any point. They build and
     // render nothing (every builder guards on points.length), so they are pure
     // litter in the saved JSON. Stripping on load heals existing tracks; the
@@ -530,6 +565,10 @@ export class Track {
     track.features = track.features.filter(f =>
       !(EMPTY_STRIP_TYPES.has(f.type) && Array.isArray(f.points) && f.points.length === 0)
     );
+
+    // v4: terrain shapes, terrain paths and area zones became paint. Not limited
+    // to older versions: for a while the editor could still add them to a v4 track.
+    convertShapesToPaint(track);
 
     // Migrations above have brought the in-memory track up to date, so the next
     // save records the current schema rather than re-running them on reload.

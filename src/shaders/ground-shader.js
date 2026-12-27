@@ -492,6 +492,14 @@ function _buildDetailParamsGlsl() {
   return lines.join('\n');
 }
 
+/** GLSL for how each type's edge looks (TERRAIN_TYPES.edgeCrumbs / edgeDust / edgeShade). */
+function _buildEdgeParamsGlsl() {
+  return _terrainTypeList
+    .map((t, i) => `      if (typeIndex < ${(i + 0.5).toFixed(1)}) return vec3(${[t?.edgeCrumbs, t?.edgeDust, t?.edgeShade].map((v) => Number(v ?? 0).toFixed(3)).join(', ')});`)
+    .concat('      return vec3(0.0);')
+    .join('\n');
+}
+
 /** GLSL for each type's winter snow cover (TERRAIN_TYPES.snowCover). */
 function _buildSnowCoverGlsl() {
   return _terrainTypeList
@@ -854,11 +862,15 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
 __TERRAIN_SNOW_COVER__
   }
   #endif
-  #ifdef TERRAIN_RAIN
+  #ifdef TERRAIN_PUDDLES
   const float terrainWetDarken = 0.68; // wet ground's brightness against dry
   const float terrainWetGloss = 0.14;  // specular added by the wet film
-  // Lit colour of the overcast sky mirrored in puddles.
+  // Lit colour of the sky mirrored in puddles: overcast in rain, blue otherwise.
+  #ifdef TERRAIN_RAIN
   const vec3 terrainPuddleSky = vec3(0.40, 0.45, 0.50);
+  #else
+  const vec3 terrainPuddleSky = vec3(0.36, 0.47, 0.60);
+  #endif
   // Blended puddle strength for this fragment; the shore is at PUDDLE_EDGE.
   float _terrainPuddle = 0.0;
   #endif
@@ -960,18 +972,26 @@ __TERRAIN_DETAIL_VARIANTS__
       return mix(rgb, terrainSnowColor, crack * 0.7);
   }
   #endif
-  vec4 _sampleDetail(float typeIndex, vec2 worldXZ) {
+  vec4 _sampleDetail(float typeIndex, vec2 worldXZ, vec2 worldDx, vec2 worldDy) {
       vec4 params = _detailParams(typeIndex);
       vec2 uv = worldXZ / params.x;
       vec3 v = _detailVariant(typeIndex, _variantNoise(uv / terrainDetailVariantScale, typeIndex));
-      vec2 dx = _terrainDx / params.x;
-      vec2 dy = _terrainDy / params.x;
+      vec2 dx = worldDx / params.x;
+      vec2 dy = worldDy / params.x;
       // Most fragments sit wholly inside one variant's band, so fetch only the
       // layers the mix actually uses.
       vec3 rgb = vec3(0.0);
       if (v.z < 1.0) rgb += textureGrad(terrainDetailSampler, vec3(uv, v.x), dx, dy).rgb * (1.0 - v.z);
       if (v.z > 0.0) rgb += textureGrad(terrainDetailSampler, vec3(uv, v.y), dx, dy).rgb * v.z;
       return vec4(rgb, params.y);
+  }
+  vec4 _sampleDetail(float typeIndex, vec2 worldXZ) {
+      return _sampleDetail(typeIndex, worldXZ, _terrainDx, _terrainDy);
+  }
+  // How a type meets its neighbours, from the terrain type table: x = crumbs
+  // broken off its edge, y = dust it spreads beyond it, z = shadow it casts there.
+  vec3 _edgeParams(float typeIndex) {
+__TERRAIN_EDGE_PARAMS__
   }
   // Tangent-space slope from the type's normal map, tiled in world XZ. Because
   // the tiling IS world XZ, the tangent frame is world X and world Z — no TBN to
@@ -1015,13 +1035,100 @@ __TERRAIN_DETAIL_VARIANTS__
       }
       return accum / max(totalW, 1e-5);
     }
-    // 3x3 Gaussian kernel over cell neighbours using distance from the current
-    // fragment position (in cell space) to each neighbour cell center.
-    // This keeps blending continuous inside each tile instead of a constant
-    // value per tile.
-    // Everything sampled per neighbour depends only on its terrain TYPE, so each
-    // distinct type is sampled once with its cells' weights summed: one set of
-    // fetches inside a uniform area, two or three along a border, not nine.
+    // Where two terrain types meet. Each has a share of the ground here, from a
+    // smooth kernel over the 5x5 cells around a lookup that noise pushes about, so
+    // the edge wanders instead of following the cells. Whichever type stands
+    // higher then wins the pixel, by its share plus its own texture's bright
+    // detail: grass blades reach over a road, gravel ends stone by stone.
+  vec4 _blendTerrainEdge(vec2 coord, vec2 worldXZ) {
+      vec2 wobble = vec2(_variantNoise(worldXZ * 0.45, 1.0), _variantNoise(worldXZ * 0.45, 3.0)) * 0.8
+                  + vec2(_variantNoise(worldXZ * 1.6, 2.0), _variantNoise(worldXZ * 1.6, 4.0)) * 0.35 - 0.575;
+      coord += wobble;
+      vec2 cell = floor(coord);
+      float ids[4];   // up to four types meeting in one spot, any more are dropped
+      float share[4];
+      int count = 0;
+      float total = 0.0;
+      for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+          vec2 c = cell + vec2(float(dx), float(dy));
+          vec2 d = c + 0.5 - coord;
+          vec2 k = exp(-d * d * 0.965) * pow(1.0 - min(d * d / 6.25, 1.0), vec2(2.0));
+          float w = k.x * k.y;
+          vec2 nc = clamp(c, vec2(0.0), vec2(terrainCellCount - 1.0));
+          float id = _decodeTerrainId(texture2D(terrainIdSampler, (nc + 0.5) / terrainCellCount));
+          int slot = 0;
+          while (slot < count && ids[slot] != id) slot++;
+          if (slot == 4) continue;
+          if (slot == count) {
+            ids[slot] = id;
+            share[slot] = 0.0;
+            count++;
+          }
+          share[slot] += w;
+          total += w;
+        }
+      }
+
+      // Metres per pixel: from far off the detail is too fine to show, so the
+      // edge softens rather than shimmering.
+      float pixel = max(max(length(_terrainDx), length(_terrainDy)), 0.0001);
+      vec2 wideDx = vec2(max(pixel, 0.5), 0.0);
+      vec4 detail[4];
+      vec3 edge[4];
+      float score[4];
+      float top = -10.0;
+      const vec3 luma = vec3(0.3, 0.59, 0.11);
+      for (int i = 0; i < count; i++) {
+        share[i] /= total;
+        edge[i] = _edgeParams(ids[i]);
+        detail[i] = _sampleDetail(ids[i], worldXZ);
+        // Brightness against the texture's own average over half a metre.
+        float average = dot(_sampleDetail(ids[i], worldXZ, wideDx, wideDx.yx).rgb, luma);
+        float height = clamp(dot(detail[i].rgb, luma) / max(average, 0.02) - 1.0, -0.5, 0.5) * 0.5;
+        height += (_variantNoise(worldXZ * 3.1, ids[i]) - 0.5) * 0.21;
+        height += (_variantNoise(worldXZ * 9.0, ids[i]) - 0.5) * 2.0 * edge[i].x * min(1.0, 0.05 / pixel);
+        score[i] = share[i] + height * smoothstep(0.0, 0.3, share[i]);
+        top = max(top, score[i]);
+      }
+
+      float depth = 0.12 + pixel * 1.5;
+      // The edges of water and mud are soaked instead, and stay soft.
+      float soft = smoothstep(0.2, 0.7, _terrainShore);
+      float weight[4];
+      float sum = 0.0;
+      for (int i = 0; i < count; i++) {
+        weight[i] = max(score[i] - top + depth, 0.0) * smoothstep(0.06, 0.25, share[i]);
+        sum += weight[i];
+      }
+      float shade = 0.0;
+      float dustNoise = 0.2 + 1.2 * _variantNoise(worldXZ * 2.3, 7.0);
+      float dustSum = 0.0;
+      for (int i = 0; i < count; i++) {
+        weight[i] = mix(weight[i] / max(sum, 1e-5), share[i], soft);
+        shade += edge[i].z * smoothstep(0.2, 0.5, share[i]) * (1.0 - weight[i]) * (1.0 - soft);
+        weight[i] += edge[i].y * smoothstep(0.08, 0.6, share[i]) * dustNoise * (1.0 - weight[i]) * (1.0 - soft);
+        dustSum += weight[i];
+      }
+
+      vec4 props = vec4(0.0);
+      _terrainDetailResult = vec4(0.0);
+      _terrainDetailNormalResult = vec2(0.0);
+      for (int i = 0; i < count; i++) {
+        float w = weight[i] / max(dustSum, 1e-5);
+        if (w <= 0.0) continue;
+        // Only the ground beside it is in its shadow.
+        vec4 lit = vec4(vec3(edge[i].z > 0.0 ? 1.0 : 1.0 - shade), 1.0);
+        props += _sampleTypeProps(ids[i]) * lit * w;
+        _terrainDetailResult += detail[i] * lit * w;
+        _terrainDetailNormalResult += _sampleDetailNormal(ids[i], worldXZ) * w;
+      }
+      return props;
+  }
+    // Reads the 3x3 cells around the fragment: the weather and shore masks are
+    // smoothed over them with a Gaussian. Where they are all one terrain type,
+    // which is nearly everywhere, that is sampled once; otherwise the types are
+    // blended by _blendTerrainEdge.
   vec4 _computeTerrainBlend(vec2 tUV, vec2 worldXZ) {
       if (terrainForcedTypeIndex >= 0.0) {
         _terrainDetailResult = _sampleDetail(terrainForcedTypeIndex, worldXZ);
@@ -1034,6 +1141,7 @@ __TERRAIN_DETAIL_VARIANTS__
       vec2 cell  = floor(coord);
       float weights[9];
       float totalW = 0.0;
+      bool uniformType = true;
       const float sigma = 0.75;
       const float invTwoSigma2 = 1.0 / (2.0 * sigma * sigma);
       for (int dy = -1; dy <= 1; dy++) {
@@ -1044,9 +1152,10 @@ __TERRAIN_DETAIL_VARIANTS__
           weights[k] = exp(-dot(delta, delta) * invTwoSigma2);
           vec4 texel = texture2D(terrainIdSampler, (nc + 0.5) / n);
           _terrainIds[k] = _decodeTerrainId(texel);
+          if (_terrainIds[k] != _terrainIds[0]) uniformType = false;
           totalW += weights[k];
           _terrainShore += weights[k] * texel.b;
-          #ifdef TERRAIN_RAIN
+          #ifdef TERRAIN_PUDDLES
           _terrainPuddle += weights[k] * texel.g;
           #endif
           #ifdef TERRAIN_WINTER
@@ -1058,35 +1167,17 @@ __TERRAIN_DETAIL_VARIANTS__
       }
       _terrainIdsCell = cell;
       _terrainShore /= totalW;
-      #ifdef TERRAIN_RAIN
+      #ifdef TERRAIN_PUDDLES
       _terrainPuddle /= totalW;
       #endif
       #ifdef TERRAIN_WINTER
       _terrainWinter /= totalW;
       #endif
 
-      vec4 accum = vec4(0.0);
-      vec4 detail = vec4(0.0);
-      vec2 detailNormal = vec2(0.0);
-      for (int i = 0; i < 9; i++) {
-        if (weights[i] < 0.0) continue; // already counted with an earlier cell
-        float id = _terrainIds[i];
-        float w = weights[i];
-        for (int j = i + 1; j < 9; j++) {
-          if (_terrainIds[j] == id) {
-            w += weights[j];
-            weights[j] = -1.0;
-          }
-        }
-        // Detail rides the same weights as the colour blend, so a type boundary
-        // crossfades texture and tint together.
-        accum += _sampleTypeProps(id) * w;
-        detail += _sampleDetail(id, worldXZ) * w;
-        detailNormal += _sampleDetailNormal(id, worldXZ) * w;
-      }
-      _terrainDetailResult = detail / totalW;
-      _terrainDetailNormalResult = detailNormal / totalW;
-      return accum / totalW;
+      if (!uniformType) return _blendTerrainEdge(coord, worldXZ);
+      _terrainDetailResult = _sampleDetail(_terrainIds[0], worldXZ);
+      _terrainDetailNormalResult = _sampleDetailNormal(_terrainIds[0], worldXZ);
+      return _sampleTypeProps(_terrainIds[0]);
   }
 `;
 
@@ -1130,7 +1221,7 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
       _terrainDetailResult = mix(_terrainDetailResult, _sampleDetail(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
       _terrainDetailNormalResult = mix(_terrainDetailNormalResult, _sampleDetailNormal(terrainOutsideTypeIndex, vPositionW.xz), _outsideT);
       _terrainShore *= 1.0 - _outsideT;
-      #ifdef TERRAIN_RAIN
+      #ifdef TERRAIN_PUDDLES
       _terrainPuddle *= 1.0 - _outsideT;
       #endif
       #ifdef TERRAIN_WINTER
@@ -1186,13 +1277,17 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
     _terrainBlendResult.a = clamp(_terrainBlendResult.a + 0.14 * _soak, 0.0, 1.0);
   }
   float _puddle = 0.0;
-  #ifdef TERRAIN_RAIN
+  #ifdef TERRAIN_PUDDLES
   {
     // A little noise roughens the shoreline; the band just outside it is soaked.
     float _pd = _terrainPuddle + (_variantNoise(vPositionW.xz * 1.3, 9.0) - 0.5) * 0.12;
     _puddle = smoothstep(${(PUDDLE_EDGE - 0.02).toFixed(3)}, ${(PUDDLE_EDGE + 0.05).toFixed(3)}, _pd) * (1.0 - _waterCover);
     float _soaked = smoothstep(${(PUDDLE_EDGE - 0.2).toFixed(3)}, ${PUDDLE_EDGE.toFixed(3)}, _pd);
+    #ifdef TERRAIN_RAIN
     float _wet = 1.0 - _waterCover;
+    #else
+    float _wet = (1.0 - _waterCover) * _soaked; // only the puddle and its rim
+    #endif
     _terrainRgb *= mix(1.0, terrainWetDarken * (1.0 - 0.25 * _soaked), _wet);
     _terrainBlendResult.a += terrainWetGloss * _wet * (1.0 + _soaked);
     // Puddles mirror more sky the flatter you look across them.
@@ -1270,10 +1365,14 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   #ifdef TERRAIN_WINTER
   normalW = normalize(normalW - vec3(_snowSlope.x, 0.0, _snowSlope.y));
   #endif
-  #ifdef TERRAIN_RAIN
-  // Standing water lies flat, broken only by the raindrops.
+  #ifdef TERRAIN_PUDDLES
+  // Standing water lies flat, broken only by raindrops.
   if (_puddle > 0.0) {
+    #ifdef TERRAIN_RAIN
     vec2 _ripple = _rainRipples(vPositionW.xz) * 0.35;
+    #else
+    vec2 _ripple = vec2(0.0);
+    #endif
     normalW = normalize(mix(normalW, vec3(_ripple.x, 1.0, _ripple.y), _puddle));
   }
   #endif
@@ -1308,6 +1407,7 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       TERRAIN_HAS_MARKS: false,
       TERRAIN_WINTER: false,
       TERRAIN_RAIN: false,
+      TERRAIN_PUDDLES: false,
     });
     this._hasWake = false;
     this._hasBore = false;
@@ -1395,6 +1495,7 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     defines.TERRAIN_HAS_MARKS = this._hasMarks;
     defines.TERRAIN_WINTER = md?.weather === 'winter';
     defines.TERRAIN_RAIN = md?.weather === 'rain';
+    defines.TERRAIN_PUDDLES = defines.TERRAIN_RAIN || !!md?.hasPuddles;
   }
 
   getSamplers(samplers) {
@@ -1485,6 +1586,7 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       .replace("__TERRAIN_FORCED_TYPE_INDEX__", terrainForcedTypeIndex)
       .replace("__TERRAIN_OUTSIDE_TYPE_INDEX__", Number(this._outsideTerrainTypeIndex ?? 0).toFixed(1))
       .replace("__TERRAIN_DETAIL_PARAMS__", _buildDetailParamsGlsl())
+      .replace("__TERRAIN_EDGE_PARAMS__", _buildEdgeParamsGlsl())
       .replace("__TERRAIN_SNOW_COVER__", _buildSnowCoverGlsl())
       .replace("__TERRAIN_DETAIL_VARIANTS__", _buildDetailVariantGlsl());
 

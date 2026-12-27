@@ -1,16 +1,16 @@
 {
   "apple_river": {
-    "hash": "ca7ccd694becd981",
+    "hash": "f4ab29da52d03216",
     "spots": [
       "0,0 h=-2.549062 t=loamy_dirt",
       "-30,-30 h=-0.274349 t=loamy_dirt",
       "30,30 h=11.187273 t=loamy_dirt",
       "-55,40 h=-2.480300 t=loamy_dirt",
-      "48,-52 h=-3.536603 t=grass"
+      "48,-52 h=-3.536603 t=loamy_dirt"
     ]
   },
   "chihuahua_flats": {
-    "hash": "18e6eba2e6df65d7",
+    "hash": "965118205a8b8f38",
     "spots": [
       "0,0 h=-2.537349 t=loose_dirt",
       "-30,-30 h=-0.306542 t=loose_dirt",
@@ -20,7 +20,7 @@
     ]
   },
   "cranville_rush": {
-    "hash": "0151562541a8cd7d",
+    "hash": "bd110665155e982b",
     "spots": [
       "0,0 h=4.045975 t=loamy_dirt",
       "-30,-30 h=7.119067 t=loamy_dirt",
@@ -30,17 +30,17 @@
     ]
   },
   "cross_country": {
-    "hash": "716979085be853da",
+    "hash": "e6f233e3d913e07a",
     "spots": [
       "0,0 h=-1.530000 t=mud",
       "-30,-30 h=-1.137008 t=mud",
       "30,30 h=-2.931034 t=grass",
-      "-55,40 h=0.000000 t=grass",
+      "-55,40 h=-0.004695 t=grass",
       "48,-52 h=0.000000 t=asphalt"
     ]
   },
   "crossfire_canyon": {
-    "hash": "2e47cb02201d4075",
+    "hash": "407cc2e8a99d1d67",
     "spots": [
       "0,0 h=6.850746 t=packed_dirt",
       "-30,-30 h=-0.010579 t=packed_dirt",
@@ -50,7 +50,7 @@
     ]
   },
   "desert_doublecross": {
-    "hash": "b826933f908664d8",
+    "hash": "7e0ff1ba7d6e971f",
     "spots": [
       "0,0 h=0.000000 t=packed_dirt",
       "-30,-30 h=1.025905 t=loose_dirt",
@@ -60,7 +60,7 @@
     ]
   },
   "dust_devil": {
-    "hash": "de2e15f9d9e29933",
+    "hash": "ddfb520e8ca6989f",
     "spots": [
       "0,0 h=4.385139 t=loose_dirt",
       "-30,-30 h=8.974425 t=packed_dirt",
@@ -70,7 +70,7 @@
     ]
   },
   "green_horn": {
-    "hash": "d8a5cf5a90eea102",
+    "hash": "ae351d4bdc530303",
     "spots": [
       "0,0 h=0.000000 t=asphalt",
       "-30,-30 h=2.584156 t=grass",
@@ -80,7 +80,7 @@
     ]
   },
   "highway_43": {
-    "hash": "7d602e745a1d04a7",
+    "hash": "540187b9b7312d0f",
     "spots": [
       "0,0 h=-0.000000 t=grass",
       "-30,-30 h=-0.597727 t=grass",
@@ -90,9 +90,9 @@
     ]
   },
   "hot_shot": {
-    "hash": "25ea88b16ad1ba99",
+    "hash": "a652e5888637255e",
     "spots": [
-      "0,0 h=3.500000 t=grass",
+      "0,0 h=3.500000 t=asphalt",
       "-30,-30 h=1.755306 t=grass",
       "30,30 h=-1.962002 t=water",
       "-55,40 h=0.000828 t=grass",
@@ -100,7 +100,7 @@
     ]
   },
   "lucky_eight": {
-    "hash": "49fd07fee72d4c28",
+    "hash": "a8b2b79a3d7e738a",
     "spots": [
       "0,0 h=-5.000000 t=packed_dirt",
       "-30,-30 h=-0.306698 t=packed_dirt",
@@ -110,7 +110,7 @@
     ]
   },
   "mesa_madness": {
-    "hash": "a248fa53df079855",
+    "hash": "fe40eb7bf7e81f87",
     "spots": [
       "0,0 h=6.600000 t=packed_dirt",
       "-30,-30 h=-2.726048 t=loose_dirt",
@@ -120,27 +120,27 @@
     ]
   },
   "onroad_7": {
-    "hash": "2d6cae952a334685",
+    "hash": "e9e1a169489253c2",
     "spots": [
-      "0,0 h=7.989208 t=loose_dirt",
+      "0,0 h=7.998472 t=loose_dirt",
       "-30,-30 h=0.770602 t=weedy_grass",
-      "30,30 h=7.520895 t=asphalt",
-      "-55,40 h=5.964968 t=grass",
-      "48,-52 h=3.478990 t=asphalt"
+      "30,30 h=7.516080 t=asphalt",
+      "-55,40 h=5.930927 t=grass",
+      "48,-52 h=3.481884 t=asphalt"
     ]
   },
   "over_rush": {
-    "hash": "c93b56db00e0db57",
+    "hash": "9d72e34b2b2c8ebb",
     "spots": [
       "0,0 h=-10.000000 t=loamy_dirt",
-      "-30,-30 h=-10.198657 t=loamy_dirt",
+      "-30,-30 h=-10.198711 t=loamy_dirt",
       "30,30 h=-10.173647 t=loamy_dirt",
       "-55,40 h=-3.644531 t=loamy_dirt",
-      "48,-52 h=-2.991014 t=loamy_dirt"
+      "48,-52 h=-2.933121 t=loamy_dirt"
     ]
   },
   "over_the_top": {
-    "hash": "346da8bcafab5161",
+    "hash": "8fe085ee9f240318",
     "spots": [
       "0,0 h=20.000000 t=loamy_dirt",
       "-30,-30 h=9.554624 t=loamy_dirt",
@@ -150,17 +150,17 @@
     ]
   },
   "prairie_rumble": {
-    "hash": "6d03a885cd49fded",
+    "hash": "0b84f30e128bb600",
     "spots": [
       "0,0 h=-7.258825 t=weedy_grass",
-      "-30,-30 h=-9.967803 t=grass",
+      "-30,-30 h=-9.968109 t=grass",
       "30,30 h=-9.518124 t=mud",
       "-55,40 h=-6.466681 t=loamy_dirt",
       "48,-52 h=-5.229708 t=loamy_dirt"
     ]
   },
   "quarry_run": {
-    "hash": "ae1a0aaded9135b6",
+    "hash": "2e0971799ae237c8",
     "spots": [
       "0,0 h=-1.400000 t=water",
       "-30,-30 h=-0.522240 t=rocky",
@@ -170,7 +170,7 @@
     ]
   },
   "rattlesnake_ridge": {
-    "hash": "cf4ade9d52c44532",
+    "hash": "2b07fa368b56084a",
     "spots": [
       "0,0 h=13.000000 t=packed_dirt",
       "-30,-30 h=1.757773 t=packed_dirt",
@@ -180,7 +180,7 @@
     ]
   },
   "rock_ridge": {
-    "hash": "1d4bf01e154f45e8",
+    "hash": "6f3c8bbe36316231",
     "spots": [
       "0,0 h=0.000000 t=grass",
       "-30,-30 h=-0.375000 t=grass",
@@ -190,7 +190,7 @@
     ]
   },
   "slingshot_speedway": {
-    "hash": "00205d236ec1c143",
+    "hash": "19d9fc73f64b8ff9",
     "spots": [
       "0,0 h=-6.000000 t=asphalt",
       "-30,-30 h=-3.347804 t=grass",
@@ -200,7 +200,7 @@
     ]
   },
   "surfs_up": {
-    "hash": "a0ee0469d07aa919",
+    "hash": "6b130ec0af700a03",
     "spots": [
       "0,0 h=0.000000 t=packed_dirt",
       "-30,-30 h=-1.326246 t=water",
@@ -210,7 +210,7 @@
     ]
   },
   "switchback": {
-    "hash": "57b2e58e2e086e61",
+    "hash": "30def37f339547e7",
     "spots": [
       "0,0 h=0.000000 t=asphalt",
       "-30,-30 h=1.189173 t=grass",
@@ -220,7 +220,7 @@
     ]
   },
   "the_road": {
-    "hash": "057427276c6b21d4",
+    "hash": "3e80da88f9d65cb9",
     "spots": [
       "0,0 h=2.681864 t=grass",
       "-30,-30 h=-3.505014 t=asphalt",
@@ -230,7 +230,7 @@
     ]
   },
   "toro_bravo": {
-    "hash": "8e02b560c25b3b01",
+    "hash": "fad5162bc7e2c36d",
     "spots": [
       "0,0 h=-0.480230 t=weedy_grass",
       "-30,-30 h=-0.012241 t=packed_dirt",

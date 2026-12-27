@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "id": "the_road",
   "packId": "onroad_pack_1",
   "hidden": false,
@@ -11,7 +11,13 @@
   "borderWall": {
     "enabled": true,
     "thickness": 2,
-    "height": 12
+    "height": 12,
+    "style": "plain",
+    "colors": [
+      "red",
+      "white",
+      "blue"
+    ]
   },
   "name": "The Road",
   "image": "the_road.jpg",
@@ -32,6 +38,33 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "terrain": {
+      "palette": [
+        "asphalt",
+        "packed_dirt"
+      ],
+      "cells": "eJzt2ttW2zAQQNG2///RBcIlEFvWbUZhae/H1gjmLEdO7PwBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALjyt83qP/f3aAwrdqMJfaW+Mjey1IciIkv9U1xlpb/EVlb6Jr6y0i9yMm9fOi3z3qUzM29cOjnzrqXzM28ZekXmDUsvyrxb6GWZNyu9svNGoZdm3if04szbhF6deZPQqyO/Wt0gw+rGb1ZHiBcZROgvQwX+HepqHTnjExgZ/bjyQ2qhX4xWfozdu4FMH+2ZdI993rR7qx6Z49l1Dt1aua509xTPbyDz/Etu1wS/QvemEfPmpnPV55c/sM5J8+4Yes24OidNu13oVcPqnDTrZqGrR53eQufHUUNy7BS6atKgHjpPu20q9LvrOUuZo0KPrfqMLucsZx5MonPSncxtQl+MeZ15rInODY/1hL5WnLIu81AUnZO+D6Bzw1dcdL6yvPMmoQtD1md2Ql/SOcf5kC2ZbRxXdM4xqbON48ITdF736CyRzjlOZ2zLrPMFnXM0di79hwthwTN03uGE1jmHzjl0zqFzDp1zxHduOUTnzs5dR+3U+fjfWztXHqdz9f2l6rV1nt35+MCjQ3Ue6HyW+eDYbTuXCg21Oz5Y5+7OTXdRde7t3Ha3WufOzm2PBTbIvKrzt+N1Phq9+wTdunP7t7t6u53/gM5dnRvW0rm/c8taG3Vu/pbzRZXG1XTu69y62j6dq9PUVKnPvF/nxgtX+7mu882E01nnGuOnc+mtiM6fGqo0fyLX+U5+5j07194vLhzQmHnTzpXPmc4Pac28beea56bn0Zoz79v5eOCqU74j886dX4zdvdd5gkKyclCdWxRbFs9bnRsMbA861xvZhXWuNnSx07lWb2admwy+d9O5TnBmnW9GP4noXGX4A5/ONcY/V+tcYTyzzhUmZNb52ozMOl/qzqxzizmZdb4wKbOPg2WzMutcNC2zziXzMutcMDGzzudmZtb51NTMOp/pz6xzg8mZdT42O7POh6Zn1vnI/Mw6HwjIrPOjiMw6P1iSeb/OIZl1/mkgs84NYjLr/ENQ5t51c4ZeICizzt9FZe5dOWHkJcIy63wvLnPf0uEDLxKXWed7gVcrne9EviuQ+UvkxUrnL6Evbp0/he6hMn+KfW3L/CH2pa3zh+CXtswfgk85md9Fv7JlvgnfQWW+Cd9BZX6TsIPK/CphB1X5VcoOun3l2s4xv2d81V/EhSqJzElUTiJzFpGzqJxGYwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD78B5V0OkA="
+    },
+    "roughness": {
+      "palette": [
+        0.02,
+        0.04,
+        0.06,
+        0.08,
+        0.1
+      ],
+      "cells": "eJzt1UEKwzAMBMDKVv//5W5KyAsSTMwMPgifxCKkDwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMA9qkbeGPOUsqpWd7Wbmt0Jt/t7yYeo7zUS76yMdGSOD/96dV97OVLusbqL3WVjSPl5lcNnPzzPEgYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAeKsfbgsA8A=="
+    },
+    "slowZone": {
+      "palette": [
+        {
+          "slowStrength": 5
+        }
+      ],
+      "cells": "eJzt0EsKgDAMQEF7/0urIPitVqpRdGaZZBFeAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAZKT39wU+kTtnhvX98Xd/5MHXBCfuGzvmOR3uKjJ03Uu4uOWXWclJzMde50qpn2hgJXS0TVeeL6RxE5TAahxE5jMZxRA6jMQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwei10HQFj"
+    }
   },
   "features": [
     {
@@ -141,88 +174,6 @@
       "heightAtMin": 0,
       "heightAtMax": 2,
       "color": "tex:diamond_plate"
-    },
-    {
-      "type": "terrainPath",
-      "points": [
-        {
-          "x": -34.34,
-          "z": -68.32
-        },
-        {
-          "x": -55.34,
-          "z": -65.94
-        },
-        {
-          "x": -67.65,
-          "z": -47.88
-        },
-        {
-          "x": -68.38933151959061,
-          "z": 1.5703911535797825
-        },
-        {
-          "x": -44.912358689725906,
-          "z": 2.888699749621719
-        },
-        {
-          "x": -41.619782692455665,
-          "z": -33.167038044671884
-        },
-        {
-          "x": -18.21,
-          "z": -33.55
-        },
-        {
-          "x": -17.48,
-          "z": 10.51
-        },
-        {
-          "x": -61.8,
-          "z": 54.84
-        },
-        {
-          "x": -56.67,
-          "z": 65.05
-        },
-        {
-          "x": -40.47,
-          "z": 64.97
-        },
-        {
-          "x": 22.552205689071176,
-          "z": -5.995056318255994
-        },
-        {
-          "x": 32.37642663445927,
-          "z": 0.28621544187787507
-        },
-        {
-          "x": 29.83,
-          "z": 57.95
-        },
-        {
-          "x": 62.64,
-          "z": 58.51
-        },
-        {
-          "x": 65.11010326698509,
-          "z": -27.011257605932293
-        },
-        {
-          "x": 51.9,
-          "z": -54.12
-        },
-        {
-          "x": 20.73,
-          "z": -69.83
-        }
-      ],
-      "width": 22,
-      "blendWidth": 0,
-      "cornerRadius": 12,
-      "closed": true,
-      "terrainType": "asphalt"
     },
     {
       "type": "polyWall",
@@ -784,18 +735,6 @@
       "height": 2
     },
     {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -1.1087453030148446,
-      "centerZ": -55.62587863038889,
-      "terrainType": "packed_dirt",
-      "roughness": 0.1,
-      "width": 25.5,
-      "depth": 3,
-      "rotation": 0,
-      "blendWidth": 0
-    },
-    {
       "type": "model",
       "model": "flag_stand",
       "x": -22.34931414279614,
@@ -803,18 +742,6 @@
       "color": "white",
       "scale": 1.5,
       "heading": 3.141592653589793
-    },
-    {
-      "type": "terrain",
-      "shape": "circle",
-      "centerX": -15.840132222716301,
-      "centerZ": -53.59440710292658,
-      "terrainType": "packed_dirt",
-      "roughness": 0.1,
-      "width": 14.5,
-      "depth": 3,
-      "rotation": 154,
-      "blendWidth": 0
     },
     {
       "type": "checkpoint",
@@ -1441,41 +1368,6 @@
       "scale": 1,
       "heightOffset": 0,
       "width": 10
-    },
-    {
-      "type": "actionZone",
-      "zoneType": "slowZone",
-      "shape": "polygon",
-      "x": 45.96401850368409,
-      "z": 62.92285921826104,
-      "radius": 15,
-      "points": [
-        {
-          "x": 24.273010498008162,
-          "z": 55.73021610331251
-        },
-        {
-          "x": 44.2669508689084,
-          "z": 62.74001239344268
-        },
-        {
-          "x": 66.95452358449202,
-          "z": 57.374481597704914
-        },
-        {
-          "x": 67.92265922302309,
-          "z": 64.85025838959626
-        },
-        {
-          "x": 45.70298306505262,
-          "z": 71.24737401137024
-        },
-        {
-          "x": 26.663983782620235,
-          "z": 65.59481281413963
-        }
-      ],
-      "slowStrength": 5
     }
   ]
 }
