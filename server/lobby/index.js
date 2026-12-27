@@ -24,7 +24,7 @@
 //              obs: [{ i, x, y, z, qx, qy, qz, qw }] }   knocked-loose obstacles, by build index
 //            { type: 'event', event: 'raceStart'|'startLine'|'checkpoint'|'lap'|'finish'
 //                             |'pickupSpawn'|'pickup', …, t }
-//            { type: 'results', rows: [{ id, name, position, timeMs, dnf, bestLapMs }] }
+//            { type: 'results', rows: [{ id, name, position, timeMs, dnf, bestLapMs, jokerPenaltyMs }] }
 // IPC to the parent: { type: 'ready' | 'heartbeat' | 'result' | 'error', … }.
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -129,7 +129,7 @@ const race = await m.createRace({
   events: {
     onRaceStart: () => pendingEvents.push({ event: 'raceStart' }),
     onStartLine: (td) => pendingEvents.push({ event: 'startLine', id: td.id }),
-    onCheckpoint: (td, index, count) => pendingEvents.push({ event: 'checkpoint', id: td.id, index, count }),
+    onCheckpoint: (td, index, count, _pos, jokerGate) => pendingEvents.push({ event: 'checkpoint', id: td.id, index, count, jokerGate }),
     onLap: (td, lap, lapTimeMs) => pendingEvents.push({ event: 'lap', id: td.id, lap, lapTimeMs }),
     onFinish: (td, timeMs) => pendingEvents.push({ event: 'finish', id: td.id, timeMs }),
     // `kind`, not `type`: event fields are spread into the message, whose own
@@ -326,6 +326,7 @@ function resultRows() {
     timeMs: td.gameState.raceFinished ? td.gameState.totalRaceTime : null,
     dnf: !td.gameState.raceFinished || td.gameState.totalRaceTime == null,
     bestLapMs: td.gameState.fastestLap,
+    jokerPenaltyMs: td.gameState.jokerPenaltyMs,
   }));
 }
 

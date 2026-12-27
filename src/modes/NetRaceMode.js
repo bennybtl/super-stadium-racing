@@ -79,6 +79,7 @@ export class NetRaceMode extends DriveMode {
       checkpointManager.rebuild();
     }
     const { maxCheckpointNumber } = this.getStartFinishInfo(currentTrack);
+    checkpointManager.playerId = selfId;
     // Everyone's first gate is the start/finish line.
     checkpointManager.updatePlayerCheckpointHighlight(maxCheckpointNumber > 0 ? maxCheckpointNumber - 1 : 0);
 
@@ -109,6 +110,7 @@ export class NetRaceMode extends DriveMode {
       lap: r.lap,
       totalLaps: laps,
       boosts: r.boosts ?? 0,
+      jokerDone: checkpointManager.isJokerDone(r.id),
       boostActive: r.truck.state.boostActive,
       finished: r.finished,
     })), laps);
@@ -167,6 +169,8 @@ export class NetRaceMode extends DriveMode {
           uiManager.showRaceTimer();
           return;
         }
+        // The server runs the gates; mirror every truck's spent joker for the HUD.
+        if (e.event === 'checkpoint' && e.jokerGate != null) checkpointManager.markJokerUsed(e.jokerGate, e.id);
         if (e.id !== selfId) return;
         if (e.event === 'startLine') {
           checkpointManager.updatePlayerCheckpointHighlight(0);
@@ -202,6 +206,7 @@ export class NetRaceMode extends DriveMode {
               totalRaceTimeMs: row.timeMs,
               fastestLapMs: row.bestLapMs,
               dnf: row.dnf,
+              jokerPenaltyMs: row.jokerPenaltyMs,
               vehicleKey: r?.truck.vehicleDef?.id ?? null,
               color: c ? [c.r, c.g, c.b] : null,
             };

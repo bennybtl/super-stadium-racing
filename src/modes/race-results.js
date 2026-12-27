@@ -32,6 +32,7 @@ export function buildRaceResultRows(finishOrder, trucks) {
       totalRaceTimeMs: td.gameState.totalRaceTime,
       fastestLapMs:    td.gameState.fastestLap,
       dnf:             td.gameState.totalRaceTime == null,
+      jokerPenaltyMs:  td.gameState.jokerPenaltyMs ?? 0,
       ...identityOf(td),
     })),
     ...dnfTrucks.map((td, idx) => ({

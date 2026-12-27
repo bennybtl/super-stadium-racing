@@ -64,6 +64,7 @@ const tableRows = computed(() => {
     name: r.name,
     isPlayer: r.isPlayer,
     dnf: r.dnf,
+    jokerPenaltyMs: r.jokerPenaltyMs,
     values: {
       time: formatTime(r.totalRaceTimeMs),
       gap: r.dnf || winnerMs == null || r.totalRaceTimeMs == null ? '—' : formatGap(r.totalRaceTimeMs - winnerMs),

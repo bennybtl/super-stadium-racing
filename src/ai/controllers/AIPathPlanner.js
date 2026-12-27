@@ -185,10 +185,11 @@ export class AIPathPlanner {
   /**
    * Roll this lap's route. Called as each lap begins: every junction rolls its
    * branch weights against staying on the main line, and the Joker branch is in
-   * that pool only until it has been driven. The racing line is re-baked from
-   * where the truck is, so each lap can differ.
+   * that pool only until it has been driven — on the last lap an unused Joker is
+   * taken for certain. The racing line is re-baked from where the truck is, so
+   * each lap can differ.
    */
-  beginLap(truckId) {
+  beginLap(truckId, isLastLap = false) {
     const d = this.driver;
     const jokerUsed = d.checkpointManager?.hasUsedJoker(truckId) ?? false;
     if (d._usingTelemetry || d.path.length === 0) return;
@@ -196,6 +197,7 @@ export class AIPathPlanner {
     if (!aiPath?.branches?.length) return;
 
     d.jokerAllowed = !jokerUsed && this.hasJokerBranch();
+    d.jokerForced = d.jokerAllowed && isLastLap;
     const from = d.path[d.currentPathIndex];
     this.calculateFullPath({ x: from.x, z: from.z, heading: from.heading });
   }
@@ -262,7 +264,8 @@ export class AIPathPlanner {
     let i = 0;
     while (i < mainNodes.length) {
       pushNode(mainNodes[i]);
-      const branch = this._rollBranch(usable.filter(b => b.fromMainIndex === i));
+      const here = usable.filter(b => b.fromMainIndex === i);
+      const branch = (d.jokerForced && here.find(b => b.joker)) || this._rollBranch(here);
       if (branch) {
         if (branch.joker) tookJoker = true;
         branch.points.forEach(pushNode);

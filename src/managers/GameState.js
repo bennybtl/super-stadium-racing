@@ -1,3 +1,6 @@
+/** Added to a truck's race time when it finishes without taking the track's joker. */
+export const JOKER_PENALTY_MS = 30_000;
+
 /**
  * GameState - Centralized game state management
  */
@@ -11,6 +14,7 @@ export class GameState {
     this.lapTimes = []; // Array of lap times in milliseconds
     this.raceFinished = false;
     this.totalRaceTime = 0;
+    this.jokerPenaltyMs = 0; // included in totalRaceTime
     this.fastestLap = null; // ms, or null if no laps completed
   }
 
@@ -33,9 +37,11 @@ export class GameState {
     return this.lapCount;
   }
 
-  finishRace(totalTime) {
+  /** `totalTime` includes the penalty; null = did not finish. */
+  finishRace(totalTime, jokerPenaltyMs = 0) {
     this.raceFinished = true;
     this.totalRaceTime = totalTime ?? null;
+    this.jokerPenaltyMs = jokerPenaltyMs;
   }
 
   reset() {
@@ -46,6 +52,7 @@ export class GameState {
     this.lapTimes = [];
     this.raceFinished = false;
     this.totalRaceTime = 0;
+    this.jokerPenaltyMs = 0;
     this.fastestLap = null;
   }
 

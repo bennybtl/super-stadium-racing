@@ -145,6 +145,7 @@ export class RaceMode extends DriveMode {
       events: this._simEvents(),
       seed: r.seed,
     });
+    checkpointManager.playerId = r.playerTruckData.id;
     checkpointManager.updatePlayerCheckpointHighlight(r.playerTruckData.gameState.lastCheckpointPassed);
 
     // Fireworks are presentation; the sim applies the other zone types.
@@ -405,6 +406,7 @@ export class RaceMode extends DriveMode {
         lap: td.gameState.lapCount,
         totalLaps: r.totalLaps,
         boosts: td.gameState.boostCount,
+        jokerDone: r.checkpointManager.isJokerDone(td.id),
         boostActive: td.truck.state.boostActive,
         finished: td.gameState.raceFinished,
       })),
@@ -556,11 +558,12 @@ export class RaceMode extends DriveMode {
         recordCheckpoint(r().maxCheckpointNumber, pos);
       },
 
-      onCheckpoint: (td, index, count, pos) => {
+      onCheckpoint: (td, index, count, pos, jokerGate) => {
         if (!td.isPlayer) return;
         recordCheckpoint(index, pos);
         r().checkpointManager.updatePlayerCheckpointHighlight(td.gameState.lastCheckpointPassed);
         r().uiManager.updateCheckpoints(count);
+        if (jokerGate != null) this.floatingText.spawn('Joker!', td.truck.mesh.position, '#FFD700');
       },
 
       onLap: (td, lapCount, lapTime) => {
@@ -570,7 +573,12 @@ export class RaceMode extends DriveMode {
           return;
         }
         // Air horn as the player starts the last lap.
-        if (lapCount === totalLaps - 1) td.truck.audioController?.playLastLapAirhorn();
+        if (lapCount === totalLaps - 1) {
+          td.truck.audioController?.playLastLapAirhorn();
+          if (checkpointManager.isJokerDone(td.id) === false) {
+            this.floatingText.spawn('Take the joker!', td.truck.mesh.position, '#FFD700');
+          }
+        }
         if (lapCount >= totalLaps) checkpointManager.clearPlayerCheckpointHighlight();
         else checkpointManager.updatePlayerCheckpointHighlight(td.gameState.lastCheckpointPassed);
         uiManager.updateLaps(lapCount, totalLaps);
