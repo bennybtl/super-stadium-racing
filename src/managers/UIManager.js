@@ -30,6 +30,9 @@ export class UIManager {
   }
   hideCountdown()                    { this._race.countdownVisible = false; }
 
+  /** Explain the joker; `onClose` runs once the player dismisses it. */
+  showJokerIntro(onClose)            { this._race.showJokerIntro(onClose); }
+
   showOutOfBoundsCountdown(secondsRemaining) {
     this._race.oobCountdownSeconds = Math.max(0, Math.ceil(secondsRemaining));
     this._race.oobCountdownVisible = true;
@@ -57,6 +60,7 @@ export class UIManager {
     this._race.visible          = false;
     this._race.timerVisible     = false;
     this._race.countdownVisible = false;
+    this._race.cancelJokerIntro();
     this._race.oobCountdownVisible = false;
     this._race.oobCountdownSeconds = 0;
     this._race.telemetryRecording = false;

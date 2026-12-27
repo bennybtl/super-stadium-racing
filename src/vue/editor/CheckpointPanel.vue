@@ -75,7 +75,7 @@
       />
     </label>
     <div class="ed-hint">
-      A branch off the previous checkpoint that's never required — the driver only has to take it once, on any lap, over the whole race.
+      An alternative to the previous checkpoint that every driver must take once per race, on any lap — finishing without it adds 30 seconds. The route can be shorter or longer. On other laps they take the previous checkpoint.
     </div>
 
     <hr class="ed-divider" />

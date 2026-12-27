@@ -73,6 +73,7 @@ export class HotLapTracker {
       this.ghostTruckType = best.truckType;
     }
 
+    this.checkpointManager.playerId = this.truckId;
     this.lapCount = 0;
     this.hasStarted = false;
     this.checkpointCount = 0;
@@ -97,6 +98,7 @@ export class HotLapTracker {
     this.lastCheckpointPassed = this.maxCheckpoint > 0 ? this.maxCheckpoint - 1 : 0;
     this.recorder.reset();
     this.checkpointManager.resetForTruck(this.truckId);
+    this.checkpointManager.resetJokersForTruck(this.truckId);
     if (this.maxCheckpoint > 0) {
       this.checkpointManager.updatePlayerCheckpointHighlight(this.lastCheckpointPassed);
     }
@@ -161,6 +163,8 @@ export class HotLapTracker {
     this.checkpointCount = 0;
     this.lastCheckpointPassed = 0;
     this.checkpointManager.resetForTruck(this.truckId);
+    // Each hot lap stands alone, so the joker is open again on every one.
+    this.checkpointManager.resetJokersForTruck(this.truckId);
     this.checkpointManager.updatePlayerCheckpointHighlight(0);
     this.uiManager.updateCheckpoints(0);
 

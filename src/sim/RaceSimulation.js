@@ -4,6 +4,7 @@ import {
 } from "./race-rules.js";
 import { stepRubberBandMultiplier } from "../ai/RubberBand.js";
 import { rngStream } from "./rng.js";
+import { JOKER_PENALTY_MS } from "../managers/GameState.js";
 
 /**
  * RaceSimulation — the rules-and-physics side of a race, with no UI, audio,
@@ -20,9 +21,10 @@ import { rngStream } from "./rng.js";
  * (all optional), fired synchronously inside step()/reset():
  *   onRaceStart()                          race clock started
  *   onStartLine(td, pos)                   a truck crossed start/finish to begin lap 1
- *   onCheckpoint(td, index, count, pos)    mid-lap gate passed
+ *   onCheckpoint(td, index, count, pos, jokerGate)  gate passed; jokerGate is set
+ *                                          when it spent the truck's joker
  *   onLap(td, lapCount, lapTime)           lap completed (ms)
- *   onFinish(td, totalTime)                truck finished (ms)
+ *   onFinish(td, totalTime)                truck finished (ms, joker penalty included)
  *   onOutOfBounds(td, remainingSec|null)   countdown tick (null = not counting)
  *   onPickupSpawn({ id, x, z, type, value })  a pickup appeared
  *   onPickup(td, type, value, id)          a truck collected one (nitro already granted)
@@ -114,7 +116,7 @@ export class RaceSimulation {
     this.clockMs = 0;
     this.started = false;
     this.startMs = null;
-    this.finishOrder = [];     // truckData entries in finish order
+    this.finishOrder = [];     // truckData entries by race time, penalties included
     this.dnfDeadlineMs = null; // clock time the DNF grace ends (set on first finish)
     this.ended = false;
     this._aiGripSampleElapsedMs = 0;
@@ -445,14 +447,14 @@ export class RaceSimulation {
       checkpointManager.resetJokersForTruck(td.id);
       // Notify the AI driver so it recalculates its path toward checkpoint #1.
       if (!td.isPlayer && truck.driver) truck.driver.onCheckpointPassed(maxCheckpointNumber, pos);
-      if (!td.isPlayer && truck.driver) truck.driver.beginLap(td.id);
+      if (!td.isPlayer && truck.driver) truck.driver.beginLap(td.id, totalLaps === 1);
       this._emit('onStartLine', td, pos);
       return;
     }
 
     const newCount = td.gameState.incrementCheckpoint(result.index);
     if (!td.isPlayer && truck.driver) truck.driver.onCheckpointPassed(result.index, pos);
-    this._emit('onCheckpoint', td, result.index, newCount, pos);
+    this._emit('onCheckpoint', td, result.index, newCount, pos, result.jokerGate);
 
     if (newCount !== checkpointManager.getTotalCheckpoints()) return;
 
@@ -468,14 +470,17 @@ export class RaceSimulation {
     this._emit('onLap', td, lapCount, lapTime);
 
     if (lapCount < totalLaps) {
-      if (!td.isPlayer && truck.driver) truck.driver.beginLap(td.id);
+      if (!td.isPlayer && truck.driver) truck.driver.beginLap(td.id, lapCount === totalLaps - 1);
       return;
     }
 
     // -- Race finished for this truck --
-    const totalTime = this.clockMs - this.startMs;
-    td.gameState.finishRace(totalTime);
-    this.finishOrder.push(td);
+    const jokerPenaltyMs = checkpointManager.isJokerDone(td.id) === false ? JOKER_PENALTY_MS : 0;
+    const totalTime = this.clockMs - this.startMs + jokerPenaltyMs;
+    td.gameState.finishRace(totalTime, jokerPenaltyMs);
+    // Slot in ahead of anyone whose penalty puts them behind this truck.
+    const behind = this.finishOrder.findIndex(o => o.gameState.totalRaceTime > totalTime);
+    this.finishOrder.splice(behind === -1 ? this.finishOrder.length : behind, 0, td);
 
     // Stop the AI driver issuing further steering inputs.
     if (!td.isPlayer && truck.driver) truck.driver.paused = true;

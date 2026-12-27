@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { Vector3 } from '@babylonjs/core';
 import { RaceSimulation, DNF_GRACE_MS, NO_INPUT } from '../src/sim/RaceSimulation.js';
-import { GameState } from '../src/managers/GameState.js';
+import { GameState, JOKER_PENALTY_MS } from '../src/managers/GameState.js';
 
 const DT = 1 / 60;
 const GATES = 3; // checkpoints 1..3, 3 is start/finish
@@ -40,6 +40,7 @@ function makeCheckpoints() {
     },
     resetForTruck() {},
     resetJokersForTruck() {},
+    isJokerDone: () => null,
     getTotalCheckpoints: () => GATES,
   };
 }
@@ -153,6 +154,22 @@ describe('RaceSimulation', () => {
     expect(sim.finishOrder.map(td => td.id)).toEqual(['ai1', 'player']);
     expect(player.gameState.raceFinished).toBe(true);
     expect(player.gameState.totalRaceTime).toBeNull();
+  });
+
+  it('penalises finishing without the joker, and ranks by the penalised time', () => {
+    const player = makeTruckData('player', true);
+    const ai = makeTruckData('ai1');
+    const { sim, checkpoints } = makeSim([player, ai]);
+    checkpoints.isJokerDone = (id) => id === 'ai1';
+
+    runLaps(sim, checkpoints, 'player', 2);
+    expect(player.gameState.jokerPenaltyMs).toBe(JOKER_PENALTY_MS);
+    expect(player.gameState.totalRaceTime).toBeCloseTo(6 * DT * 1000 + JOKER_PENALTY_MS, 6);
+
+    runLaps(sim, checkpoints, 'ai1', 2); // crosses the line second, well inside the penalty
+    expect(ai.gameState.jokerPenaltyMs).toBe(0);
+    expect(sim.finishOrder.map(td => td.id)).toEqual(['ai1', 'player']);
+    expect(sim.ended).toBe(true);
   });
 
   it('grants a collected nitro and announces pickups', () => {

@@ -11,6 +11,7 @@
     <SingleRaceOverlay />
     <ChampionshipPodium />
     <RaceHUD />
+    <JokerIntro />
     <DebugPanel />
     <VehicleDebugOverlay />
     <!-- Editor property panels (each self-gates on selectedType). Mounted only
@@ -51,6 +52,7 @@ import LoadingOverlay     from './LoadingOverlay.vue';
 import SingleRaceOverlay  from './SingleRaceOverlay.vue';
 import ChampionshipPodium from './ChampionshipPodium.vue';
 import RaceHUD            from './RaceHUD.vue';
+import JokerIntro         from './JokerIntro.vue';
 import DebugPanel         from './DebugPanel.vue';
 import VehicleDebugOverlay from './VehicleDebugOverlay.vue';
 // Editor UI is split out of the main bundle: players who never open the

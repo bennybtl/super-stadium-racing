@@ -27,6 +27,7 @@
         <td class="px-3 py-1.5" :class="row.dnf ? 'text-slate-400' : 'text-white'">
           {{ row.name }}
           <span v-if="row.dnf" class="ml-2 text-base text-[#ff6b6b]">DNF</span>
+          <span v-else-if="row.jokerPenaltyMs" class="ml-2 text-base text-[#ffd700]">+{{ row.jokerPenaltyMs / 1000 }}s no joker</span>
         </td>
         <td
           v-for="col in columns"
@@ -53,7 +54,7 @@
 defineProps({
   // [{ key, label, align?: 'left' | 'right' }]
   columns: { type: Array, required: true },
-  // [{ id, position, name, isPlayer, dnf, values: { [col.key]: string } }]
+  // [{ id, position, name, isPlayer, dnf, jokerPenaltyMs?, values: { [col.key]: string } }]
   rows: { type: Array, required: true },
   startDelayMs: { type: Number, default: 2900 },
   staggerMs: { type: Number, default: 80 },

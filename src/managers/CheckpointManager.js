@@ -32,17 +32,18 @@ export class CheckpointManager {
     this._maxCheckpointNumber = 0;
     this._activeCheckpointNumber = null;
     // Joker gates a truck has already driven through this race. Unlike
-    // `passedBy` this survives lap resets, so each joker is a one-time option.
+    // `passedBy` this survives lap resets, so each joker counts only once.
     this._jokerUsed = new Map(); // feature -> Set<truckId>
+    // Truck the highlight and arrow are for: joker gates it has used stay dark.
+    this.playerId = null;
   }
 
   createCheckpoints(reverse = false) {
     // Collect checkpoints in track order and group them into sequential steps.
     // Consecutive checkpoints flagged `alternative` (or `jokerLap`) share the
     // previous step — passing any gate of a step advances the lap ("one or
-    // the other"). A `jokerLap` gate is a branch that never has to be taken —
-    // the normal gate it shares a step with is always available too — so it
-    // only needs to be driven through once, on any lap, over the whole race.
+    // the other"). A `jokerLap` gate counts once per race for each truck, on
+    // any lap; finishing without it costs JOKER_PENALTY_MS (RaceSimulation).
     const cpFeatures = this.track.features.filter(f => f.type === "checkpoint");
     const groups = CheckpointManager.groupIntoSteps(cpFeatures);
 
@@ -95,7 +96,8 @@ export class CheckpointManager {
 
   /**
    * Check if truck has passed through any checkpoint
-   * Returns: { passed: boolean, index: number } or null
+   * Returns: { passed: boolean, index: number, jokerGate?: number } or null
+   * (jokerGate: which gate, for markJokerUsed, when it was a joker)
    * truckId: unique identifier for the truck (to track individually)
    */
   update(truckPosition, truckVelocity, lastCheckpointPassed, truckId = 'default') {
@@ -113,7 +115,7 @@ export class CheckpointManager {
 
       // A joker gate can only be taken once per race; after that the lap must
       // go through its sibling.
-      if (feature.jokerLap && this._jokerUsed.get(feature)?.has(truckId)) continue;
+      if (this._isJokerSpent(feature, truckId)) continue;
       
       // Skip if not the next checkpoint in sequence (if numbered)
       if (feature.checkpointNumber !== null) {
@@ -141,13 +143,17 @@ export class CheckpointManager {
       const velocityDotForward = truckVelocity.x * forwardX + truckVelocity.z * forwardZ;
       
       // Trigger only if truck is within width, crosses the line, AND moving in correct direction
-      if (perpDist < feature.width / 2 + PASS_MARGIN && Math.abs(forwardDist) < 2 && velocityDotForward > 0) {
+      // Where a joker shares the step, stay strictly between the posts: the margin
+      // would let one route score the other's gate as it goes by.
+      const margin = this._stepHasJoker(feature.checkpointNumber) ? 0 : PASS_MARGIN;
+      if (perpDist < feature.width / 2 + margin && Math.abs(forwardDist) < 2 && velocityDotForward > 0) {
         feature.passedBy.add(truckId);
-        if (feature.jokerLap) {
-          if (!this._jokerUsed.has(feature)) this._jokerUsed.set(feature, new Set());
-          this._jokerUsed.get(feature).add(truckId);
+        const result = { passed: true, index: feature.checkpointNumber };
+        if (this._isJoker(feature)) {
+          this.markJokerUsed(i, truckId);
+          result.jokerGate = i;
         }
-        return { passed: true, index: feature.checkpointNumber };
+        return result;
       }
     }
     
@@ -173,6 +179,33 @@ export class CheckpointManager {
   rebuild() {
     this.dispose();
     this.createCheckpoints(this._reverse ?? false);
+  }
+
+  /** A joker gate needs a normal gate before it in its step; the track's first gate can't be one. */
+  _isJoker(feature) {
+    return !!feature.jokerLap && feature._altIndex > 0;
+  }
+
+  _stepHasJoker(step) {
+    return this.checkpointMeshes.some(({ feature }) => feature.checkpointNumber === step && this._isJoker(feature));
+  }
+
+  _isJokerSpent(feature, truckId) {
+    return this._isJoker(feature) && !!this._jokerUsed.get(feature)?.has(truckId);
+  }
+
+  /** Spend a joker gate for a truck. Online clients call this from server events. */
+  markJokerUsed(gateIndex, truckId) {
+    const feature = this.checkpointMeshes[gateIndex]?.feature;
+    if (!feature) return;
+    if (!this._jokerUsed.has(feature)) this._jokerUsed.set(feature, new Set());
+    this._jokerUsed.get(feature).add(truckId);
+  }
+
+  /** Whether this truck has taken its joker this race; null on a track without one. */
+  isJokerDone(truckId) {
+    if (!this.checkpointMeshes.some(cp => this._isJoker(cp.feature))) return null;
+    return this.hasUsedJoker(truckId);
   }
 
   /** Whether this truck has driven any joker gate this race. */
@@ -229,7 +262,7 @@ export class CheckpointManager {
     let best = null;
     let bestDistSq = Infinity;
     for (const checkpoint of this.checkpointMeshes) {
-      if (checkpoint.feature.checkpointNumber !== this._activeCheckpointNumber) continue;
+      if (!this._isPlayerTarget(checkpoint.feature)) continue;
       const position = checkpoint.container.position;
       if (!fromPosition) return position;
 
@@ -287,10 +320,14 @@ export class CheckpointManager {
 
   _applyActiveCheckpointHighlight() {
     for (const checkpoint of this.checkpointMeshes) {
-      checkpoint.setActive(
-        this._activeCheckpointNumber !== null &&
-        checkpoint.feature.checkpointNumber === this._activeCheckpointNumber
-      );
+      checkpoint.setActive(this._isPlayerTarget(checkpoint.feature));
     }
+  }
+
+  /** Whether driving through this gate now would count for the player. */
+  _isPlayerTarget(feature) {
+    return this._activeCheckpointNumber !== null
+      && feature.checkpointNumber === this._activeCheckpointNumber
+      && !this._isJokerSpent(feature, this.playerId);
   }
 }

@@ -60,6 +60,20 @@
              {{ truck.boosts }}
             </div>
           </div>
+
+          <template v-if="hasJokers">
+            <div class="flex h-full items-center justify-end text-right font-mono text-[10px] font-black uppercase tracking-[0.28em] text-[#d2cbc3] leading-none">
+              Joker
+            </div>
+            <div
+              v-for="(truck, index) in race.truckStatus"
+              :key="`joker-${truck.id ?? index}`"
+              class="text-center font-mono tabular-nums"
+              :class="jokerClass(truck)"
+            >
+              {{ jokerLabel(truck) }}
+            </div>
+          </template>
         </div>
         <div v-if="race.hotLapMode && race.visible" class="z-[1200] flex flex-col items-end gap-2 pointer-events-none mx-6">
           <div class="">
@@ -107,6 +121,7 @@
 
 <script setup>
 import { computed } from 'vue';
+import { JOKER_PENALTY_MS } from '../managers/GameState.js';
 import { useRaceStore } from './store.js';
 import { formatLapTime as formatMs } from './formatTime.js';
 
@@ -115,6 +130,21 @@ const race = useRaceStore();
 const gridStyle = computed(() => ({
   gridTemplateColumns: `3.75rem repeat(${Math.max(1, race.truckStatus.length)}, minmax(0, 1fr))`,
 }));
+
+// Null on a track without a joker gate.
+const hasJokers = computed(() => race.truckStatus.some(t => t.jokerDone != null));
+
+function jokerLabel(truck) {
+  if (truck.jokerDone) return 'Done';
+  return truck.finished ? `+${JOKER_PENALTY_MS / 1000}s` : 'Due';
+}
+
+/** Gold while the joker is still to do, flashing red once it's the last lap. */
+function jokerClass(truck) {
+  if (truck.jokerDone) return 'text-white/40';
+  if (truck.finished) return 'text-[#ff6b6b]';
+  return truck.lap === truck.totalLaps - 1 ? 'animate-pulse text-[#ff6b6b]' : 'text-[#ffd700]';
+}
 
 const formattedTime = computed(() => formatMs(race.timerMs));
 

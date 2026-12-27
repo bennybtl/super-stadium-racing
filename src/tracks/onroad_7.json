@@ -720,7 +720,29 @@
           "z": -57.61
         }
       ],
-      "branches": []
+      "branches": [
+        {
+          "id": "branch_1",
+          "fromMainIndex": 9,
+          "toMainIndex": 15,
+          "weight": 1,
+          "joker": true,
+          "points": [
+            {
+              "x": 33,
+              "z": -15
+            },
+            {
+              "x": 45,
+              "z": -9.5
+            },
+            {
+              "x": 57,
+              "z": -14
+            }
+          ]
+        }
+      ]
     },
     {
       "type": "actionZone",

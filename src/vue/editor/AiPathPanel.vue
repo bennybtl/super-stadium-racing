@@ -82,7 +82,7 @@
             @change="editor.setActiveAiPathBranchJoker($event.target.checked)"
           />
         </label>
-        <div class="ed-hint">AI drives this branch through the Joker checkpoint once per race; weight is the chance per lap.</div>
+        <div class="ed-hint">AI drives this branch through the Joker checkpoint once per race. Weight is the chance per lap; if it's still not done, they take it on the last lap (weight 0 = always the last lap). Without a Joker path, AI gets the 30 second penalty.</div>
 
         <label class="ed-label" :class="editor.aiPathBranch.activeBranchId ? '' : 'opacity-50'">Rejoin Main Waypoint</label>
         <select

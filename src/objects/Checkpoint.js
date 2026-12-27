@@ -15,6 +15,9 @@ import { applyDecalWear } from "../managers/decalShapes.js";
 // gate shows nothing but its ground decal.
 const POST_COLOR     = new Color3(0.25, 1.0, 0.25);
 const POST_EMISSIVE  = new Color3(0.15, 0.45, 0.15);
+// Joker gates get gold posts, matching their decal.
+const JOKER_POST_COLOR    = new Color3(1.0, 0.84, 0.0);
+const JOKER_POST_EMISSIVE = new Color3(0.45, 0.36, 0.0);
 const POST_DIAMETER  = 1;
 const POST_HEIGHT    = 1.3;
 const HANDLE_HEIGHT = 2.5;
@@ -147,8 +150,8 @@ export class Checkpoint {
     barrelRoot.parent   = this.container;
 
     const barrelMat = new StandardMaterial(`${name}Mat`, scene);
-    barrelMat.diffuseColor = POST_COLOR.clone();
-    barrelMat.emissiveColor = POST_EMISSIVE.clone();
+    barrelMat.diffuseColor = (feature.jokerLap ? JOKER_POST_COLOR : POST_COLOR).clone();
+    barrelMat.emissiveColor = (feature.jokerLap ? JOKER_POST_EMISSIVE : POST_EMISSIVE).clone();
     barrelMat.specularColor = new Color3(0.1, 0.1, 0.1);
 
     const mesh = MeshBuilder.CreateCylinder(`${name}Mesh`, {

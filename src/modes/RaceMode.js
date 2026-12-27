@@ -17,7 +17,7 @@ import { loadPlayerUpgrades, jitterUpgrades } from "../managers/UpgradeStorage.j
 import { RacePositionLabels } from "../managers/RacePositionLabels.js";
 import { FloatingTextManager } from "../managers/FloatingTextManager.js";
 import { CheckpointArrow } from "../managers/CheckpointArrow.js";
-import { loadGameplaySettings } from "../settingsStorage.js";
+import { loadGameplaySettings, isJokerIntroHidden } from "../settingsStorage.js";
 import { RaceSimulation } from "../sim/RaceSimulation.js";
 import { randomSeed, rngStream } from "../sim/rng.js";
 import { buildRaceResultRows } from "./race-results.js";
@@ -145,6 +145,7 @@ export class RaceMode extends DriveMode {
       events: this._simEvents(),
       seed: r.seed,
     });
+    checkpointManager.playerId = r.playerTruckData.id;
     checkpointManager.updatePlayerCheckpointHighlight(r.playerTruckData.gameState.lastCheckpointPassed);
 
     // Fireworks are presentation; the sim applies the other zone types.
@@ -173,7 +174,7 @@ export class RaceMode extends DriveMode {
     // Start the pre-race countdown
     const player = r.playerTruckData.truck;
     r.cameraController.update(player.mesh.position, player.state.heading); // pre-snap before first frame
-    this._startCountdown();
+    this._startCountdown({ explainJoker: true });
 
     return scene;
   }
@@ -405,6 +406,7 @@ export class RaceMode extends DriveMode {
         lap: td.gameState.lapCount,
         totalLaps: r.totalLaps,
         boosts: td.gameState.boostCount,
+        jokerDone: r.checkpointManager.isJokerDone(td.id),
         boostActive: td.truck.state.boostActive,
         finished: td.gameState.raceFinished,
       })),
@@ -412,7 +414,8 @@ export class RaceMode extends DriveMode {
     );
   }
 
-  _startCountdown() {
+  /** `explainJoker`: on a joker track, hold the countdown behind the explainer. */
+  _startCountdown({ explainJoker = false } = {}) {
     const r = this._race;
     r.countdownActive = true;
     r.aiDrivers.forEach(d => { d.paused = true; });
@@ -428,7 +431,7 @@ export class RaceMode extends DriveMode {
     // the player sees "3".
     r.sim.placeOnGrid({ parked: true });
 
-    this.runCountdownSequence(r.uiManager, () => {
+    const countDown = () => this.runCountdownSequence(r.uiManager, () => {
       r.countdownActive = false;
       r.aiDrivers.forEach(d => { d.paused = false; });
       // Green light: hand off from the theme to the regular playlist.
@@ -436,6 +439,9 @@ export class RaceMode extends DriveMode {
       this.musicManager?.start();
       r.sim.go();
     });
+    const hasJoker = r.checkpointManager.isJokerDone(r.playerTruckData.id) !== null;
+    if (explainJoker && hasJoker && !isJokerIntroHidden()) r.uiManager.showJokerIntro(countDown);
+    else countDown();
   }
 
   /** Full race reset (pause menu Restart / Exit). */
@@ -556,11 +562,12 @@ export class RaceMode extends DriveMode {
         recordCheckpoint(r().maxCheckpointNumber, pos);
       },
 
-      onCheckpoint: (td, index, count, pos) => {
+      onCheckpoint: (td, index, count, pos, jokerGate) => {
         if (!td.isPlayer) return;
         recordCheckpoint(index, pos);
         r().checkpointManager.updatePlayerCheckpointHighlight(td.gameState.lastCheckpointPassed);
         r().uiManager.updateCheckpoints(count);
+        if (jokerGate != null) this.floatingText.spawn('Joker!', td.truck.mesh.position, '#FFD700');
       },
 
       onLap: (td, lapCount, lapTime) => {
@@ -570,7 +577,12 @@ export class RaceMode extends DriveMode {
           return;
         }
         // Air horn as the player starts the last lap.
-        if (lapCount === totalLaps - 1) td.truck.audioController?.playLastLapAirhorn();
+        if (lapCount === totalLaps - 1) {
+          td.truck.audioController?.playLastLapAirhorn();
+          if (checkpointManager.isJokerDone(td.id) === false) {
+            this.floatingText.spawn('Take the joker!', td.truck.mesh.position, '#FFD700');
+          }
+        }
         if (lapCount >= totalLaps) checkpointManager.clearPlayerCheckpointHighlight();
         else checkpointManager.updatePlayerCheckpointHighlight(td.gameState.lastCheckpointPassed);
         uiManager.updateLaps(lapCount, totalLaps);

@@ -1292,6 +1292,7 @@
           "fromMainIndex": 22,
           "toMainIndex": 25,
           "weight": 1,
+          "joker": true,
           "points": [
             {
               "x": 79.80871974936531,

@@ -225,9 +225,12 @@ export class AIDriver {
     this._pathPlanner.planSpeeds();
   }
 
-  /** A lap is starting: re-roll branches (the Joker only until it's been driven). */
-  beginLap(truckId) {
-    this._pathPlanner.beginLap(truckId);
+  /**
+   * A lap is starting: re-roll branches (the Joker only until it's been driven,
+   * and always on the last lap if it hasn't).
+   */
+  beginLap(truckId, isLastLap = false) {
+    this._pathPlanner.beginLap(truckId, isLastLap);
   }
 
   /**
