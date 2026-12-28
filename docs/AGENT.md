@@ -87,8 +87,8 @@ offroad/
     │   ├── editor-rebuild.js        #   in-place rebuild registry (rebuild.terrain?.() etc.)
     │   ├── GizmoHandle.js / gizmo-height.js
     │   └── {ActionZone,AiPath,BridgeMesh,Checkpoint,Decorations,DriveBox,Hill,MeshGrid,Obstacle,
-    │        PolyCurb,PolyHill,PolyWall,SquareHill,StartPosition,SurfaceDecal,
-    │        TrackSign}Editor.js
+    │        PolyCurb,PolyHill,PolyWall,SquareHill,StartPosition,SurfaceDecal,TerrainPath,
+    │        TerrainShape,TrackSign}Editor.js
     ├── managers/                    # scene-object lifecycle owners + persistence + small render helpers
     │   ├── SceneBuilder-wired managers: CheckpointManager, WallManager, ObstacleManager,
     │   │   DecorationManager, PickupManager, BridgeMeshManager, TrackSignManager,
@@ -219,6 +219,7 @@ Tracks are a composable `features[]` array, loaded from JSON in `src/tracks/`
 `TrackLoader`), or built programmatically.
 
 **Feature types:** `hill`, `squareHill`, `slopedRect`, `polyHill`, `meshGrid`,
+`terrain` (rect, ellipse or polygon), `terrainPath` (terrain laid along a line),
 `checkpoint`, `polyWall`, `polyCurb`, `driveBox` (drivable
 box/wedge), `bridgeMesh` (elevated drive surface), `obstacle`, `pickup`,
 `decoration`, `trackSign`, `startPosition`, `actionZone` (pickupSpawn / fireworks), `normalMapDecal` / surface decal.
@@ -226,11 +227,12 @@ box/wedge), `bridgeMesh` (elevated drive surface), `obstacle`, `pickup`,
 **Paint** (`track.paint`, `world/paint-grid.js`): 1 m grids for terrain type, water
 (puddles), roughness and the out-of-bounds, slow and speed-boost zones, drawn with the
 editor's brush. Plants and rocks are painted too: `world/paint-plants.js` works out where
-they stand and `objects/PaintedPlants.js` draws them. See `docs/PAINT_BRUSH.md`. Old tracks' terrain shapes, terrain paths and
-area zones become paint on load (`world/paint-migration.js`).
+they stand and `objects/PaintedPlants.js` draws them. See `docs/PAINT_BRUSH.md`. Paint lies on
+top of terrain shapes and paths, and the editor can convert those to paint
+(`world/paint-migration.js`). Old tracks' area zones become paint on load.
 
 **Key methods:** `getHeightAt(x,z)` (additive sum of elevation features),
-`getTerrainTypeAt(x,z)` (paint, then the topmost typed hill).
+`getTerrainTypeAt(x,z)` (paint, then the topmost terrain shape, path or typed hill).
 
 **`squareHill` skirt:** `t = clamp(edgeDist / transition, 0, 1)`,
 `height = feature.height * (cos(tπ) + 1) / 2`.
@@ -267,7 +269,7 @@ custom terrain-blend material (`shaders/ground-shader.js`, documented in its
 
 ### Adding a terrain type
 Add to `TERRAIN_TYPES` (grip, drag, color, smokeColor). Paint it with
-the editor's brush, or set it as a hill's `terrainType`.
+the editor's brush, or set it as the `terrainType` of a shape, path or hill.
 
 ---
 

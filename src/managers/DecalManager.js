@@ -41,7 +41,7 @@ function wearSeed(x, y, z) {
  * sits on (ground, bridge deck, wall, ramp).
  *
  * Decals are canvas-backed DynamicTextures (decalShapes.js) projected via
- * Babylon's CreateDecal and given the shared self-lit material (groundDecal.js).
+ * Babylon's CreateDecal and given the shared material (groundDecal.js).
  * CreateDecal bakes its geometry, so any move / rotate / resize rebuilds the
  * mesh (see `rebuild`). A `{ feature, mesh }` entry per decal lets DecalEditor
  * map a picked mesh back to its feature.

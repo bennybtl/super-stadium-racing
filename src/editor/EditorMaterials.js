@@ -15,6 +15,7 @@ export const LINE_COLOR_POLY_CURB   = basicColors.teal.diffuse;  // teal (matche
 export const LINE_COLOR_TUNNEL      = basicColors.purple.diffuse; // purple (matches its nodes)
 export const LINE_COLOR_TUNNEL_WARN = basicColors.red.diffuse;    // stretch with too little hill above
 export const LINE_COLOR_TUNNEL_PORTAL = basicColors.white.diffuse; // portal posts
+export const LINE_COLOR_TERRAIN_SHAPE = new Color3(0.76, 0.60, 0.42); // matches terrain-shape handle hue
 export const LINE_COLOR_SURFACE_DECAL = basicColors.white.diffuse; // matches decal handle hue
 
 /**
@@ -313,10 +314,15 @@ export class EditorMaterials {
 }
 
 /** Light brown — terrain-shape handles. basicColors.brown is far darker. */
+const LIGHT_BROWN = {
+  diffuse:  new Color3(0.76, 0.60, 0.42),
+  emissive: new Color3(0.20, 0.15, 0.10),
+};
 
 /** Per-feature handle-sphere hue, used by EditorMaterials.handleMaterials(kind). */
 const HANDLE_COLORS = {
   grey:       basicColors.gray,   // hills, checkpoint, obstacle
+  terrain:    LIGHT_BROWN,        // terrain shape + path
   sign:       basicColors.black,  // track signs
   decoration: basicColors.green,  // flags / decorations / banners
   decal:      basicColors.white,  // surface decals

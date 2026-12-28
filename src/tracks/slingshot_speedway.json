@@ -39,14 +39,6 @@
     "secondaryPathSpacing": 0.04,
     "seed": 1337
   },
-  "paint": {
-    "terrain": {
-      "palette": [
-        "asphalt"
-      ],
-      "cells": "eJzt3OFymzoQgNH2/V+6dUzcpIktaVdoA5zz587caWz0RZVB4P4CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACu6/euqkf3E+xbWO2bdY2vm3p54yumrop8rdS1lW+qCyxQnXhTnWFn1Xk/qE6xp+q2n1XX2Et116+qi+yhuun3qqvMVt3zqeowU1XHfKk6zjzVJRuq80xSnbGtutAU1RF7VDeaoDphn+pKadUBe1V3SqrO16+6VEp1vBHVreKqyw2qzhVWHW5Qda6o6m7DqoPFlI709krXCD08wrnDvL/q+TuPjvA+zEkj/ftyxX+flgkOMj3St8Dxj4b0uBeLDjPf+fYa4cxH65wYaHKomcgX65xap5Od429cITfU8FizjY/WecpoAyOe0flIoSeMNjDeKZWP1LlkuIHTdZ1Hzz3ePjnHfosnCJ2sGxry8K/v+J2Tbf8v0jHusXl8++OvfmjvPrPElsXE/Bo+O2/82J5x5nk9m+77RbEwT6+zuz/6tql88s7R3bTGptHAJtXnlzpp54+RH9OwK1R2wYgd6c/WOdr7J9LbmtDV+slbNX/y/hZX6vxkcX1cyb1O9s3dlnbl1i2ay3QeWgI+z8yeqRw91sTwVwmPur09PzSXc+fd4eEvEz30bQFpXmN03sxOHm1w8Auljvx1u8cZSvuT8/EbOWvn1ATbznHby+60bZFrdu77PGyszb1T+dgL9IKNt+aSsfZ4a0w47mbo7FmGzulbUFXHu9rEm1BrHtu6eOfY8jHxiCMvtdC8AsMTOvhs3jEn9IKZNrmLzv0fhpknp3Xetk33nc7n6rzHBeakJDr3n+Alni7VuX+NTj0xrfN2t7Z35Yh/Bly888DTB/ez7fpDXmbRye3Mk7szdQ5dDw5eEAYXjlOtz4H9ncD+xr/7hzrv9Djz/O2qwEstNOeoc1+A0Hn/+1ZXmc/pT++Ou9mv/8DoGn2uzv23uxtTuuPhg7Frlst2bn+xpD3h+0MfNHPmuDse5trmc/txpLNP5+fjn3FlMrhd2vXLPWjn3IQe+uZVT2qdB0/n3naKxjc/dvzrV2z0yN//f6BZx5PmrfXjsJlHOm9naD0fa09/Sz2n2mdcNnpDP7bmG6Wa4+68fNzu6f53FXPcZaPr2O+nuL0bn81tuO7d6cfrPP57xs7bwd8bD+wUNTIPb1N/+IrtgTO/GnXXt32GR91c3r/fhzr4dG5M6OGn5tIn3i9Ox8/aeXgy5/cpYnasM1F4TzPReXxOH306z5tbVe97pc7vZ70lpXdosospnYNvPOHNJ9fYz4yRRp8uulLn9Fgz73ylf2C0cqC59z5W58Rgv+z1rF6lp4x/mdph6twe44yBbjfGYw/pHcvwJlpz+3Ow9PD+0jE7R8b4A1RXC6hOFlHdLKK6WUR1s5DqaOOqiwVVZxtV3SusOtyY6loJ1elGVLdKqY7Xr7pUVnW/TtWZ8qoLdqmONEN1ww7ViSapzthQnWee6pIvVceZqjrmU9VhpqsO+q3qKLuojvpFdZDdVIf9qLrFvqrrvqvusL/qwldovBF5GY2X0XghhZfTCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4Hj+ABQLPG0="
-    }
-  },
   "features": [
     {
       "type": "meshGrid",
@@ -232,6 +224,60 @@
       "legs": false
     },
     {
+      "type": "terrainPath",
+      "points": [
+        {
+          "x": 2.37,
+          "z": -48.42
+        },
+        {
+          "x": 56.43,
+          "z": -48.2
+        },
+        {
+          "x": 81.41044996445186,
+          "z": -33.810004559751064
+        },
+        {
+          "x": 91.48157487558152,
+          "z": 3.014984040871309
+        },
+        {
+          "x": 81.66044996445186,
+          "z": 35.509995440248936
+        },
+        {
+          "x": 49.55,
+          "z": 46.69
+        },
+        {
+          "x": -53.76,
+          "z": 46.79
+        },
+        {
+          "x": -82.74,
+          "z": 30.81
+        },
+        {
+          "x": -91.64,
+          "z": -0.47
+        },
+        {
+          "x": -80.9153241139572,
+          "z": -31.04961114228977
+        },
+        {
+          "x": -50.42,
+          "z": -48.27
+        }
+      ],
+      "width": 23.5,
+      "blendWidth": 0,
+      "cornerRadius": 17.5,
+      "closed": true,
+      "terrainType": "asphalt"
+    },
+    {
       "type": "checkpoint",
       "centerX": 35.74893545461006,
       "centerZ": 21.162729271857103,
@@ -240,6 +286,58 @@
       "checkpointNumber": 1,
       "_altIndex": 0,
       "_altCount": 1
+    },
+    {
+      "type": "terrainPath",
+      "points": [
+        {
+          "x": -63.70239865625999,
+          "z": -29.633216212596327
+        },
+        {
+          "x": -40.206889770334044,
+          "z": -26.024362894880905
+        },
+        {
+          "x": 39.61218856798686,
+          "z": 25.174066657632086
+        },
+        {
+          "x": 62.787671559532725,
+          "z": 28.760185809246348
+        }
+      ],
+      "width": 18,
+      "blendWidth": 2,
+      "cornerRadius": 5,
+      "closed": false,
+      "terrainType": "asphalt"
+    },
+    {
+      "type": "terrainPath",
+      "points": [
+        {
+          "x": -60.604316702914566,
+          "z": 28.94654307445719
+        },
+        {
+          "x": -40.986881961153955,
+          "z": 25.713872545001117
+        },
+        {
+          "x": 37.91038530749743,
+          "z": -25.88638720765414
+        },
+        {
+          "x": 61.97068787823757,
+          "z": -31.75701111274699
+        }
+      ],
+      "width": 18,
+      "blendWidth": 2,
+      "cornerRadius": 5,
+      "closed": false,
+      "terrainType": "asphalt"
     },
     {
       "type": "checkpoint",

@@ -6,7 +6,7 @@ import { MeshBuilder, StandardMaterial, Matrix, Vector3, Engine, Ray, Color3 } f
  * the programmatic decals (DecalManager.js).
  *
  * Those differ in what they draw and how they cache, but share the same
- * projection call, the same "self-lit decal" material recipe, and the same
+ * projection call, the same decal material recipe, and the same
  * "which mesh do I project onto" raycast — centralised here so the tricky flags
  * can't drift between them.
  */
@@ -104,9 +104,8 @@ export function projectDecal(target, name, { position, normal, rotationRad = 0, 
     size: new Vector3(width, height, projectionDepth),
     angle: decalStableAngle(n, rotationRad),
   });
-  // No-op by day (makeDecalMaterial's self-lit material ignores shadows), but
-  // lets night decals darken under a truck/wall shadow like the surface they
-  // sit on, instead of reading as a lit patch inside a shadow.
+  // Darken under a truck/wall shadow like the surface it sits on, instead of
+  // reading as a lit patch inside a shadow.
   decal.receiveShadows = true;
   // Transparent meshes sort by camera distance within an alphaIndex; the tire
   // ribbon (alphaIndex 2) spans the track, so without a fixed order marks
@@ -175,12 +174,7 @@ export function projectGroundDecal(ground, name, { position, width, depth, angle
  * Decal material. The texture supplies colour and alpha; a negative zOffset
  * keeps it from z-fighting the surface beneath it.
  *
- * By day it's self-lit (emissive = the texture, lighting disabled) so the
- * marking reads the same across every shadow-detail tier and light count.
- * At night that would mean decals glow at full brightness through the dark —
- * wrong for a scene that's supposed to read as lit-near-poles / dark
- * everywhere else — so night decals are lit like any other surface instead:
- * normal diffuse texture, real lighting, no baked-in glow.
+ * Lit like the surface it is printed on, so it darkens in shade, rain and at night.
  */
 export function makeDecalMaterial(scene, name, texture, opacity = 1) {
   texture.hasAlpha = true;
@@ -191,15 +185,6 @@ export function makeDecalMaterial(scene, name, texture, opacity = 1) {
   mat.alpha = opacity;
   mat.backFaceCulling = false;
   mat.zOffset = -2;
-
-  if (scene?.metadata?.night === true) {
-    mat.disableLighting = false;
-    mat.specularColor = new Color3(0, 0, 0); // flat printed art, no gloss highlights
-    // (Per-material light cap is lifted scene-wide — see the
-    // onNewMaterialAddedObservable hook in SceneBuilder.buildScene.)
-  } else {
-    mat.emissiveTexture = texture;
-    mat.disableLighting = true;
-  }
+  mat.specularColor = new Color3(0, 0, 0); // flat printed art, no gloss highlights
   return mat;
 }

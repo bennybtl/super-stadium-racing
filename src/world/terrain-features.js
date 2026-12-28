@@ -8,14 +8,16 @@ import {
   getSquareHillParams,
   getPolyHillHalfWidth,
   toFeatureLocal as getHillLocalCoords,
+  rotateToLocal,
   edgeFalloff,
   getEdgeShape,
 } from "./feature-geometry.js";
+import { clamp01 } from "../utils/math-utils.js";
 import { usePrimaryTerrainWithBlend } from "./terrain-blend-utils.js";
 import { tunnelPath, tunnelCutReach } from "./tunnel-geometry.js";
 
 // Max vertical breakup a fully-rough (roughness = 1) area adds to the ground
-// mesh, in metres. Shared by the outside-border breakup and painted
+// mesh, in metres. Shared by the outside-border breakup, terrain shapes and painted
 // roughness (see roughnessNoise below) so both read as the same kind of
 // "rough ground" at the same knob value.
 export const ROUGHNESS_JITTER_AMPLITUDE = 1.0;
@@ -39,7 +41,7 @@ const _polylineExpansionCache = new WeakMap();
 const _tunnelPathCache = new WeakMap();
 
 // Cheap fingerprint of a control-point list. Changes whenever any coordinate,
-// per-point radius, point count, or closed-ness changes, so the
+// per-point radius, uniform radius, point count, or closed-ness changes, so the
 // cached expansion self-invalidates the moment an editor drags a point.
 function _polylineFingerprint(points, closed, extra = 0) {
   let h = points.length * 131.071 + (closed ? 0.5 : 0) + (extra ?? 0) * 7.31;
@@ -52,7 +54,7 @@ function _polylineFingerprint(points, closed, extra = 0) {
   return h;
 }
 
-export function boundsOf(points) {
+function boundsOf(points) {
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (let i = 0; i < points.length; i++) {
     const p = points[i];
@@ -73,15 +75,18 @@ const circleBounds = ({ centerX, centerZ }, r) => ({
 const noBounds = () => ({ minX: 0, maxX: 0, minZ: 0, maxZ: 0 });
 
 // Cached polyline expansion + bounding box, keyed on the feature. Returns
-// { points, minX, maxX, minZ, maxZ }. On a cache hit nothing is expanded or
+// { points, minX, maxX, minZ, maxZ }. `uniformRadius` (terrainPath) applies a
+// single corner radius to every point; pass null when points already carry
+// their own `radius` (polyHill). On a cache hit nothing is expanded or
 // allocated — only the O(n) fingerprint runs.
-function polylineOutline(feature) {
+function polylineOutline(feature, uniformRadius = null) {
   const { points, closed = false } = feature;
-  const key = _polylineFingerprint(points, closed);
+  const key = _polylineFingerprint(points, closed, uniformRadius ?? 0);
   const cached = _polylineExpansionCache.get(feature);
   if (cached && cached.key === key) return cached;
 
-  const expanded = expandPolyline(points, closed);
+  const input = uniformRadius == null ? points : points.map((p) => ({ ...p, radius: uniformRadius }));
+  const expanded = expandPolyline(input, closed);
   const entry = { key, points: expanded, ...boundsOf(expanded) };
   _polylineExpansionCache.set(feature, entry);
   return entry;
@@ -106,6 +111,90 @@ export function getTunnelPath(feature) {
   _tunnelPathCache.set(feature, { key, tp });
   return tp;
 }
+
+// The type with its bumpiness replaced. Shared per type and value, because the
+// weather's own versions of a type are cached by object.
+const _roughenedTypes = new WeakMap();
+export function withRoughness(type, roughness) {
+  let byValue = _roughenedTypes.get(type);
+  if (!byValue) _roughenedTypes.set(type, byValue = new Map());
+  if (!byValue.has(roughness)) byValue.set(roughness, { ...type, roughness });
+  return byValue.get(roughness);
+}
+
+/** Terrain laid down as a shape or along a path, which the editor can turn into paint. */
+export const isTerrainShape = (f) => f?.type === "terrain" || f?.type === "terrainPath";
+
+/** One of water. It is a puddle on the terrain below it, not a terrain (Track.hasPuddleAt). */
+export const isWaterShape = (f) => isTerrainShape(f) && f.terrainType?.name === "water";
+
+/**
+ * Metres inside the edge of a terrain shape or path, negative outside. -Infinity for
+ * one that covers nothing, and anywhere past its edge blend, where it can't matter.
+ */
+export function insideTerrainShape(f, x, z) {
+  const blend = Math.max(0, f.blendWidth ?? 0);
+  const isBeyond = (b, reach) => x < b.minX - reach || x > b.maxX + reach || z < b.minZ - reach || z > b.maxZ + reach;
+
+  if (f.type === "terrainPath") {
+    if (!(f.points?.length >= 2)) return -Infinity;
+    const halfWidth = (f.width ?? 8) / 2;
+    const outline = polylineOutline(f, f.cornerRadius > 0.1 ? f.cornerRadius : null);
+    if (isBeyond(outline, halfWidth + blend)) return -Infinity;
+    return halfWidth - distToPolyline(x, z, outline.points, f.closed ?? false);
+  }
+  if (f.shape === "polygon") {
+    if (!(f.points?.length >= 3) || isBeyond(boundsOf(f.points), blend)) return -Infinity;
+    return distToPolyline(x, z, f.points, true) * (isPointInPolygon(x, z, f.points) ? 1 : -1);
+  }
+  const hw = (f.width ?? 10) / 2, hd = (f.depth ?? 10) / 2;
+  const { lx, lz } = rotateToLocal(x - f.centerX, z - f.centerZ, (f.rotation ?? 0) * Math.PI / 180);
+  if (f.shape === "circle") {
+    return (1 - Math.sqrt((lx * lx) / (hw * hw) + (lz * lz) / (hd * hd))) * Math.min(hw, hd);
+  }
+  if (f.shape !== "rect") return -Infinity;
+  const dx = hw - Math.abs(lx), dz = hd - Math.abs(lz);
+  return dx >= 0 && dz >= 0 ? Math.min(dx, dz) : -Math.hypot(Math.min(dx, 0), Math.min(dz, 0));
+}
+
+/**
+ * How rough a shape's ground is at a point: its roughness, fading in from the edge
+ * over the blend width so the bumps never crease against the ground beside it.
+ */
+export function terrainShapeRoughness(f, x, z) {
+  if (!f.roughness) return 0;
+  return f.roughness * clamp01(insideTerrainShape(f, x, z) / Math.max(1, f.blendWidth ?? 0));
+}
+
+const TERRAIN_SHAPE = {
+  heightAt(feature, x, z) {
+    const roughness = terrainShapeRoughness(feature, x, z);
+    return roughness && roughnessNoise(x, z) * ROUGHNESS_JITTER_AMPLITUDE * roughness;
+  },
+
+  terrainAt(feature, x, z) {
+    if (isWaterShape(feature)) return null;
+    const blend = Math.max(0, feature.blendWidth ?? 0);
+    if (!usePrimaryTerrainWithBlend(x, z, insideTerrainShape(feature, x, z), blend, blend)) return null;
+    // A shape's roughness is what trucks feel too. A path's only shapes the ground.
+    const { type, terrainType, roughness } = feature;
+    return type === "terrain" && terrainType && typeof roughness === "number"
+      ? withRoughness(terrainType, roughness) : terrainType;
+  },
+
+  heightBounds(feature) {
+    if (!feature.roughness) return noBounds(); // flat paint, no height
+    if (feature.type === "terrainPath") {
+      if (!(feature.points?.length >= 2)) return noBounds();
+      const halfWidth = (feature.width ?? 8) / 2;
+      const { minX, maxX, minZ, maxZ } = polylineOutline(feature, feature.cornerRadius > 0.1 ? feature.cornerRadius : null);
+      return { minX: minX - halfWidth, maxX: maxX + halfWidth, minZ: minZ - halfWidth, maxZ: maxZ + halfWidth };
+    }
+    if (feature.shape === "polygon") return feature.points?.length >= 3 ? boundsOf(feature.points) : noBounds();
+    // Rotation-invariant circumscribed circle.
+    return circleBounds(feature, Math.hypot((feature.width ?? 10) / 2, (feature.depth ?? 10) / 2));
+  },
+};
 
 // Inverse of a bilinear map: given a point (px,pz) and the four corners of a
 // (possibly non-rectangular) quad in order a=(u0,v0), b=(u1,v0), c=(u1,v1),
@@ -194,7 +283,6 @@ function locateMeshCell(feature, sampleLx, sampleLz) {
     cornerLx(rr + 1, cc),     cornerLz(rr + 1, cc),      // d (u0,v1)
   );
 
-  const clamp01 = (t) => Math.max(0, Math.min(1, t));
 
   for (let rr = Math.max(0, gr - 1); rr <= Math.min(rows - 2, gr + 1); rr++) {
     for (let cc = Math.max(0, gc - 1); cc <= Math.min(cols - 2, gc + 1); cc++) {
@@ -547,6 +635,9 @@ export const TERRAIN_FEATURES = {
       };
     },
   },
+
+  terrain: TERRAIN_SHAPE,
+  terrainPath: TERRAIN_SHAPE,
 
   tunnel: {
     heightBounds(feature) {

@@ -199,6 +199,22 @@ describe("painted water", () => {
     expect(track.getTerrainTypeAt(20, 0)).toBe(TERRAIN_TYPES.PACKED_DIRT);
   });
 
+  it("comes from terrain shapes of water too, unless terrain is painted over them", () => {
+    const track = new Track("Shape");
+    track.features = [{ type: "terrain", shape: "circle", centerX: 0, centerZ: 0, width: 12, depth: 12, terrainType: TERRAIN_TYPES.WATER }];
+    const puddles = () => {
+      const terrain = gridOf(track);
+      applyPaintedPuddles(terrain, track);
+      return terrain.grid.filter((t) => t.puddle).length;
+    };
+    expect(puddles()).toBeGreaterThan(90);
+    track.setWeather("winter");
+    expect(track.getTerrainTypeAt(0, 0)).toBe(TERRAIN_TYPES.ICE);
+    track.setWeather("clear");
+    track.paint.terrain.stroke({ x: 0, z: 0 }, { x: 0, z: 0 }, { value: "asphalt", radius: 8 });
+    expect(puddles()).toBe(0);
+  });
+
   it("leaves the grid alone on a track without any", () => {
     const terrain = gridOf(new Track("Dry"));
     applyPaintedPuddles(terrain, new Track("Dry"));

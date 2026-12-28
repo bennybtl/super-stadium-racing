@@ -52,6 +52,7 @@ import imgBridgeMesh    from '../assets/bridge_mesh.feature.png';
 import imgDriveBox      from '../assets/drive_box.feature.png';
 import imgAiPath        from '../assets/ai_path.feature.png';
 import imgDecal         from '../assets/decals.feature.png';
+import imgTerrainPath   from '../assets/terrain_path.feature.png';
 import imgStartingGrid  from '../assets/starting_grid.feature.png';
 import imgTrackLight    from '../assets/track_light.feature.png';
 const editor = useEditorStore();
@@ -69,6 +70,8 @@ const features = [
   { label: 'Drive Box',        img: imgDriveBox,      action: () => editor.featureAction('addDriveBoxEntity')       },
   { label: 'Tunnel',           img: null,             action: () => editor.featureAction('addTunnelEntity')         },
   { label: 'Paint Brush',      img: imgTerrain,       action: () => editor.featureAction('openPaint')               },
+  { label: 'Terrain Shape',    img: imgTerrain,       action: () => editor.featureAction('addTerrainEntity')        },
+  { label: 'Terrain Path',     img: imgTerrainPath,   action: () => editor.featureAction('addTerrainPathEntity')    },
   { label: 'Obstacle',         img: imgObstacle,      action: () => editor.featureAction('addObstacleEntity')       },
   { label: 'Track Sign',       img: imgTrackSign,     action: () => editor.featureAction('addTrackSignEntity')      },
   { label: 'Track Light',      img: imgTrackLight,    action: () => editor.featureAction('addTrackLightEntity')     },

@@ -21,6 +21,7 @@
       <HillPanel />
       <SquareHillPanel />
       <DriveBoxPanel />
+      <TerrainShapePanel />
       <ObstaclePanel />
       <PolyWallPanel />
       <PolyHillPanel />
@@ -36,6 +37,7 @@
       <MeshGridPanel />
       <BridgeMeshPanel />
       <AiPathPanel />
+      <TerrainPathPanel />
       <PaintPanel />
       <DecalPanel />
       <AddEntityMenu />
@@ -63,6 +65,7 @@ const CheckpointPanel = defineAsyncComponent(() => import('./editor/CheckpointPa
 const HillPanel = defineAsyncComponent(() => import('./editor/HillPanel.vue'));
 const SquareHillPanel = defineAsyncComponent(() => import('./editor/SquareHillPanel.vue'));
 const DriveBoxPanel = defineAsyncComponent(() => import('./editor/DriveBoxPanel.vue'));
+const TerrainShapePanel = defineAsyncComponent(() => import('./editor/TerrainShapePanel.vue'));
 const ObstaclePanel = defineAsyncComponent(() => import('./editor/ObstaclePanel.vue'));
 const PolyWallPanel = defineAsyncComponent(() => import('./editor/PolyWallPanel.vue'));
 const PolyHillPanel = defineAsyncComponent(() => import('./editor/PolyHillPanel.vue'));
@@ -78,6 +81,7 @@ const TunnelPanel = defineAsyncComponent(() => import('./editor/TunnelPanel.vue'
 const MeshGridPanel = defineAsyncComponent(() => import('./editor/MeshGridPanel.vue'));
 const BridgeMeshPanel = defineAsyncComponent(() => import('./editor/BridgeMeshPanel.vue'));
 const AiPathPanel = defineAsyncComponent(() => import('./editor/AiPathPanel.vue'));
+const TerrainPathPanel = defineAsyncComponent(() => import('./editor/TerrainPathPanel.vue'));
 const PaintPanel = defineAsyncComponent(() => import('./editor/PaintPanel.vue'));
 const DecalPanel = defineAsyncComponent(() => import('./editor/DecalPanel.vue'));
 const AddEntityMenu = defineAsyncComponent(() => import('./editor/AddEntityMenu.vue'));

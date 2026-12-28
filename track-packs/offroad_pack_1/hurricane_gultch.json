@@ -41,13 +41,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "rocky",
-        "loamy_dirt"
-      ],
-      "cells": "eJzt2wtuqzAQBdDX7H/RD2xD+NgJGAMqPUdKoqitZF2NhsGm/wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAsp+7F/An/PQxi/pEY8Ahas7Sx/sT3+5eyoP12YaAu6jlfKIu3T7i/l1/PkvINsSc9FFLu7Whimc5i7m5WL5rd6/rYdKkIebT5TLWOVpbXgSVc9Hr9Tr09+p5my7lV/9WK1PNUl4KIYeU+1cF08YGXcsITWP43C/fn210zMR4x5Crkh7uuZV0WUg46b5UBr1q0bY55qYxVzeOzrKiNY2J/uo3DzldD3dbdA4pL6TOPAm6KuZVPesZU4uUD3WO+ZZdy1U+QDbmAxWdDgjjzlLDdf5yuZgrU+69y1jMU5mY42xXIzYNT3BkZHM+tqHk6Y21UszHdu5YEfQVskPd4cbBSilmOTcl5mvoztdQzpcotg1JNybnK6jna3wanw8cfTM3nL3m5o34MIfZo4UPXaMPNx7JVm/e8VaMedjqHzMP36hTLufxdHbaO+I7FYo5Lx7omNY4u5VmjdIBS/pgr/zEUcqfSrnaLQ/Vprxq+1LWoWstcy3fu2gex+wr6ANPhf1t4R7706ihQ7cRK/R9R7LF3Wv+jWINp52jLRGr6GrTtrsl6fSr7JTa7saeIeXjdOdLfJ+fFXQDIcDvg50rYQsfKzpWPEeNx4JuU073rUXfvb6HSClns44/vHuFD5Hu+XSNkw0Xu1lZjyPf3at7lBTwcJMY8zXSNffexIs5j//03b9oa9o77l7L44WExXwJMQMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADACf4DIL4Mzw=="
-    },
     "outOfBounds": {
       "palette": [
         {}
@@ -726,6 +719,17 @@
       "_altCount": 1
     },
     {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": 67.53298735233187,
+      "centerZ": -67.50827782376685,
+      "terrainType": "rocky",
+      "width": 21.5,
+      "depth": 20,
+      "rotation": 0,
+      "blendWidth": 3.5
+    },
+    {
       "type": "polyHill",
       "points": [
         {
@@ -1000,6 +1004,28 @@
       "passedBy": {},
       "_altIndex": 0,
       "_altCount": 2
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": 16.13545119452363,
+      "centerZ": -29.460182277055495,
+      "terrainType": "loamy_dirt",
+      "width": 25,
+      "depth": 37.5,
+      "rotation": 102,
+      "blendWidth": 3
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -6.466881718169523,
+      "centerZ": -47.95608928726921,
+      "terrainType": "loamy_dirt",
+      "width": 25,
+      "depth": 37.5,
+      "rotation": 11,
+      "blendWidth": 2
     },
     {
       "type": "aiPath",

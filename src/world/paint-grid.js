@@ -66,7 +66,12 @@ export class PaintLayer {
    * the metre between cell centres so it has no steps. Bare cells count as 0, so it
    * reaches up to 1 m past the painted ones.
    */
-  blendAt(x, z) {
+  blendAt(x, z) { return this._blend(x, z, (id) => this.palette[id - 1]); }
+
+  /** The share of the same blend that comes from painted cells, 0..1. */
+  coverAt(x, z) { return this._blend(x, z, () => 1); }
+
+  _blend(x, z, valueOf) {
     if (!this._cells) return 0;
     const fx = x + HALF - 0.5;
     const fz = z + HALF - 0.5;
@@ -77,7 +82,7 @@ export class PaintLayer {
     const k = row * PAINT_SIZE + col;
     let value = 0;
     const add = (id, weight) => {
-      if (id) value += weight * this.palette[id - 1];
+      if (id) value += weight * valueOf(id);
     };
     add(this._cells[k], (1 - tx) * (1 - tz));
     add(this._cells[k + 1], tx * (1 - tz));

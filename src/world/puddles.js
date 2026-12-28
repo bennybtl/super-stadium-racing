@@ -4,7 +4,7 @@ import { deriveTunnel, rasterizeBores, sampleBore } from "./tunnel-geometry.js";
 import { rngStream } from "../sim/rng.js";
 
 /**
- * Puddles on the terrain grid: the ones painted on the track (`track.paint.water`),
+ * Puddles on the terrain grid: the track's own (painted, or terrain shapes of water),
  * and in rain, more scattered over the level ground, where every other cell gets
  * the wet version of its terrain too.
  *
@@ -30,14 +30,14 @@ const MAX_RELIEF = 0.25;       // rim heights may differ this much from the cent
 // that of a middling rain puddle.
 const PAINTED_SLOPE = 0.17;
 
-/** Puddle strength 0–1 per cell from the track's painted water, or null if it has none. */
+/** Puddle strength 0–1 per cell from the track's own puddles, or null if it has none. */
 function paintedStrength({ cellsPerSide: n, worldWidth, worldDepth }, track) {
-  if (track.paint.water.isEmpty) return null;
+  if (!track.hasPuddles) return null;
   const cellW = worldWidth / n;
   const cellD = worldDepth / n;
   const wet = new Uint8Array(n * n);
   for (let k = 0; k < wet.length; k++) {
-    wet[k] = track.paint.water.at(((k % n) + 0.5 - n / 2) * cellW, (Math.floor(k / n) + 0.5 - n / 2) * cellD) ? 1 : 0;
+    wet[k] = track.hasPuddleAt(((k % n) + 0.5 - n / 2) * cellW, (Math.floor(k / n) + 0.5 - n / 2) * cellD) ? 1 : 0;
   }
 
   const strength = new Float32Array(n * n);

@@ -484,17 +484,17 @@
           "radius": 5
         },
         {
-          "x": 46.955213805306066,
+          "x": 41.455213805306066,
           "z": -52.76513504794114,
           "radius": 5
         },
         {
-          "x": 51.955213805306066,
-          "z": -35.76513504794114,
+          "x": 47.455213805306066,
+          "z": -34.26513504794114,
           "radius": 5
         },
         {
-          "x": 57.955213805306066,
+          "x": 59.455213805306066,
           "z": -35.76513504794114,
           "radius": 5
         },
@@ -1682,7 +1682,7 @@
       "z": -76.982277871158,
       "height": 18,
       "spread": 102,
-      "intensity": 17,
+      "intensity": 10,
       "color": "warm",
       "tilt": 25,
       "rotation": 219
@@ -1693,7 +1693,7 @@
       "z": 49.04169853359176,
       "height": 18,
       "spread": 120,
-      "intensity": 9,
+      "intensity": 7,
       "color": "warm",
       "tilt": 25,
       "rotation": 307
@@ -1712,13 +1712,13 @@
     {
       "type": "trackLight",
       "x": 56.07583405280113,
-      "z": -26.893465469220054,
+      "z": -28.893465469220054,
       "height": 16,
       "spread": 141,
-      "intensity": 11,
+      "intensity": 9,
       "color": "warm",
       "tilt": 24,
-      "rotation": 44
+      "rotation": 37
     },
     {
       "type": "model",
@@ -1757,7 +1757,7 @@
       "z": -80,
       "height": 18,
       "spread": 94,
-      "intensity": 5,
+      "intensity": 6,
       "color": "white",
       "tilt": 49,
       "rotation": 200
@@ -1970,6 +1970,61 @@
       "width": 13,
       "height": 6,
       "cover": 3.5
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "tireStack",
+      "x": 32.23426896836007,
+      "z": -29.130493630568026,
+      "angle": 0,
+      "scale": 1,
+      "count": 4,
+      "weight": 74,
+      "color": "black"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "tireStack",
+      "x": 45.36682903846794,
+      "z": -36.338469761946044,
+      "angle": 0,
+      "scale": 1,
+      "count": 4,
+      "weight": 74,
+      "color": "black"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "tireStack",
+      "x": 44.85381889554599,
+      "z": -37.93352013021262,
+      "angle": 0,
+      "scale": 1,
+      "count": 4,
+      "weight": 74,
+      "color": "black"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "tireStack",
+      "x": 59.88736170930417,
+      "z": -37.65799648595205,
+      "angle": 0,
+      "scale": 1,
+      "count": 4,
+      "weight": 74,
+      "color": "black"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "tireStack",
+      "x": 60.49476895677005,
+      "z": -38.93909472837817,
+      "angle": 0,
+      "scale": 1,
+      "count": 4,
+      "weight": 74,
+      "color": "black"
     }
   ]
 }

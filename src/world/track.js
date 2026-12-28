@@ -1,10 +1,14 @@
 import { TERRAIN_TYPES } from "./terrain.js";
 import { usePrimaryTerrainWithBlend } from "./terrain-blend-utils.js";
 import { TrackPaint } from "./paint-grid.js";
-import { convertShapesToPaint } from "./paint-migration.js";
+import { convertZonesToPaint } from "./paint-migration.js";
 import { tunnelCutReach, cutTunnelHeight } from "./tunnel-geometry.js";
 import {
   TERRAIN_FEATURES,
+  insideTerrainShape,
+  isTerrainShape,
+  isWaterShape,
+  withRoughness,
   ROUGHNESS_JITTER_AMPLITUDE,
   roughnessNoise,
   getTunnelPath,
@@ -15,16 +19,6 @@ import { DEFAULT_BORDER_WALL, isBuriedInBorderWall } from "../objects/BorderWall
 const TRACK_SCHEMA_VERSION = 4;
 
 const TERRAIN_BY_NAME = new Map(Object.values(TERRAIN_TYPES).map((type) => [type.name, type]));
-
-// The type with its bumpiness replaced. Shared per type and value, because the
-// weather's own versions of a type are cached by object.
-const _roughenedTypes = new WeakMap();
-function withPaintedRoughness(type, roughness) {
-  let byValue = _roughenedTypes.get(type);
-  if (!byValue) _roughenedTypes.set(type, byValue = new Map());
-  if (!byValue.has(roughness)) byValue.set(roughness, { ...type, roughness });
-  return byValue.get(roughness);
-}
 
 // How far the ground extends past the editable area on each side. Height fades to
 // flat across exactly this strip (see HEIGHT_BLEND_OUTER in getHeightAt), so the
@@ -60,7 +54,7 @@ const GROUND_SUBDIVISIONS_MAX = 256;
 
 // Point-list feature types that are meaningless with zero points. Loaded tracks
 // strip any of these that carry an empty `points` array (see Track.fromJSON).
-const EMPTY_STRIP_TYPES = new Set(['polyWall', 'polyCurb', 'polyHill', 'aiPath', 'tunnel']);
+const EMPTY_STRIP_TYPES = new Set(['terrainPath', 'polyWall', 'polyCurb', 'polyHill', 'aiPath', 'tunnel']);
 
 function getFeatureSerializationPriority(feature) {
   if (!feature || typeof feature !== 'object') return 10;
@@ -98,7 +92,7 @@ export class Track {
     this.width = width;
     this.depth = depth;
     this.features = [];
-    // Terrain drawn with the editor's brush. Lies on top of every feature's terrain.
+    // Drawn with the editor's brush. Lies on top of every feature's terrain.
     this.paint = new TrackPaint();
     this.defaultTerrainType = TERRAIN_TYPES.PACKED_DIRT;
     this.borderTerrainType = TERRAIN_TYPES.PACKED_DIRT;
@@ -288,7 +282,9 @@ export class Track {
       if (skip !== null && skip(feature)) continue;
       const shape = TERRAIN_FEATURES[feature.type];
       if (!shape?.heightAt) continue;
-      totalHeight += shape.heightAt(feature, x, z);
+      const height = shape.heightAt(feature, x, z);
+      // Painted roughness replaces the bumps of the shapes under it.
+      totalHeight += height && isTerrainShape(feature) ? height * (1 - this.paint.roughness.coverAt(x, z)) : height;
     }
 
     // Fade height from the editable boundary through the full outside border area
@@ -334,8 +330,8 @@ export class Track {
     const painted = this._paintedTerrainTypeAt(x, z);
     if (!this._ice) return painted;
     if (this._ice.heightAt(x, z) > this.getBedHeightAt(x, z)) return TERRAIN_TYPES.ICE;
-    // Painted puddles freeze where they lie.
-    if (this.paint.water.at(x, z) && !this._ice.covers(x, z)) return TERRAIN_TYPES.ICE;
+    // Puddles freeze where they lie.
+    if (this.hasPuddleAt(x, z) && !this._ice.covers(x, z)) return TERRAIN_TYPES.ICE;
     if ((painted?.name ?? painted) !== "water") return painted;
     // Water paint: a pool's dry banks are bare ground; anywhere else it's
     // standing in for water, so it freezes.
@@ -345,7 +341,30 @@ export class Track {
   _paintedTerrainTypeAt(x, z) {
     const type = this._unroughenedTerrainTypeAt(x, z);
     const roughness = this.paint.roughness.at(x, z);
-    return roughness === undefined || !type ? type : withPaintedRoughness(type, roughness);
+    return roughness === undefined || !type ? type : withRoughness(type, roughness);
+  }
+
+  /** Whether the track has puddles of its own, dry weather or not. */
+  get hasPuddles() {
+    return !this.paint.water.isEmpty || this.features.some(isWaterShape);
+  }
+
+  /** Whether a puddle was put here, by the brush or by a terrain shape of water. */
+  hasPuddleAt(x, z) {
+    return !!this.paint.water.at(x, z) || !!this.waterShapeAt(x, z);
+  }
+
+  /** The water shape showing at a point: the one no terrain was laid over. Or undefined. */
+  waterShapeAt(x, z) {
+    if (!this.features.some(isWaterShape) || this.paint.terrain.at(x, z)) return undefined;
+    for (let i = this.features.length - 1; i >= 0; i--) {
+      const f = this._resolveFeature(this.features[i]);
+      if (!f?.terrainType) continue;
+      if (isWaterShape(f)) {
+        if (insideTerrainShape(f, x, z) >= 0) return f;
+      } else if (TERRAIN_FEATURES[f.type]?.terrainAt?.(f, x, z)) return undefined;
+    }
+    return undefined;
   }
 
   // The type before any painted roughness.
@@ -557,7 +576,7 @@ export class Track {
     });
 
     // Drop degenerate point-list features left behind with zero points — e.g.
-    // picking a placement tool (Poly Wall / Poly Curb) from the
+    // picking a placement tool (Terrain Path / Poly Wall / Poly Curb) from the
     // Add menu then pressing Esc before dropping any point. They build and
     // render nothing (every builder guards on points.length), so they are pure
     // litter in the saved JSON. Stripping on load heals existing tracks; the
@@ -566,9 +585,8 @@ export class Track {
       !(EMPTY_STRIP_TYPES.has(f.type) && Array.isArray(f.points) && f.points.length === 0)
     );
 
-    // v4: terrain shapes, terrain paths and area zones became paint. Not limited
-    // to older versions: for a while the editor could still add them to a v4 track.
-    convertShapesToPaint(track);
+    // v4: out of bounds, slow and speed boost zones became paint.
+    convertZonesToPaint(track);
 
     // Migrations above have brought the in-memory track up to date, so the next
     // save records the current schema rather than re-running them on reload.

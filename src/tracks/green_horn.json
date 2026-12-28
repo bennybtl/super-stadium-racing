@@ -41,45 +41,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "asphalt",
-        "mud"
-      ],
-      "cells": "eJzt3eF2mkAQgNG27//QFUSDFmWX3Z2xcu/p6Z+cSPgcV4wGfgEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8Ll+v5P9w32Pt5mF7mans9B97GXWuY/dzkL3sJ9Z5w4KMgvdQVFnoVuVZda5UWFmoRsVd55D639QeWaj/lqXiko/Cat66tCZlc8TOrnyRXaBENmRJ9kNAmQnnmVHGC+78CI7w3DZgW+yOwyWnfcuO8Rg2XnvskOMlV33R3aJsbLrrmSnGCo77kp2iqGy465kpxgqO+5KdoqhsuOuZKcYKjvuSnaKoSJD/vlxuvewevTb38pUdlX54myd34S+jd7lX7PLTTy21vnh8b2kbnW9t3bm+btDb3V+eoy3T/T0/U/3nc7/zPOcqZ3O40NPN3HuzgUDfX3cN3q+73TemOdm8/HG3hNh+2Y+2V7nLsd1k7nzvbXOIw7sJteb0Xm9x+tp7jXP96O7eQnReT6Cfnze6ri55ZXh9t371V6/Upm+2rPxbZGej2B0ntaN69AtD/W+21tuTud5npdf/AzY3nKbOs97PD+2B5XW+WGPhyU+Z+ekPdZZ5zE+pvOXh87ZY50tHIPoHEPnGDrH2NjjnCfC8RtNpXMQnWN8SudvD+2JMIYFOobOQXSOoXOMl2+pjHxPReflLcKxb1zpfHX7ONKw9wlP2Pntp+ymr49ovXXnDtjMR9n5NOPuNxjoMi8W6OfSWyN4vJDOT/P8Jm9LI52vocvyHo+k80E678oIrXNMaJ11HqVT56pQXqgY6GE+ZKAH7d3n0DmGzkESQuus8zA6B4kPfcYD6AsDHUTnIPU1uy8cI3br81TPqs4HVS4FOh9Xtc86x2gaaJ2L6Ryjd2ehXzDQMXSOoXOQltA6l9M5xuHO26dlHPvD/s+OhF7+TEDnCocG+qRnv2xR3fl2vsfNzkK/VFtr9SdGOleo7Hwb5ul/nSscXzh0rlIX+ucs/Sc8r3mTys6rS0/oXKO88+q0/zrXqxjoxwup6FyluPPzJcUcQFcp7/xM5yo1K/S5L8DU5ujC4QVhnaonwvUF93SuUxZ6meYzXym2UeFA3xNf1+mt79L5ndqFY7OwzvtKg70JrHOB/WL7hXXe965YaWGd920Xqyusc4EjSXWup3MMnYPIHEPnGDIH0TmGzDFkDqJyDJmDqBxD4iAKB1E4iMJBFI6icBSFAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC6+guszyag"
-    },
-    "water": {
-      "palette": [
-        true
-      ],
-      "cells": "eJzt0MEJACEQBMG7/JMWBcGvjx1FqiJo+gMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAuNTfnY5439jsdLW52elaPmcsn40u5HOGzyE+h9icYjMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMCOBhqxAGI="
-    },
-    "roughness": {
-      "palette": [
-        0.02,
-        0.04,
-        0.08,
-        0.1,
-        0.12,
-        0.14,
-        0.06,
-        0.16,
-        0.2,
-        0.24,
-        0.22,
-        0.18,
-        0.26,
-        0.28,
-        0.3,
-        0.34,
-        0.36,
-        0.38,
-        0.4,
-        0.35,
-        0.32
-      ],
-      "cells": "eJzt3cuSokoUBVB5yktAkf//1ZtgW6V3WpltW64VFeWMIHYcDmQO8hwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOBBtnn1Tfxj4geSF2VV11VZ5LGv/LbyLZG6jBlIdqyatgv6Ie6F31dWNv1pHE99U8Yr6mPdnqb5fD7P06mtj9Gu+76yqh3ny7Is89hWMYK+Xq+HvGpPa0h5N/VNoU+X7RRC3k19uSw/v+I1lHPTfcV8Pq9d8/EVfRzGe8wh6OH485xDOV+L4bQ1je+Krj69R5f9+Tvnc1ceflzRoZwPIect3z3r7d9pKCLc6xvL6odyXpaxziI0jr1vzE8FHaf1v6+s+erOe+No8sOPgw59I6/66VbNGscuRc5biy5CQT/X84fn/L++0UR4vEODvmbl45twPg0Rv83fUtU9vAcvXRWlPd+C7qZ7zGP/8UuV4/DQOKa2iPEBHVyvWbEtCdd5XsOK0EIlq/r1HvPcVXE+N4LQPPKyHtq+79um+viYQxp1t27L7uWydnUefiPv2VW27G62vYhp3Z7u2N8E4QMv9I9sX7lwyIqqGYam3h7uqOUciPjLcliyPIjWmh/J+VFIOKQd/l59I7+fiAEAAAAAAAAAAAAAAAAAAAAAAEjCQVfpObHtL9mOeRR1WnsxL0ZdpRaO4M2OZenY3LRCMW+zrvZjoI9qOp2sCPOzbgcff/zp8QltB/Wv2wyAyxxOmFbQqRTNaf5zLr05V4mEbPP6+/z/8/jp45eSWYph3E//v8+zePUN/UrL0ziLbR6cnFPY2kZ3787hTTjqz4k85TyHwSGvvqHf6ameL16DyYTps9Of9+Dl44fjpbLt0IUBebdxQ2EGoeVgImGrLq/C3LZ1HyYm5pT2TaQu7CIZl57WNkysrkp7dcmFPX4hAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8Cr/AcXeKKg="
-    },
     "slowZone": {
       "palette": [
         {
@@ -365,7 +326,7 @@
         {
           "x": -78.69747059899022,
           "z": -65.98170835079037,
-          "radius": 20
+          "radius": 25
         },
         {
           "x": 64.5,
@@ -638,6 +599,128 @@
       "terrainType": "grass"
     },
     {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -41.72449112023102,
+      "centerZ": -7.895061959104437,
+      "terrainType": "mud",
+      "width": 20,
+      "depth": 13.5,
+      "rotation": 21,
+      "blendWidth": 2
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -46.97643862811571,
+      "centerZ": -42.868425341673145,
+      "terrainType": "mud",
+      "width": 17.5,
+      "depth": 17.5,
+      "rotation": 134,
+      "blendWidth": 2,
+      "roughness": 0.4
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": 48.73018305509742,
+      "centerZ": 32.09259213111673,
+      "terrainType": "mud",
+      "width": 19,
+      "depth": 15.5,
+      "rotation": 134,
+      "blendWidth": 3.5,
+      "roughness": 0.4
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": 40.73491100124048,
+      "centerZ": -44.59999642526876,
+      "terrainType": "mud",
+      "width": 21,
+      "depth": 15.5,
+      "rotation": 21,
+      "blendWidth": 3,
+      "roughness": 0.35
+    },
+    {
+      "type": "terrainPath",
+      "points": [
+        {
+          "x": -65.52278950320962,
+          "z": -55.55106454169758
+        },
+        {
+          "x": -55,
+          "z": 3
+        },
+        {
+          "x": -4,
+          "z": -2.5
+        },
+        {
+          "x": 14,
+          "z": 53.5
+        },
+        {
+          "x": 65.5,
+          "z": 45
+        },
+        {
+          "x": 53.5,
+          "z": -59.5
+        }
+      ],
+      "width": 19,
+      "cornerRadius": 10,
+      "terrainType": "asphalt",
+      "closed": true
+    },
+    {
+      "type": "terrain",
+      "shape": "polygon",
+      "centerX": 7.598890087174912,
+      "centerZ": -73.11683147851386,
+      "terrainType": "asphalt",
+      "roughness": 0,
+      "width": 10,
+      "depth": 10,
+      "rotation": 0,
+      "blendWidth": 0,
+      "points": [
+        {
+          "x": -6.890204201447893,
+          "z": -78.71738130829344
+        },
+        {
+          "x": 22.063648059520773,
+          "z": -78.80197321556064
+        },
+        {
+          "x": 29.10971967572067,
+          "z": -67.70645211360487
+        },
+        {
+          "x": -13.8876031850939,
+          "z": -67.2415192765965
+        }
+      ]
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": 23.933542397754003,
+      "centerZ": 37.11767791455049,
+      "terrainType": "water",
+      "width": 13,
+      "depth": 9.5,
+      "rotation": 21,
+      "blendWidth": 6,
+      "roughness": 0
+    },
+    {
       "type": "trackSign",
       "x": -5.4270016279762885,
       "z": -32.004963731739274,
@@ -764,8 +847,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": -36.52790915814333,
-      "z": -12.135725562451952,
+      "x": -36.02790915814333,
+      "z": -9.135725562451952,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -775,8 +858,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": -43.47031819773655,
-      "z": -15.100578236548131,
+      "x": -44.47031819773655,
+      "z": -15.600578236548131,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -786,8 +869,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": -41.904984127457034,
-      "z": -44.629981835826634,
+      "x": -37.904984127457034,
+      "z": -46.129981835826634,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -797,8 +880,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": 25.482733393419302,
-      "z": -45.31657997509353,
+      "x": 23.982733393419302,
+      "z": -46.81657997509353,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -808,8 +891,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": 44.62518313832479,
-      "z": -28.3003849152826,
+      "x": 45.12518313832479,
+      "z": -30.3003849152826,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -819,8 +902,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": 49.47739690071834,
-      "z": 21.825640892517576,
+      "x": 50.97739690071834,
+      "z": 25.325640892517576,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -830,8 +913,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": 48.05637106881716,
-      "z": 26.09168043820182,
+      "x": 45.55637106881716,
+      "z": 35.59168043820182,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -841,8 +924,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": 20.75401256108615,
-      "z": 26.804945059375843,
+      "x": 20.25401256108615,
+      "z": 29.804945059375843,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -852,8 +935,8 @@
     {
       "type": "obstacle",
       "obstacleType": "barrel",
-      "x": 23.256180331815248,
-      "z": 30.503094036610772,
+      "x": 21.256180331815248,
+      "z": 32.50309403661077,
       "angle": 0,
       "scale": 1.4,
       "weight": 22,
@@ -898,7 +981,7 @@
     {
       "type": "model",
       "model": "bush",
-      "x": 19.48778385107073,
+      "x": 19.98778385107073,
       "z": -11.627161142271078
     },
     {
@@ -1112,6 +1195,324 @@
       "color": "warm",
       "tilt": 54,
       "rotation": 323
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -40.0153106486213,
+      "z": -45.57495500994897,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -42.22695400190599,
+      "z": -44.38756308895405,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -44.22977297232652,
+      "z": -43.17478620924854,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -46.2187919208757,
+      "z": -41.07195552338544,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -47.50427196971018,
+      "z": -38.873670251221526,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -43.87324105313239,
+      "z": -12.625122989308807,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -42.498289123055336,
+      "z": -10.641824640123282,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -40.577412781762156,
+      "z": -9.033296979127655,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -38.30754392467341,
+      "z": -9.006094364847925,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 22.66987680822554,
+      "z": 34.873178395905754,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 24.451558000155046,
+      "z": 36.35408989679368,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 26.288907392101365,
+      "z": 37.21589802000183,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 28.656634425014225,
+      "z": 37.32672381073414,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 48.05479732696368,
+      "z": 34.882655297510404,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 49.87119891146952,
+      "z": 33.046951308002704,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 50.86902362618835,
+      "z": 30.62633035034125,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 51.35031957751082,
+      "z": 27.998780240842773,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 44.7466297762081,
+      "z": -33.771629605596225,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 44.086470390234446,
+      "z": -36.452192870316885,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 27.08981320468139,
+      "z": -46.59196108983979,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": 29.681382522738854,
+      "z": -46.35227344671314,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -4.51594030996649,
+      "z": -46.95710971563985,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -2.444150119950927,
+      "z": -46.405770550299124,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "obstacle",
+      "obstacleType": "barrel",
+      "x": -0.5399724000031796,
+      "z": -46.143390139734585,
+      "angle": 0,
+      "scale": 1.4,
+      "count": 1,
+      "weight": 22,
+      "color": "yellow"
+    },
+    {
+      "type": "model",
+      "model": "bush",
+      "x": 18.38530720213029,
+      "z": -16.538927305939218,
+      "seed": 5,
+      "heading": 5.7143091372605515,
+      "scale": 0.82
+    },
+    {
+      "type": "model",
+      "model": "bush",
+      "x": -1.3627338494148376,
+      "z": -19.781295444932894,
+      "seed": 26,
+      "heading": 3.913647054267964,
+      "scale": 0.97
+    },
+    {
+      "type": "model",
+      "model": "bush",
+      "x": -8.508847507492503,
+      "z": -17.839430039249972,
+      "seed": 9,
+      "heading": 2.692432719848617,
+      "scale": 0.97
+    },
+    {
+      "type": "model",
+      "model": "bush",
+      "x": -18.84923902325791,
+      "z": -19.390756559960376,
+      "seed": 16,
+      "heading": 3.491888732756597,
+      "scale": 1.06
+    },
+    {
+      "type": "model",
+      "model": "bush",
+      "x": -24.28982518785785,
+      "z": -17.29656746370462,
+      "seed": 5,
+      "heading": 3.6835133703720433,
+      "scale": 1.26
+    },
+    {
+      "type": "model",
+      "model": "bush",
+      "x": -28.73104889340131,
+      "z": -20.101509921975783,
+      "seed": 35,
+      "heading": 4.623787623214498,
+      "scale": 1.35
     }
   ]
 }

@@ -8,7 +8,7 @@ import { MAX_TRACK_LIGHTS } from '../../objects/TrackLight.js';
 
 // ─── Editor store ─────────────────────────────────────────────────────────────
 export const useEditorStore = defineStore('editor', () => {
-  // Which entity type is currently selected (null | 'checkpoint' | 'hill' | 'squareHill' | 'meshGrid' | 'polyWall' | 'flag' | 'obstacle')
+  // Which entity type is currently selected (null | 'checkpoint' | 'hill' | 'squareHill' | 'terrainShape' | 'meshGrid' | 'polyWall' | 'flag' | 'obstacle')
   const selectedType = ref(null);
   const activeTool = ref(null);
 
@@ -87,6 +87,19 @@ export const useEditorStore = defineStore('editor', () => {
     // unchanged), 'rotate180' (turned to face the oncoming direction — the
     // ramp case), or 'remove' (dropped entirely — a one-way jump).
     reverseMode: 'active',
+  });
+
+  // ── Terrain shape panel (rect + circle/ellipse + polygon) ──
+  const terrainShape = reactive({
+    shape: 'rect',
+    width: 10,
+    depth: 10,
+    rotation: 0,
+    blendWidth: 0,
+    terrainType: 'mud',
+    roughness: 0.15,
+    pointCount: 0,
+    selectedPointIndex: -1,
   });
 
   // ── Obstacle panel ──
@@ -364,6 +377,16 @@ export const useEditorStore = defineStore('editor', () => {
   function setActiveAiPathBranchWeight(val) { aiPathBranch.activeBranchWeight = val; _bridge.value?.setActiveAiPathBranchWeight?.(val); }
   function setActiveAiPathBranchRejoinIndex(val) { aiPathBranch.activeBranchToMainIndex = val; _bridge.value?.setActiveAiPathBranchRejoinIndex?.(val); }
 
+  // ── Terrain path panel ──
+  const terrainPath = reactive({
+    width: 8,
+    blendWidth: 0,
+    cornerRadius: 0,
+    closed: false,
+    roughness: 0,
+    terrainType: 'mud',
+  });
+
   // ── Paint brush panel ── (PaintEditor reads these directly)
   const paint = reactive({
     layer: 'terrain', // or roughness, a zone type (outOfBounds, …) or a kind of plant (tree, …)
@@ -561,9 +584,9 @@ export const useEditorStore = defineStore('editor', () => {
   // Only irregular setters (composite, normalizing, or convention-breaking
   // names) keep explicit actions above. New panels need zero store edits.
   const _panels = {
-    checkpoint, hill, squareHill, driveBox, obstacle,
+    checkpoint, hill, squareHill, driveBox, terrainShape, obstacle,
     meshGrid, bridgeMesh, polyWall, polyHill, flag, decoration, trackSign, startPosition, trackLight,
-    bannerString, actionZone, polyCurb, aiPathWear, decal, tunnel,
+    bannerString, actionZone, polyCurb, aiPathWear, terrainPath, decal, tunnel,
   };
   function setFeatureProp(panelKey, prop, val) {
     const panel = _panels[panelKey];
@@ -599,6 +622,7 @@ export const useEditorStore = defineStore('editor', () => {
     hill,
     squareHill,
     driveBox,
+    terrainShape,
     obstacle,
     meshGrid,
     bridgeMesh,
@@ -627,7 +651,7 @@ export const useEditorStore = defineStore('editor', () => {
     setObstacleType, openAiPath, closeAiPath,
     aiPathWear,
     aiPathBranch, aiPathBranches,
-    editMainAiPath, selectAiPathBranch, setActiveAiPathBranchWeight, setActiveAiPathBranchJoker, setActiveAiPathBranchRejoinIndex, paint,
+    editMainAiPath, selectAiPathBranch, setActiveAiPathBranchWeight, setActiveAiPathBranchJoker, setActiveAiPathBranchRejoinIndex, terrainPath, paint,
     decal,
     setMeshGridPointHeight,
     setMeshGridDensity, setMeshGridWidth, setMeshGridDepth,

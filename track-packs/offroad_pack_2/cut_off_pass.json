@@ -39,14 +39,6 @@
     "secondaryPathSpacing": 0.04,
     "seed": 1337
   },
-  "paint": {
-    "terrain": {
-      "palette": [
-        "mud"
-      ],
-      "cells": "eJzt29GqgzAMBuDj+7/0mTVVV3uZKLjvYzDYVfkJMa3dHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEC95ekF/IBPxmK+j6xvsCxHzAKv8Yk4Pi3iLeZT7uRoAbeE128Bl1oDlnO5mDlayr2DrD+QKiq5V3SPWdKZ1jR7zlHM5yciWaJXdF9DHrn2lHvYFDiXs6IuMxazhEu0yWLIeXsSkmeS8j7YkWqb5c5Bq+ds2w5wDFk1J2txXiaN2KiQy7RxkyFlUWeLYcMEXe6a8dMreqeYLiRdLA5CnWxUG7qzmCtMHoKuFhSYTBr9HIlE06HO4Ua6a8pO6kpMG8fTi3qh8bROd64Q92KGI34pJ4styvjOilRxm24yasg626Q9P72k95mOznKusF+oM2yU6fFGDX9vVUgU9XvcY9ymD80jWX9rdQx4T6/oxY77R64UlNkjjRatZVTZ/8bWewflelFTJ9qykHkR5QwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJT4B8FFAqA="
-    }
-  },
   "features": [
     {
       "type": "meshGrid",
@@ -894,6 +886,17 @@
       "height": -2.5,
       "waterLevelOffset": 0,
       "terrainType": "loose_dirt"
+    },
+    {
+      "type": "terrain",
+      "shape": "rect",
+      "centerX": 20.230978773339075,
+      "centerZ": 9.735978290056579,
+      "terrainType": "mud",
+      "width": 18.5,
+      "depth": 36,
+      "rotation": 13,
+      "blendWidth": 5
     },
     {
       "type": "actionZone",

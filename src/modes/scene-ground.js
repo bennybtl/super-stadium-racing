@@ -48,7 +48,7 @@ export async function createGroundVisuals(scene, track, terrain, { editable = fa
   // Compiles the puddles into the ground shader. The editor always has them, so
   // painting the first one doesn't stall on a recompile. In winter the same mask
   // is the snow.
-  scene.metadata.hasPuddles = !track.isWinter && (editable || !track.paint.water.isEmpty);
+  scene.metadata.hasPuddles = !track.isWinter && (editable || track.hasPuddles);
   bakeShoreMask(terrainManager, track);
   const terrainIdTex = createDataTexture(
     scene, buildTerrainIdTexturePixelData(terrainManager), Texture.NEAREST_SAMPLINGMODE);

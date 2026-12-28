@@ -1,15 +1,29 @@
 # Paint Brush Plan
 
-Replace the terrain shapes, terrain paths and area-style action zones with a
-circular brush: pick a type, pick a size, drag to paint, toggle the eraser to
-remove. Phase 6 then uses the same brush to paint trees, bushes, cactus, rocks,
-mushrooms and grass at a chosen density.
+A circular brush in the track editor: pick a type, pick a size, drag to paint, toggle
+the eraser to remove. It paints terrain, water, roughness, area zones, plants and rocks.
 
-Status: **phases 1 to 3 done** (Dec 25 2026): Ben tried each in the editor and approved
-it. He chose to convert existing tracks (decision 1), and phase 4 is built: the shipped
-tracks are converted and older ones convert on load. Phase 5 is approved too. Phase 6 is built
-and awaits his check.
-Decisions to confirm are at the end.
+Status: **phases 1 to 6 are built**, and phases 4 and 5 were then **partly undone** (Dec 27
+2026). Ben wants terrain shapes and paths back, because a path is quick to lay down and
+adjust as a track surface. See "Shapes, paths and paint" below for how it works now.
+
+## Shapes, paths and paint
+
+- Terrain shapes and terrain paths are features again, with their old editor tools.
+  Their panels have a **Convert to Paint** button (`paintTerrainShapes`), one undo step.
+- Converting changes nothing you can see. A shape is painted only where it shows, so
+  ground hidden under a hill or another shape is not painted.
+- Paint lies on top of shapes: painted terrain hides them, and painted roughness
+  replaces their bumps.
+- A shape of water is a puddle on whatever is below it, like painted water
+  (`Track.hasPuddleAt`).
+- The shipped tracks have their shapes and paths back, with later edits kept. Their
+  out of bounds, slow and boost zones stay painted, and older tracks' zones still
+  convert on load (`convertZonesToPaint`).
+- A path's roughness only shapes the ground. Painted, trucks feel it too, as they do a
+  shape's. On the shipped tracks that shows mostly on `onroad_7`.
+
+The rest of this file is the plan as it was carried out.
 
 ## What changes
 
@@ -161,9 +175,9 @@ Everything after this depends on that.
 - `rebuild.terrainRegion(region)` moves the ground when the stroke ends.
 - The ground tint shows it in blue, stronger where it is rougher, along with the zones.
 
-### 4. Convert existing tracks (built)
+### 4. Convert existing tracks (built, then undone for shapes and paths)
 
-- `src/world/paint-migration.js` : `convertShapesToPaint(track)`. `fromJSON` runs it, which covers saved tracks and imported packs.
+- `src/world/paint-migration.js`. `fromJSON` ran it on everything, which covers saved tracks and imported packs.
 - A cell is painted only where a terrain shape or path *wins* today. Hills drawn
   over a path keep showing, so the look is preserved.
 - All 40 files in `src/tracks` and `track-packs` were converted once with a script, since
@@ -182,7 +196,7 @@ Everything after this depends on that.
 Commit this phase on its own. **It is the one-way step**: once a converted track is
 saved, its shapes are gone.
 
-### 5. Remove the old tools (built)
+### 5. Remove the old tools (built, then undone for shapes and paths)
 
 - Delete `TerrainShapeEditor`, `TerrainPathEditor`, their panels, store entries,
   Add menu items and `featureEditors` rows.
