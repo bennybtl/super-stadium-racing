@@ -88,6 +88,16 @@
         @input="editor.setFeatureProp('driveBox', 'heightAtMax', +$event.target.value)"
         class="ed-slider"
       />
+      <div class="ed-label">
+        <span>Concave Curve</span>
+        <span>{{ Math.round(editor.driveBox.curve * 100) }}%</span>
+      </div>
+      <input
+        type="range" min="0" max="1" step="0.05"
+        :value="editor.driveBox.curve"
+        @input="editor.setFeatureProp('driveBox', 'curve', +$event.target.value)"
+        class="ed-slider"
+      />
     </template>
 
     <!-- Base toggle: Solid | Slab -->

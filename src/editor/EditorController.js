@@ -1879,6 +1879,7 @@ export class EditorController {
   changeDriveBoxHeight(val)         { this.driveBoxEditor.changeHeight(val); }
   changeDriveBoxHeightAtMin(val)    { this.driveBoxEditor.changeHeightMin(val); }
   changeDriveBoxHeightAtMax(val)    { this.driveBoxEditor.changeHeightMax(val); }
+  changeDriveBoxCurve(val)          { this.driveBoxEditor.changeCurve(val); }
   changeDriveBoxSlopeMode(sloped)   { this.driveBoxEditor.changeMode(sloped); }
   changeDriveBoxSolidBase(val)      { this.driveBoxEditor.changeSolidBase(val); }
   changeDriveBoxThickness(val)      { this.driveBoxEditor.changeThickness(val); }

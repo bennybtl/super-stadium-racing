@@ -77,6 +77,7 @@ export const useEditorStore = defineStore('editor', () => {
     slopeMode: false,
     heightAtMin: 0,
     heightAtMax: 2,
+    curve: 0,
     solidBase: true,
     thickness: 0.4,
     layerId: 0,

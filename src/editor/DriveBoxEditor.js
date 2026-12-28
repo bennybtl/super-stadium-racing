@@ -246,6 +246,7 @@ export class DriveBoxEditor {
     if (sloped) {
       s.driveBox.heightAtMin = feature.heightAtMin ?? 0;
       s.driveBox.heightAtMax = feature.heightAtMax ?? 2;
+      s.driveBox.curve = feature.curve ?? 0;
     } else {
       s.driveBox.height = feature.height ?? 2;
     }
@@ -311,6 +312,15 @@ export class DriveBoxEditor {
     this.rebuildMesh();
   }
 
+  /** Wedge concavity: 0 straight … 1 fully curved. */
+  changeCurve(val) {
+    if (!this.selected) return;
+    this.editor.saveSnapshot(true);
+    if (val > 0) this.selected.feature.curve = val;
+    else delete this.selected.feature.curve;
+    this.rebuildMesh();
+  }
+
   changeMode(sloped) {
     if (!this.selected) return;
     const f = this.selected.feature;
@@ -322,13 +332,13 @@ export class DriveBoxEditor {
       f.heightAtMin = 0;
       f.heightAtMax = prevH;
       delete f.height;
-      if (s) { s.driveBox.heightAtMin = 0; s.driveBox.heightAtMax = prevH; }
+      if (s) { s.driveBox.heightAtMin = 0; s.driveBox.heightAtMax = prevH; s.driveBox.curve = 0; }
     } else {
       if (f.heightAtMin === undefined) return; // already flat
       this.editor.saveSnapshot();
       const prevH = f.heightAtMax ?? 2;
       f.height = prevH;
-      delete f.heightAtMin; delete f.heightAtMax;
+      delete f.heightAtMin; delete f.heightAtMax; delete f.curve;
       if (s) s.driveBox.height = prevH;
     }
     this.rebuildMesh();
