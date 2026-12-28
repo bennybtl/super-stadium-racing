@@ -221,6 +221,24 @@ const SCENARIOS = [
     seconds: 4,
     expect: (r) => r.pushes === 0 && r.maxY > rise && r.x > 10 && r.minVx > -0.1,
   })),
+  ...[2, 3, 4].flatMap((rise) => [true, false].map((solidBase) => ({
+    name: `concave ${rise} m ${solidBase ? 'solid' : 'slab'} ramp: climbs and crests, no push`,
+    features: [wedge(rise, { width: 10, curve: 1, solidBase })],
+    seconds: 4,
+    expect: (r) => r.pushes === 0 && r.maxY > rise && r.x > 10 && r.minVx > -0.1,
+  }))),
+  {
+    name: 'concave ramp, high edge on -X, turned round: climbs, no push',
+    features: [wedge(0, { width: 10, heightAtMin: 3, curve: 1, rotation: 180 })],
+    seconds: 4,
+    expect: (r) => r.pushes === 0 && r.maxY > 3 && r.x > 10,
+  },
+  {
+    name: "3 m concave wedge's back face: blocked",
+    features: [wedge(3, { width: 8, depth: 8, rotation: 180, curve: 1 })],
+    seconds: 3.2,
+    expect: (r) => r.pushes > 0 && r.x < -5,
+  },
   {
     name: 'ramp taken diagonally: no push',
     features: [wedge(2, { width: 10, depth: 10, rotation: 35 })],

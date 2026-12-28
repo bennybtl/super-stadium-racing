@@ -263,8 +263,8 @@ export function rotateToLocal(wx, wz, angleRad) {
 /**
  * Deck height of a bridgeMesh-shaped grid at a deck-local point: bilinear over
  * the control heights (absolute world Y, row-major rows × cols), clamped to the
- * footprint edge. A driveBox's derived 2×2 grid is planar-plus-wedge, which
- * bilinear reproduces exactly.
+ * footprint edge. A driveBox's derived grid is one bilinear patch, or a
+ * row of them for a curved wedge, so this matches its mesh.
  *
  * This is the control grid, not the Catmull-Rom surface `smoothing` builds —
  * the two agree at every control point and differ slightly in between.

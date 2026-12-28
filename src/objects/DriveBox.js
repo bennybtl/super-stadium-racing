@@ -21,6 +21,12 @@ const LEG_TOP_MARGIN = 0.3;    // tuck the top this far below the deck, so the
 const LEG_OUTSET = 0.05;       // nudge just past the face to avoid z-fighting
 const LEG_WIDTH = 0.14;
 const LEG_DEPTH = 0.18;
+// Curved wedge: grid columns the profile is sampled at.
+const CURVE_COLS = 13;
+// Least depth a curved slab's collider ends are buried below the surface; any
+// shallower and a truck's nose, dipping into the curve, catches on them.
+const CURVE_COLLIDER_BURY = 0.6;
+
 const LEG_COLOR = new Color3(0.16, 0.16, 0.17);
 
 function _rotateVector(x, z, rotationDeg = 0) {
@@ -41,7 +47,19 @@ function _resolveHeights(feature) {
 }
 
 /**
- * Derive a 2×2 bridgeMesh-shaped feature from a driveBox feature. The driveBox
+ * Curved-wedge profile: how far the surface sags below the straight wedge at
+ * fraction `t` (0..1 along +X). A parabola, `sag`·t(1−t), so `curve` 1 leaves
+ * the low edge level and doubles the straight slope at the high edge.
+ */
+function _resolveSag(feature) {
+  if (feature.heightAtMin === undefined) return 0;
+  const { hLo, hHi } = _resolveHeights(feature);
+  return Math.abs(hHi - hLo) * Math.max(0, Math.min(1, feature.curve ?? 0));
+}
+
+/**
+ * Derive a bridgeMesh-shaped feature from a driveBox feature: a 2×2 grid, or
+ * 2 rows × CURVE_COLS for a curved wedge. The driveBox
  * stores terrain-relative heights (squareHill feel); the derived grid carries
  * the absolute world-Y heights BridgeMesh expects.
  *
@@ -50,7 +68,7 @@ function _resolveHeights(feature) {
  * tilts with the ground instead of staying level (which buried its uphill edge
  * and floated the downhill one). Averaging the corners is the least-squares fit
  * for four points on a rectangle, so local bumps don't drag the whole box. The
- * surface stays planar — a wedge's own rise is added on top of the terrain tilt.
+ * terrain part stays planar — a wedge's own rise and curve are added on top.
  */
 export function deriveDriveBoxGrid(feature, track) {
   const {
@@ -66,7 +84,7 @@ export function deriveDriveBoxGrid(feature, track) {
   const halfW = width / 2;
   const halfD = depth / 2;
 
-  // Corner order matches the row-major 2×2 grid _gridPoints builds:
+  // Corner order matches a row-major 2×2 grid:
   // r0c0 (−X,−Z), r0c1 (+X,−Z), r1c0 (−X,+Z), r1c1 (+X,+Z).
   const localCorners = [[-halfW, -halfD], [halfW, -halfD], [-halfW, halfD], [halfW, halfD]];
   const centerTerrainY = track?.getHeightAt?.(centerX, centerZ) ?? 0;
@@ -83,9 +101,18 @@ export function deriveDriveBoxGrid(feature, track) {
     ? ((cornerTerrainY[2] + cornerTerrainY[3]) - (cornerTerrainY[0] + cornerTerrainY[1])) / (2 * depth)
     : 0;
 
-  const heights = localCorners.map(([lx, lz]) =>
-    baseY + terrainGradX * lx + terrainGradZ * lz + (lx < 0 ? hLo : hHi)
-  );
+  const sag = _resolveSag(feature);
+  const cols = sag > 0 ? CURVE_COLS : 2;
+  const heights = [];
+  for (const lz of [-halfD, halfD]) {
+    for (let c = 0; c < cols; c++) {
+      const t = c / (cols - 1);
+      const lx = -halfW + t * width;
+      heights.push(
+        baseY + terrainGradX * lx + terrainGradZ * lz + hLo + (hHi - hLo) * t - sag * t * (1 - t)
+      );
+    }
+  }
 
   let resolvedThickness = Math.max(0.1, thickness);
   if (solidBase) {
@@ -94,8 +121,9 @@ export function deriveDriveBoxGrid(feature, track) {
     // terrain plane this stays close to the box's own height instead of growing
     // with the slope.
     let maxDrop = 0;
-    for (let i = 0; i < heights.length; i++) {
-      maxDrop = Math.max(maxDrop, heights[i] - cornerTerrainY[i]);
+    const cornerHeights = [heights[0], heights[cols - 1], heights[cols], heights[2 * cols - 1]];
+    for (let i = 0; i < 4; i++) {
+      maxDrop = Math.max(maxDrop, cornerHeights[i] - cornerTerrainY[i]);
     }
     resolvedThickness = Math.max(0.1, maxDrop + SOLID_BASE_MARGIN);
   }
@@ -104,7 +132,7 @@ export function deriveDriveBoxGrid(feature, track) {
     type: 'bridgeMesh',
     centerX, centerZ,
     width, depth,
-    cols: 2, rows: 2,
+    cols, rows: 2,
     heights,
     rotation,
     thickness: resolvedThickness,
@@ -116,7 +144,7 @@ export function deriveDriveBoxGrid(feature, track) {
 
 /**
  * DriveBox — a parametric drivable box or wedge (ramps, boxes, thin flat
- * bridges). Internally composes a BridgeMesh built from a derived 2×2 grid,
+ * bridges). Internally composes a BridgeMesh built from a derived grid,
  * inheriting its material, drive-surface registration and terrain seams —
  * plus an invisible side collider (see _buildCollider) matching the slab, so
  * trucks bump off the faces instead of being lifted onto the top by the floor
@@ -133,6 +161,7 @@ export function deriveDriveBoxGrid(feature, track) {
  *     height:      number,   // flat mode: clearance above the terrain plane
  *     heightAtMin: number,   // wedge mode (presence switches, like squareHill)
  *     heightAtMax: number,   //   clearance above terrain at the −X / +X edges
+ *     curve:       number,   // wedge mode: 0 (default) straight … 1 fully concave
  *     solidBase:   boolean,  // true (default): base extends to terrain
  *     thickness:   number,   // slab thickness when solidBase is false
  *     layerId:     number,   // surface layer id (default 0)
@@ -152,8 +181,8 @@ export class DriveBox {
   }
 
   /**
-   * One oriented box collider matching the slab, rolled about its local Z for a
-   * wedge (roll applies before yaw in Babylon's YawPitchRoll order) so it hugs
+   * Oriented box collider(s) matching the slab, rolled about local Z for a
+   * wedge (roll applies before yaw in Babylon's YawPitchRoll order) so they hug
    * the ramp instead of walling off its bounding box.
    *
    * The collider spans the real slab — bottom to drive surface — with no inset.
@@ -162,20 +191,66 @@ export class DriveBox {
    * chassis box (TRUCK_COLLISION_STEP_LIFT), whose lifted bottom clears a
    * surface the truck has climbed onto (or a low slab it can drive over) while
    * still catching the faces of anything genuinely taller than a wheel.
+   *
+   * A curved wedge takes several boxes, each topped by a tangent plane of the
+   * curve. Tangents of a concave ramp never rise above it, so no box end sticks
+   * out of the drive surface the way end-to-end strips' would.
    */
   _buildCollider(feature, derived, scene) {
-    const { centerX, centerZ, width, depth, rotation = 0 } = feature;
-    const { heights, thickness } = derived;
-    const [h00, h01, h10, h11] = heights;
-
-    const colliderHeight = thickness;
-    if (colliderHeight <= 0.05) return;
+    this._colliderMeshes = [];
+    this._colliderAggregates = [];
+    const { width, depth } = feature;
+    const { heights, thickness, cols } = derived;
+    if (thickness <= 0.05) return;
 
     // Read the finished top surface rather than the wedge rise alone, so the
     // collider follows the terrain tilt baked into `heights` too.
+    const h00 = heights[0], h01 = heights[cols - 1], h10 = heights[cols], h11 = heights[2 * cols - 1];
     const gradX = width > 0 ? ((h01 + h11) - (h00 + h10)) / (2 * width) : 0;
     const gradZ = depth > 0 ? ((h10 + h11) - (h00 + h01)) / (2 * depth) : 0;
     const centroidY = (h00 + h01 + h10 + h11) / 4;
+
+    const sag = _resolveSag(feature);
+    if (!(sag > 0)) {
+      this._addColliderBox(feature, { x0: -width / 2, x1: width / 2, gradX, gradZ, centerY: centroidY, height: thickness }, scene);
+      return;
+    }
+
+    // The tangent at t0 drops sag·(t − t0)² below the surface at t.
+    // A solid base can run every tangent the full width; an open slab clips
+    // each one before it hangs far out of the slab's underside.
+    const solid = feature.solidBase !== false;
+    const reach = solid ? 1 : Math.sqrt(Math.max(thickness, CURVE_COLLIDER_BURY) / sag);
+    const steps = Math.max(4, Math.ceil(1 / (2 * reach)));
+    const { hLo, hHi } = _resolveHeights(feature);
+    for (let i = 0; i <= steps; i++) {
+      const s = i / steps; // from the low edge
+      const t0 = hHi >= hLo ? s : 1 - s;
+      const tMin = Math.max(0, t0 - reach);
+      const tMax = Math.min(1, t0 + reach);
+      const tMid = (tMin + tMax) / 2;
+      const tangentGradX = gradX - sag * (1 - 2 * t0) / width;
+      const surfaceY = centroidY + gradX * width * (tMid - 0.5) - sag * tMid * (1 - tMid);
+      // The gentlest tangent carries the full depth of a solid base; the steeper
+      // ones only need to reach the tangent below them, which keeps their
+      // rolled bottoms from swinging out past the back face.
+      const height = solid && i > 0
+        ? Math.min(thickness, sag * (2 * (1 - s) + 1 / steps) / steps + SOLID_BASE_MARGIN)
+        : thickness;
+      this._addColliderBox(feature, {
+        x0: (tMin - 0.5) * width,
+        x1: (tMax - 0.5) * width,
+        gradX: tangentGradX,
+        gradZ,
+        centerY: surfaceY - sag * (tMid - t0) ** 2,
+        height,
+      }, scene);
+    }
+  }
+
+  /** One collider box spanning local X x0..x1, its top face centred on centerY. */
+  _addColliderBox(feature, { x0, x1, gradX, gradZ, centerY, height }, scene) {
+    const { centerX, centerZ, depth, rotation = 0 } = feature;
 
     // Babylon's rotation.y is the opposite sign of the _rotateVector convention.
     // Roll (about local Z) tilts the surface along local X; pitch (about local X)
@@ -188,8 +263,8 @@ export class DriveBox {
     const box = MeshBuilder.CreateBox(
       `drive_box_collider_${centerX}_${centerZ}`,
       {
-        width: width * Math.hypot(1, gradX),
-        height: colliderHeight,
+        width: (x1 - x0) * Math.hypot(1, gradX),
+        height,
         depth: depth * Math.hypot(1, gradZ),
       },
       scene
@@ -198,22 +273,23 @@ export class DriveBox {
     box.isPickable = false;
     box.rotation.set(pitch, yaw, roll);
 
-    // Sit the box's top-center at the surface centroid (the drive surface).
+    // Sit the box's top-center on the surface.
     const topOffset = Vector3.TransformNormal(
-      new Vector3(0, colliderHeight / 2, 0),
+      new Vector3(0, height / 2, 0),
       Matrix.RotationYawPitchRoll(yaw, pitch, roll)
     );
+    const mid = _rotateVector((x0 + x1) / 2, 0, rotation);
     box.position = new Vector3(
-      centerX - topOffset.x,
-      centroidY - topOffset.y,
-      centerZ - topOffset.z
+      centerX + mid.x - topOffset.x,
+      centerY - topOffset.y,
+      centerZ + mid.z - topOffset.z
     );
 
     // The top face is the deck: the collider handles the sides and underside.
     box.metadata = { truckCollider: true, truckColliderTopIsSurface: true };
 
-    this._colliderMesh = box;
-    this._colliderAggregate = new PhysicsAggregate(box, PhysicsShapeType.BOX, { mass: 0 }, scene);
+    this._colliderMeshes.push(box);
+    this._colliderAggregates.push(new PhysicsAggregate(box, PhysicsShapeType.BOX, { mass: 0 }, scene));
   }
 
   /**
@@ -300,10 +376,10 @@ export class DriveBox {
   }
 
   dispose() {
-    this._colliderAggregate?.dispose?.();
-    this._colliderAggregate = null;
-    this._colliderMesh?.dispose();
-    this._colliderMesh = null;
+    for (const aggregate of this._colliderAggregates) aggregate.dispose();
+    this._colliderAggregates = [];
+    for (const mesh of this._colliderMeshes) mesh.dispose();
+    this._colliderMeshes = [];
     this._legsMesh?.dispose();
     this._legsMesh = null;
     this._legsMat?.dispose();
