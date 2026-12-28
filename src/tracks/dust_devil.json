@@ -1916,18 +1916,18 @@
       "z": -43.15147336437821,
       "height": 17.5,
       "spread": 103,
-      "intensity": 17,
+      "intensity": 10,
       "color": "warm",
       "tilt": 19,
       "rotation": 270
     },
     {
       "type": "trackLight",
-      "x": 44.38470903394628,
-      "z": -35.1310058379494,
+      "x": 43.88470903394628,
+      "z": -39.1310058379494,
       "height": 17.5,
       "spread": 103,
-      "intensity": 33,
+      "intensity": 10,
       "color": "warm",
       "tilt": 76,
       "rotation": 319
@@ -1938,7 +1938,7 @@
       "z": 20.841994438788653,
       "height": 24,
       "spread": 89,
-      "intensity": 33,
+      "intensity": 10,
       "color": "warm",
       "tilt": 66,
       "rotation": 127
@@ -1949,7 +1949,7 @@
       "z": 25.91566525270848,
       "height": 24,
       "spread": 103,
-      "intensity": 33,
+      "intensity": 10,
       "color": "warm",
       "tilt": 90,
       "rotation": 0

@@ -12,11 +12,10 @@
     "enabled": true,
     "thickness": 3,
     "height": 10,
-    "style": "plain",
+    "style": "stadium",
     "colors": [
-      "red",
       "white",
-      "blue"
+      "white"
     ]
   },
   "name": "Chihuahua Flats",
@@ -44,7 +43,48 @@
       "palette": [
         {}
       ],
-      "cells": "eJzt3LkRAkEMAEHIP2k8nuM4MFZDQXVHsDXuSjoBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwC85H/n24/7HYWad19E5onNF54jOEZ0jOkd0jugc0Tmic0TniM4RnSM6R3SO6BzRuaFzROeGzg2dIzo3dG7oHNG5oXND54jODZ0bOkd0bujc0Dmic0Pnhs4RnRs6N3Ru6BzRuaFzQ+eIzg2dGzpHdG7o3NA5onND54bOAAAAwDx/HgnDLBGhG8ZnI0I3LJJEhG5YqYwI3bgeF1B61K2z0KOEbtx1FnqS0I37zkIPErrx0FnoOUI3HjsLPUboxqaz0EO2nZUeInTjubPQI4Ru7HRWesJuaLGXe9lZ67UOQ2u9zLvOSi8idEPniNANnRs6R4Ru6BwRuqFzROaGxhGNGxJH9AUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+MQFStIFsw=="
+      "cells": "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"
+    },
+    "cactus": {
+      "palette": [
+        {
+          "preset": "saguaro",
+          "color": "green",
+          "density": 0.15,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        },
+        {
+          "preset": "prickly_pear",
+          "color": "green",
+          "density": 0.15,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        },
+        {
+          "preset": "prickly_pear",
+          "color": "green",
+          "density": 0.3,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        },
+        {
+          "preset": "prickly_pear",
+          "color": "green",
+          "density": 0.3,
+          "scale": [
+            0.7,
+            1.5
+          ]
+        }
+      ],
+      "cells": "eJzt3NtC4jAUQNFxnP//5gEE6S1SsDkJJ2u9am3c1tD7HwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGMvfn7UeXgYPEit+hOciC/2i5zML/YJXMgv9vNc69xz680vrYcy9mLnfztfKvYXO0vk2rHvmz8+eBpmi831Y08xdhc7QeTKseeeOQifoPB3WonM/c3SuzsvM/WzQqTKvO7/7Bt161BOZO7ce9MS/k3fo/N6nkc6VL0qhWw9walfDHivfM99Cd935bU0yl0K3HmIGs8yFmaP1GDOYd97coFsPMYXNzvPQrYeYwSLz996dzMcqdf4O3XqASaw6389Cn05Dtx5dIovOrYeTls5BZI4hcxCZo8gMAAAAAEBmToOHaHZZp7tbeKtqdf2sy5ul62l1PbjPe/+raXV7Q68PWVTS6nadfp9mqUPnEIvMOlfSS+fsoXWO0UvnsPU2onMQnWM0u9t9rMwNb3cfK/MsdOyKx8o8CR2+5pEqnznPDwAAAPB2nM4J4H0cIYpn3NU/UukKkvfOHKp0RTTi+t1If8TCFf6AC9Jj/bs06zzWvLTIfPudA24Y0jmk80jv0VvW1LmCjcg6H287c5vOiUP/nFnngxQy33/hyP26xKEfZY6oMGzn4AoDdN4z/Yac3dD59l0hg6i3kraaPYdTGEWb9QfoovMAZ+z66Fx7ZupAF5kHIHMQmaPIDAAAQGKDvdaklcFe09PKYK+damWw16g1o3OIxWsBha5E5xDLzDrXoXOIVWadq9A5hswxZI6hcwydY+gcQ+cgMq9UCSHzQq0YOs/Uq6HyRN1/b5WvfFrFsPcVYvS93KjHKgbvHPac0LLzWKHjnnsbunPk47KntJe16Fx3XV+V76Xrrq0ri8e/64aerEfnoHWdO3/UXFtfAjsv1nTuPE7olp0/7p3TfzLGdf74oXP+Xb24zMvO/06Zr51H2KfuoPPjg5cMf4Og2XnV+Zx5Z+cUW3tU5mLnh0fjWaaViH3n7c6XLz3qnOicSP1D7nPVXdPGquTA555ecMm6mXngzjXmkXnoSeYnO+cJXeeD8VL2FnpyJHjyzPScp/NsFj3w536Fvpp9RedDp45S5gc7bkk7L/a+jtw3LFQ++alizswvdt63QKHyyY6D7qE7X79p1xLFyF+KCUfI/KDz8ru/F1kvWt6WH0qY+bnteTPzaZHVwqV5eaeEmZ/pvJ25zu5Kssrdds7nt9OG0PvoHOR3exs677c3ks6/tq/QdludD7d5PChzNfO0MlczTytzRcICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACs/Af2ZjXv"
     }
   },
   "features": [
@@ -1031,10 +1071,10 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 90.89394466662772,
-      "centerZ": 37.518210214628084,
+      "centerX": 91.39394466662772,
+      "centerZ": 35.518210214628084,
       "heading": -2.483529864195179,
-      "width": 21.5,
+      "width": 23,
       "checkpointNumber": 5,
       "_altIndex": 0,
       "_altCount": 2,
@@ -1042,10 +1082,10 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 118.91524817519905,
-      "centerZ": -7.607749657359421,
-      "heading": -2.0325957145940463,
-      "width": 21.5,
+      "centerX": 94.62670089665018,
+      "centerZ": 8.93522027036174,
+      "heading": -0.17453292519943295,
+      "width": 17.5,
       "checkpointNumber": 5,
       "_altIndex": 1,
       "_altCount": 2,
@@ -1383,7 +1423,6 @@
           "fromMainIndex": 22,
           "toMainIndex": 25,
           "weight": 1,
-          "joker": true,
           "points": [
             {
               "x": 79.80871974936531,
@@ -2084,52 +2123,6 @@
     {
       "type": "decal",
       "position": [
-        -74.13670639293272,
-        4.9195844488897364,
-        100
-      ],
-      "normal": [
-        0,
-        0,
-        -1
-      ],
-      "rotation": 0,
-      "width": 30,
-      "height": 30,
-      "shape": "brand",
-      "color": "white",
-      "count": 3,
-      "outline": false,
-      "text": "TEXT",
-      "brand": "roll-fast.png",
-      "opacity": 0.9
-    },
-    {
-      "type": "decal",
-      "position": [
-        -7.665372291568135,
-        4.635760688759049,
-        100
-      ],
-      "normal": [
-        0,
-        0,
-        -1
-      ],
-      "rotation": 0,
-      "width": 30,
-      "height": 30,
-      "shape": "brand",
-      "color": "white",
-      "count": 3,
-      "outline": false,
-      "text": "TEXT",
-      "brand": "roll-fast.png",
-      "opacity": 0.95
-    },
-    {
-      "type": "decal",
-      "position": [
         -21.44448115952727,
         2.269024581941764,
         -10.580925427290826
@@ -2451,6 +2444,40 @@
       "_altIndex": 0,
       "_altCount": 1,
       "passedBy": {}
+    },
+    {
+      "type": "polyWall",
+      "points": [
+        {
+          "x": 88.14,
+          "z": -3.07,
+          "radius": 10
+        },
+        {
+          "x": 99.13,
+          "z": -8.9,
+          "radius": 10
+        },
+        {
+          "x": 110.99,
+          "z": -22.53,
+          "radius": 10
+        },
+        {
+          "x": 116.07967232263958,
+          "z": -37.58407995238097,
+          "radius": 10
+        }
+      ],
+      "height": 0.5,
+      "collisionHeight": 4,
+      "thickness": 0.5,
+      "friction": 0.05,
+      "closed": false,
+      "fence": true,
+      "colors": [
+        "brown"
+      ]
     }
   ]
 }

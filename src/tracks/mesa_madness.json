@@ -379,8 +379,8 @@
     {
       "type": "driveBox",
       "centerX": 3.072700255253058,
-      "centerZ": -23.396478314636205,
-      "width": 22,
+      "centerZ": -25.896478314636205,
+      "width": 25,
       "depth": 16.5,
       "rotation": 85,
       "solidBase": false,
