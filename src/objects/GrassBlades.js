@@ -128,7 +128,7 @@ export async function scatterGrassBlades(scene, track, options = {}) {
     if (Math.abs(x) > halfW || Math.abs(z) > halfD) return;
     if (aiPath.length && minDistToPolylines(x, z, aiPath) < cfg.driveClearance) return;
 
-    if (track.paint.water.at(x, z)) return; // in a puddle
+    if (track.hasPuddleAt(x, z)) return; // in a puddle
     const terrain = track.getTerrainTypeAt(x, z);
     if (!included.has(terrain?.name)) return;
 
@@ -201,7 +201,7 @@ export function drawPaintedGrass(scene, track) {
   const cfg = DEFAULTS;
   const tufts = [];
   for (const { x, z, scale, rng } of placePlants(track.paint.grass, "grass")) {
-    if (track.paint.water.at(x, z)) continue; // in a puddle
+    if (track.hasPuddleAt(x, z)) continue; // in a puddle
     const terrain = track.getTerrainTypeAt(x, z);
     const ground = GRASSY.has(terrain?.name) ? terrain : TERRAIN_TYPES.GRASS;
     const p = { x, z, y: track.getHeightAt(x, z), wallDistNorm: 0.5, color: groundColor(ground, track.isRaining) };

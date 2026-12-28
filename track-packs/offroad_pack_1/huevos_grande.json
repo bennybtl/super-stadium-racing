@@ -41,14 +41,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "loose_dirt",
-        "rocky",
-        "mud"
-      ],
-      "cells": "eJzt2dtSo0AUQNEx+f9/Hug7UR+s6gMJvZZlzMxDiNv20OA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA4C++rn4Dt7cV/to/cun8SICvLfHeeU+cPrUOkTpnpTZTpah5YuTP3DqNEWZKRdtazhND5dlq2zY2yugQeq48JL6rK5s5ylx+SX31u7qbFHTYa4gd5efEZfsh9Sw/L+V6sXLxm7uT3Pk1tmuVCK+d27+ufmP3Ua8EX1IbGdMNjcvOQ+QA7U7oobOLlOnGHVyfGCoHqPfqhttH9SszlcvCUlvoMMMeQ+BY+gIAAAAAAAAAAAAAAAAAAHAfj6vfwCr20GLH0zje41Ezb88UD5Ta7pEJ9tiIHWkfFa1y+iBGqbwl3p/oHOSwoOsTQqS13MeG1BHSZi51zg/lf5hrL5obF3YdUeqKLrlXX8xh336aFof1vHbpoJVWdxzj3Fg1dP7OI25ApF1Gevkh9LInwtoiIEH+AY6Do7ZeTTk3lYf5k7oNi76iV9Wu2uZ3OMyMfoS5B/kMZYbWOTo9wngazBeGkw/wGfqvdEsy/5dlOCOuud0oVxGt8OTI/dzaKgcc4jMMC7nsBlKY2aNjOOHmgyymn57ibkDkV2x3kuYf4P21u2jt7kNUhTyhY4/x1r7dgQg7EcS89Geo+4E+N9PD/E10PR0uPDjKag6dnv1lo47w7uq2NvZ22v6qbRcZcoS3l1dybx06pNb9G2GZm/MvBX8fHeuqf+pYe1MQql9tK3yGdU9QZ5P5HDoDwG+e6eGZvhBri6xzuLSYLehgz71zcvU7ubG0kHU+g85n6JWFjtSns86RDutZ6DA6n0TnMxyXs9BRdD7NWFnoIHvXtrWTOVLPTLCU2q3ReLmwzrGMDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAL9B2NdBxM="
-    },
     "outOfBounds": {
       "palette": [
         {}
@@ -449,6 +441,17 @@
       "blendWidth": 1.5
     },
     {
+      "type": "terrain",
+      "centerX": 9,
+      "centerZ": 57.22478689483742,
+      "terrainType": "mud",
+      "shape": "circle",
+      "width": 16,
+      "depth": 16,
+      "rotation": 0,
+      "blendWidth": 2.5
+    },
+    {
       "type": "squareHill",
       "centerX": -6,
       "centerZ": -10,
@@ -587,6 +590,17 @@
       "z": -60.50000000000001
     },
     {
+      "type": "terrain",
+      "centerX": 65,
+      "centerZ": -47.5,
+      "terrainType": "loose_dirt",
+      "shape": "circle",
+      "width": 24,
+      "depth": 16,
+      "rotation": 0,
+      "blendWidth": 4
+    },
+    {
       "type": "squareHill",
       "centerX": 27,
       "centerZ": 26,
@@ -596,6 +610,28 @@
       "transition": 1,
       "terrainType": null,
       "angle": 0
+    },
+    {
+      "type": "terrain",
+      "centerX": 66.5,
+      "centerZ": 23.724786894837408,
+      "terrainType": "rocky",
+      "shape": "circle",
+      "width": 22,
+      "depth": 14,
+      "rotation": 52,
+      "blendWidth": 5
+    },
+    {
+      "type": "terrain",
+      "centerX": -29.5,
+      "centerZ": 31.724786894837408,
+      "terrainType": "rocky",
+      "shape": "circle",
+      "width": 14,
+      "depth": 14,
+      "rotation": 0,
+      "blendWidth": 5.5
     },
     {
       "type": "hill",

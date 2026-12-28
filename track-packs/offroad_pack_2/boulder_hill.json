@@ -40,12 +40,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "packed_dirt"
-      ],
-      "cells": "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"
-    },
     "outOfBounds": {
       "palette": [
         {}
@@ -884,6 +878,28 @@
           ]
         }
       ]
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -35.79777086973279,
+      "centerZ": -43.20414344755843,
+      "terrainType": "packed_dirt",
+      "width": 43,
+      "depth": 47.5,
+      "rotation": 0,
+      "blendWidth": 13.5
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": 54.5104713915754,
+      "centerZ": 49.99913996022694,
+      "terrainType": "packed_dirt",
+      "width": 43,
+      "depth": 47.5,
+      "rotation": 0,
+      "blendWidth": 13.5
     },
     {
       "type": "checkpoint",

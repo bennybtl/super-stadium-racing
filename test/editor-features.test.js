@@ -24,6 +24,7 @@ const CASES = [
   ["hill", "hillSphere", { type: "hill", centerX: 10, centerZ: 0, radiusX: 5, radiusZ: 5, height: 2 }, "rotate duplicate"],
   ["squareHill", "squareHillSphere", { type: "squareHill", centerX: 20, centerZ: 0, width: 8, depth: 8, height: 2 }, "rotate duplicate"],
   ["driveBox", "driveBoxSphere", { type: "driveBox", centerX: 30, centerZ: 0, width: 8, depth: 8, height: 2 }, "rotate duplicate"],
+  ["terrainShape", "edGizmoHandle_terrain", { type: "terrain", shape: "circle", centerX: 40, centerZ: 0, width: 8, depth: 8, terrainType: "mud" }, "rotate duplicate"],
   ["obstacle", "obstacleSphere", { type: "obstacle", obstacleType: "barrel", x: 50, z: 0 }, "rotate duplicate"],
   ["decoration", "edGizmoHandle_decoration", { type: "bannerString", x: -10, z: 0, heading: 0, width: 10 }, "rotate duplicate"],
   ["trackSign", "edGizmoHandle_sign", { type: "trackSign", x: -20, z: 0, name: "Sign", rotation: 0 }, "rotate duplicate"],
@@ -31,6 +32,7 @@ const CASES = [
   ["trackLight", "trackLightPole_", { type: "trackLight", x: -40, z: 0 }, "rotate duplicate"],
   ["actionZone", "azHandle", { type: "actionZone", zoneType: "pickupSpawn", shape: "circle", x: -50, z: 0, radius: 5 }, "rotate duplicate"],
   ["aiPath", "aiWpt_main_", { type: "aiPath", points: pts }, ""],
+  ["terrainPath", "tpWpt_", { type: "terrainPath", points: pts, width: 8, terrainType: "mud" }, ""],
   ["meshGrid", "mgPt_", { type: "meshGrid", ...grid }, ""],
   ["bridgeMesh", "bmCenter_", { type: "bridgeMesh", ...grid }, ""],
   ["polyWall", "pwPt_", { type: "polyWall", points: line() }, ""],
@@ -192,6 +194,23 @@ describe("editor feature table", () => {
       const meshes = track.features.filter((f) => f.type === "meshGrid");
       expect(meshes.map((f) => f.centerX)).toEqual([0, 30]);
     });
+  });
+
+  it.each([
+    ["terrainShape", "edGizmoHandle_terrain", "convertTerrainShapeToPaint", "terrain", [40, 0]],
+    ["terrainPath", "tpWpt_", "convertTerrainPathToPaint", "terrainPath", [0, 44]],
+  ])("converts a %s to paint as one undo step", (_type, gizmo, convert, featureType, [x, z]) => {
+    const { editor, track, click, press } = openEditor();
+    const count = () => track.features.filter((f) => f.type === featureType).length;
+    const gizmos = () => editor.scene.meshes.filter((m) => m.name.startsWith(gizmo)).length;
+    click(gizmo);
+    editor[convert]();
+    expect([count(), gizmos(), editor._editorStore.selectedType]).toEqual([0, 0, null]);
+    expect([track.paint.terrain.at(x, z), track.getTerrainTypeAt(x, z).name]).toEqual(["mud", "mud"]);
+    press("z", { ctrlKey: true });
+    expect(count()).toBe(1);
+    expect(gizmos()).toBeGreaterThan(0);
+    expect(track.paint.terrain.at(x, z)).toBeUndefined();
   });
 
   describe("paint brush", () => {

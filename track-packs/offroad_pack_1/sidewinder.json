@@ -40,14 +40,6 @@
     "secondaryPathSpacing": 0.13,
     "seed": 1337
   },
-  "paint": {
-    "terrain": {
-      "palette": [
-        "rocky"
-      ],
-      "cells": "eJzt28FugzAQRdHy/z/d2BhKqFfRPEdKzll0XV2NJmDhHwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOA7bO/+B77CpvMS24PUi+ic9eh7zLPUMa1vy9xK6xw0IveBbq0JuXQ20EHn3vDIkXTuDUsj6fI7qHRUL93m2mth1Hh+Ns1pfXEY5QU81C1jbQAAAAAAAAAAwMt8fJPWCo/KYufIvMbzVQypI/ow73989Bs06vbW/bacr34TRtp9mM+LGVS7XOFy0TZlLIl7a6XL7dvZSOfNhtlE1/q7JmdvZM0i98xaF9qz/l/PRrradG3IXE7lNczzAucyvv0OqlytFZ11VrrUOJ0zz2nHQd39rVvpWrPHZxNdbxxm3F8HZS42gl6Xh84pT7NsZeScRxoe6MJ63r2x0jHHTpZ4Aacaq8gMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA8HF+AVW0Aho="
-    }
-  },
   "features": [
     {
       "type": "meshGrid",
@@ -552,6 +544,17 @@
       "blendWidth": 4
     },
     {
+      "type": "terrain",
+      "centerX": -38.5,
+      "centerZ": -31.275213105162592,
+      "terrainType": "rocky",
+      "shape": "circle",
+      "width": 11,
+      "depth": 11,
+      "rotation": 0,
+      "blendWidth": 3
+    },
+    {
       "type": "checkpoint",
       "centerX": -21.615934060103633,
       "centerZ": 60.218020892497066,
@@ -739,6 +742,17 @@
       "terrainType": null,
       "heightAtMin": 4,
       "heightAtMax": 0
+    },
+    {
+      "type": "terrain",
+      "centerX": 48.26139823128834,
+      "centerZ": 14.99586163084679,
+      "terrainType": "rocky",
+      "shape": "circle",
+      "width": 23,
+      "depth": 23,
+      "rotation": 0,
+      "blendWidth": 4
     },
     {
       "type": "flag",

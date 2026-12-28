@@ -40,12 +40,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "loose_dirt"
-      ],
-      "cells": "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"
-    },
     "outOfBounds": {
       "palette": [
         {}
@@ -145,6 +139,80 @@
         0,
         -1.5
       ]
+    },
+    {
+      "type": "terrainPath",
+      "points": [
+        {
+          "x": -56.01893918870786,
+          "z": -63.76354758076501
+        },
+        {
+          "x": 53.09550013540064,
+          "z": -61.55359163395695
+        },
+        {
+          "x": 59.26,
+          "z": -37.97
+        },
+        {
+          "x": 40.22,
+          "z": -12.67
+        },
+        {
+          "x": 41.98,
+          "z": 25.62
+        },
+        {
+          "x": 57.326492009311,
+          "z": 70.01742145588781
+        },
+        {
+          "x": -52.17471866068594,
+          "z": 70.39205270973682
+        },
+        {
+          "x": -60.09499808484607,
+          "z": 47.74882049871654
+        },
+        {
+          "x": -50.13702216240914,
+          "z": 25.475384438642095
+        },
+        {
+          "x": 8.692487164759543,
+          "z": 23.95743655208861
+        },
+        {
+          "x": 12.31,
+          "z": -8.21
+        },
+        {
+          "x": 6.042945247817713,
+          "z": -28.623179449725143
+        },
+        {
+          "x": -9.363382789926685,
+          "z": -33.18620011550193
+        },
+        {
+          "x": -53.32,
+          "z": -35.83
+        },
+        {
+          "x": -65.77,
+          "z": -42.68
+        },
+        {
+          "x": -59.954368317277584,
+          "z": -60.5654972588499
+        }
+      ],
+      "width": 16.5,
+      "blendWidth": 2.5,
+      "cornerRadius": 8.5,
+      "terrainType": "loose_dirt",
+      "closed": true
     },
     {
       "type": "polyHill",

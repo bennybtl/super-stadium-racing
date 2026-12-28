@@ -20,15 +20,17 @@ const TYPE_LABELS = {
   bridgeMesh: 'Bridge Mesh',
   driveBox: 'Drive Box',
   tunnel: 'Tunnel',
+  terrain: 'Terrain Shape',
   obstacle: 'Obstacle',
   trackSign: 'Track Sign',
   trackLight: 'Track Light',
   actionZone: 'Action Zone',
   aiPath: 'AI Path',
+  terrainPath: 'Terrain Path',
   decal: 'Decal',
 };
 
-export const LAYERED_TYPES = new Set(['hill', 'squareHill', 'polyHill']);
+export const LAYERED_TYPES = new Set(['terrain', 'terrainPath', 'hill', 'squareHill', 'polyHill']);
 
 function capitalize(s) {
   return s.charAt(0).toUpperCase() + s.slice(1);

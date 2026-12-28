@@ -40,13 +40,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "loose_dirt",
-        "mud"
-      ],
-      "cells": "eJzt2dFy2jAQQNGm///RBVkShkCnAXm1lc9JcJi8RL4jFjv8AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAI9XVv9nL+Pw8B/9XsZefxZkChHx0cUuiryZEvZhcIMTvy1ewGASZHPUvn2bvyJJ2nv6zPMTgSDMjZfz/E9Mrn6Dx/N5+ic4bMGV5SB0uRef0NnSTz6p2zZF68c5rMiw/oRGeXZyXj5dnOS3fOlHnhzqkyZxphgyU7s1yrGSjZiSVbzjjJzmvZztczm72EnWRjbF06x9A5hs4xDOggOsfQOYbOMQzoIDrH0DmGzjEM6CA6vzI2isxPfJWvWnpQHp33SopS5PIox5and28/eN+lbfluiVvzLW4pzwi1cqndH/VQfz9qkJzVlrVt6W1gPDytw4QP1H3cyra+Xf3M8fq4m9b8SInYB8P3zPsxsgXX+Q39ra9dbLzo3DZ1fcJP3Ir1/fyXzltpld/Q70rqRXPf2TVru9Zru9l4/kRt2Xf1bl/fvTdKPEBpWO8Ha9DbbWFvvB35UPv/xq11Dz5tTWvTFQAAAAAAAAAAAGAdvzezl7G2GlnoI+0i63yY+8o6H+Oxss5H+F5Z5/GeVZZ5OJkjPK2s82gyh5A5hMwRXlSWeSyZQ6gcQuYQMsdQOYTMIVSOoXIMlWOoHEPlICIDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHC4PyEmCUQ="
-    },
     "outOfBounds": {
       "palette": [
         {}
@@ -427,6 +420,30 @@
       "angle": 147
     },
     {
+      "type": "terrainPath",
+      "points": [
+        {
+          "x": 73.74209028727287,
+          "z": -42.77312906208094
+        },
+        {
+          "x": 65.0283199122934,
+          "z": -76.89798310867485
+        },
+        {
+          "x": -59.97331012046288,
+          "z": -73.67650982399248
+        },
+        {
+          "x": -73.36753849179689,
+          "z": -58.0354042379768
+        }
+      ],
+      "width": 6,
+      "cornerRadius": 2.5,
+      "terrainType": "loose_dirt"
+    },
+    {
       "type": "trackSign",
       "x": -2.7437379525497496,
       "z": -49.10128198333641,
@@ -498,6 +515,16 @@
       "transition": 0.5,
       "terrainType": "loose_dirt",
       "angle": 133
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -32.041231964382874,
+      "centerZ": 14.588844302783542,
+      "terrainType": "mud",
+      "width": 42.5,
+      "depth": 14,
+      "rotation": 148
     },
     {
       "type": "checkpoint",
@@ -862,6 +889,17 @@
       "x": 49.53621719838063,
       "z": 51.23711220573882,
       "color": "red"
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -0.007170022674200638,
+      "centerZ": -34.15101682719074,
+      "terrainType": "loose_dirt",
+      "width": 38,
+      "depth": 10,
+      "rotation": 0,
+      "blendWidth": 3
     },
     {
       "type": "aiPath",

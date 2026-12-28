@@ -40,67 +40,6 @@
     "seed": 1337
   },
   "paint": {
-    "terrain": {
-      "palette": [
-        "loose_dirt"
-      ],
-      "cells": "eJzt2llugzAUQNGy/003eCid7ARqPyT3HKlNpPxYN9bDoLwBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACxju3sBS8t10/9N6om2h1L58ZrfM1hOWwPXyOWFYfZNnO1x61smqKFL7T333UtazLGDvzI5hmplzjOEYdKYUHq6NI1lnq1c9wzoyerZ+fftLPQ4relscIzUrlzO0Yyhc4xO5vTh3etbhf0co32b4kI4Uud+0GO7gfqd717dQuzmCL3KbgjHad9329BD9RK3M/sGzmpdBp+17H7IT40Ho+kgIvNQjStgo+Xe3/C+IGf7Xrs1ODyfvijtz5K6Vnxp++t8yh7r43j3KWJ3+3uUd9FRur9Lj73vMdN55UeM9a9fumzogGUtKc/pF78Slf/qeUGjOUI+lty9in9B5QDpQGJyzOboHMXZOYb77Rgix9A5iMtghHKo03o+5+cYIkdRGgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADgknfL4wMT"
-    },
-    "roughness": {
-      "palette": [
-        1,
-        0.04,
-        0.06,
-        0.02,
-        0.12,
-        0.2,
-        0.28,
-        0.32,
-        0.34,
-        0.3,
-        0.26,
-        0.18,
-        0.1,
-        0.4,
-        0.48,
-        0.56,
-        0.6,
-        0.62,
-        0.64,
-        0.58,
-        0.54,
-        0.46,
-        0.36,
-        0.14,
-        0.42,
-        0.66,
-        0.76,
-        0.82,
-        0.88,
-        0.92,
-        0.9,
-        0.86,
-        0.8,
-        0.74,
-        0.52,
-        0.38,
-        0.24,
-        0.08,
-        0.68,
-        0.7,
-        0.16,
-        0.78,
-        0.96,
-        0.72,
-        0.98,
-        0.84,
-        0.94,
-        0.44,
-        0.5,
-        0.22
-      ],
-      "cells": "eJzt2ttS2lAUBmA2YAhg5BACVBRUUJF6aPv+D9cE21ot9GqjM873zXC4zPyz5mdlhxoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwKcRPvoCPrXndLfvQdQHFEq1Wr3RaDTLz+o70VWxhvpR0krb7Xane5w1NcghlFVRP+6c9PqDYT4cFeNJd1pNNdFNW1/6p7Oz8/l8cXF5lS9X1zeCjqvqjOPJ8vZyXnX01mI27HWONEdMVczJanS1+JNy5WK9TKdijimEu9Vo8/VVzOVI3y/TzEBHFLK0mD28ibkMet3rbtcOogjherx+qea/qiM/uTPP0YRsMnjcEXMIs2XLdhdPMl6/Ledn58NVuXMQR7NVXO6MOTzcjxPzHEsjHVzszjlsltdyjiWbDF+vzi/OirKgJR1Htsr35tzv2OxiySb7cy7n+aMv79NotP/Tz121EYt9450k4/s9+3Nuf44nHO27H9wUrbqTpFjK843e/dOOmLfnG2KOJmTt/ubf87p5eV5XF3M8oXa8Gly+DXp+VaSZmGMKzeRkNHt9NHq+Ltrl8xRBR9VMVsXt2UtJLzZ5L516PhhbqE0730a3m8fF/Gl+fnaVFyfdqjT8DEZV9UMjSb987w/z03xQ9FatOzfc8VVTG0Jj+qPVnkwmaSs5Ko/pjPKBlMk26zc3jbpePqBffxX9/ZL0AVXxCvjdiBoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+1k8nExtH"
-    },
     "outOfBounds": {
       "palette": [
         {}
@@ -881,6 +820,17 @@
       "collider": true
     },
     {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -33.70302338618258,
+      "centerZ": -57.078343905225985,
+      "terrainType": "loose_dirt",
+      "width": 10,
+      "depth": 25,
+      "rotation": 6,
+      "blendWidth": 2.5
+    },
+    {
       "type": "trackLight",
       "x": 36.10844783984492,
       "z": -56.27951625675273,
@@ -1215,6 +1165,18 @@
       "text": "TEXT",
       "brand": "energizer-racing.png",
       "opacity": 1
+    },
+    {
+      "type": "terrain",
+      "shape": "circle",
+      "centerX": -74.65190240085813,
+      "centerZ": -71.46910807965543,
+      "terrainType": "loose_dirt",
+      "roughness": 1,
+      "width": 30.5,
+      "depth": 28.5,
+      "rotation": 0,
+      "blendWidth": 3.5
     },
     {
       "type": "model",
