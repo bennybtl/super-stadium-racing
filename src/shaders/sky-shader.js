@@ -2,14 +2,13 @@ import { MaterialPluginBase } from "@babylonjs/core";
 
 /**
  * The sky dome's look (objects/Sky.js): a gradient with soft clouds, two ridges of
- * distant hills on the horizon, and below it the far land, fading out over the same
- * distances as the scene's fog so the plain runs into it without a line.
+ * distant hills on the horizon, and below it the haze that the plain fades into.
  *
  * A StandardMaterial plugin rather than a material of its own so that night's
  * ambient occlusion pass, which needs every material to fill its buffers, works.
  */
 
-const COLORS = ["skyZenith", "skyHaze", "skyFar", "skyCloud", "skyLand", "skyVoid"];
+const COLORS = ["skyZenith", "skyHaze", "skyFar", "skyCloud", "skyLand"];
 
 const _SKY_DEFS = /* glsl */ `
   float _skyHash(vec3 p) {
@@ -56,11 +55,7 @@ const _SKY_BEFORE_FRAGCOLOR = /* glsl */ `
       sky = mix(sky, mix(skyHaze.rgb, hill, 0.5), 1.0 - smoothstep(farTop - soft, farTop + soft, rise));
       sky = mix(sky, hill, 1.0 - smoothstep(nearTop - soft, nearTop + soft, rise));
     } else {
-      // Looking steeply down past the edge of a walled track, as the overhead
-      // cameras do, there is only the void. Toward the horizon there is land.
-      sky = mix(skyLand.rgb, skyVoid.rgb, smoothstep(0.34, 0.42, -dir.y));
-      float dist = max(vEyePosition.y, 1.0) / max(-dir.y, 0.00001);
-      sky = mix(sky, skyFar.rgb, clamp((dist - skyFog.x) / (skyFog.y - skyFog.x), 0.0, 1.0));
+      sky = skyFar.rgb; // past the end of the plain, all haze
     }
     // A touch of grain, or the slow gradients show bands.
     color = vec4(sky + (_skyHash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) / 255.0, 1.0);
@@ -68,7 +63,7 @@ const _SKY_BEFORE_FRAGCOLOR = /* glsl */ `
 `;
 
 export class SkyPlugin extends MaterialPluginBase {
-  /** `look()` returns the colours to draw with: { zenith, haze, far, cloud, land, void, fog }. */
+  /** `look()` returns the colours to draw with: { zenith, haze, far, cloud, land }. */
   constructor(material, look) {
     super(material, "Sky", 200, {});
     this._look = look;
@@ -76,10 +71,9 @@ export class SkyPlugin extends MaterialPluginBase {
   }
 
   getUniforms() {
-    const names = [...COLORS, "skyFog"];
     return {
-      ubo: names.map((name) => ({ name, size: 4, type: "vec4" })),
-      fragment: names.map((name) => `uniform vec4 ${name};`).join("\n"),
+      ubo: COLORS.map((name) => ({ name, size: 4, type: "vec4" })),
+      fragment: COLORS.map((name) => `uniform vec4 ${name};`).join("\n"),
     };
   }
 
@@ -89,7 +83,6 @@ export class SkyPlugin extends MaterialPluginBase {
       const [r, g, b, a = 1] = look[name.slice(3).toLowerCase()];
       uniformBuffer.updateFloat4(name, r, g, b, a);
     }
-    uniformBuffer.updateFloat4("skyFog", look.fog[0], look.fog[1], 0, 0);
   }
 
   getCustomCode(shaderType) {

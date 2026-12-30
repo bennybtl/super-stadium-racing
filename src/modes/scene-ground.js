@@ -1,8 +1,7 @@
 import { RawTexture, Texture } from "@babylonjs/core";
 import { bakeShoreMask } from "../world/shoreline.js";
-import { resolveBorderWall } from "../objects/BorderWall.js";
 import { OUTSKIRTS_MATERIAL_NAME } from "../objects/Outskirts.js";
-import { bakeOutskirts, outskirtsGrid } from "../world/outskirts-map.js";
+import { bakeOutskirts, isOutsideDark, outskirtsGrid } from "../world/outskirts-map.js";
 import {
   buildTerrainIdTexturePixelData,
   buildTerrainWearOverlayPixelData,
@@ -141,10 +140,9 @@ export async function createGroundVisuals(scene, track, terrain, { editable = fa
   const outskirtsIdTex = createDataTexture(scene, {
     data: new Uint8Array(outskirts.size ** 2 * 4), width: outskirts.size, height: outskirts.size,
   }, Texture.NEAREST_SAMPLINGMODE);
-  // Rework the plain to match the track. Returns its map, or null while the
-  // perimeter wall is up and there is no plain.
+  // Rework the plain to match the track. Returns its map.
   const refreshOutskirts = () => {
-    if (resolveBorderWall(track).enabled) return null;
+    scene.metadata.outsideDark = isOutsideDark(track);
     const map = bakeOutskirts(terrainManager, track);
     outskirtsIdTex.update(map.data);
     return map;
@@ -161,8 +159,7 @@ export async function createGroundVisuals(scene, track, terrain, { editable = fa
     outsideTerrainTypeIndex: getTerrainTypeIndexByName(borderTerrainName),
   });
   // Named so the editor's in-place perimeter rebuild can find it again — it has
-  // no terrain textures on hand to build a replacement. Named even when the wall
-  // is on and no plain is built, since the wall can be toggled off later.
+  // no terrain textures on hand to build a replacement.
   outskirtsMaterial.name = OUTSKIRTS_MATERIAL_NAME;
 
   ground.material = groundMat;

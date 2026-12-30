@@ -70,6 +70,19 @@ describe("the ground beyond the track", () => {
     expect(placeOutskirtsPlants(setup().track, map)).toEqual([]);
   });
 
+  it("keeps trees clear of the camera behind a wall, and leaves a floodlit arena's outside bare", () => {
+    const trees = Array.from({ length: 30 }, (_, i) => ({ type: "model", model: "tree", x: (i % 6) * 20 - 50, z: i * 4 - 60 }));
+    const { track, map, half } = setup(undefined, trees);
+    const nearest = () => Math.min(...placeOutskirtsPlants(track, map)
+      .map((p) => Math.hypot(Math.max(0, Math.abs(p.x) - half), Math.max(0, Math.abs(p.z) - half))));
+    expect(nearest()).toBeGreaterThanOrEqual(36);
+    track.borderWall.enabled = false;
+    expect(nearest()).toBeLessThan(36);
+    track.borderWall.enabled = true;
+    track.stadiumLighting = true;
+    expect(placeOutskirtsPlants(track, map)).toEqual([]);
+  });
+
   it("plants the outskirts of every track within the limit", () => {
     const track = Track.fromJSON(readFileSync(new URL("../src/tracks/rattlesnake_ridge.json", import.meta.url), "utf8"));
     const { width, depth } = track.getGroundLattice();

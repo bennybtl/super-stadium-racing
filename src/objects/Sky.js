@@ -3,23 +3,22 @@ import { SkyPlugin } from "../shaders/sky-shader.js";
 import { groundColor } from "./scatter-utils.js";
 
 // Metres from the camera over which the ground fades into the horizon. The far end is
-// where the plain round a track with no wall stops (OUTSKIRTS_EXTENT), and the near one
+// where the plain round the track stops (OUTSKIRTS_EXTENT), and the near one
 // is past anything on the track that matters.
 const FOG = [250, 600];
 const DOME_DIAMETER = 6000; // inside the camera's far plane
 
 /**
  * Sky colours by mood. `haze` is the foot of the sky, `cloud`'s fourth number is
- * how much cloud there is, `light` is how brightly the land is lit, and `void` is what
- * the overhead cameras see past the edge of a walled track.
+ * how much cloud there is, and `light` is how brightly the land is lit.
  */
 const MOODS = {
-  day:     { zenith: [0.22, 0.45, 0.78], haze: [0.74, 0.83, 0.90], cloud: [0.97, 0.98, 1.00, 0.75], light: 1,    void: [0.15, 0.12, 0.10] },
-  rain:    { zenith: [0.30, 0.34, 0.39], haze: [0.50, 0.54, 0.58], cloud: [0.24, 0.27, 0.31, 0.70], light: 0.8,  void: [0.30, 0.33, 0.37] },
-  winter:  { zenith: [0.50, 0.60, 0.72], haze: [0.76, 0.81, 0.86], cloud: [0.86, 0.89, 0.93, 0.60], light: 1,    void: [0.62, 0.68, 0.75] },
-  night:   { zenith: [0.01, 0.02, 0.05], haze: [0.06, 0.08, 0.14], cloud: [0.09, 0.11, 0.17, 0.50], light: 0.15, void: [0.02, 0.03, 0.06] },
+  day:     { zenith: [0.22, 0.45, 0.78], haze: [0.74, 0.83, 0.90], cloud: [0.97, 0.98, 1.00, 0.75], light: 1 },
+  rain:    { zenith: [0.30, 0.34, 0.39], haze: [0.50, 0.54, 0.58], cloud: [0.24, 0.27, 0.31, 0.70], light: 0.8 },
+  winter:  { zenith: [0.50, 0.60, 0.72], haze: [0.76, 0.81, 0.86], cloud: [0.86, 0.89, 0.93, 0.60], light: 1 },
+  night:   { zenith: [0.01, 0.02, 0.05], haze: [0.06, 0.08, 0.14], cloud: [0.09, 0.11, 0.17, 0.50], light: 0.15 },
   // Dusk, for day races under floodlights.
-  stadium: { zenith: [0.04, 0.07, 0.17], haze: [0.36, 0.31, 0.38], cloud: [0.42, 0.30, 0.34, 0.55], light: 0.5,  void: [0.02, 0.03, 0.06] },
+  stadium: { zenith: [0.04, 0.07, 0.17], haze: [0.36, 0.31, 0.38], cloud: [0.42, 0.30, 0.34, 0.55], light: 0.5 },
 };
 const SNOW = [0.5, 0.53, 0.57]; // terrainSnowColor in ground-shader.js
 
@@ -42,7 +41,7 @@ export function createSky(scene, track) {
   let mood = MOODS.day;
   const look = () => {
     const land = landColor(track, mood.light);
-    return { ...mood, land, far: mood.haze.map((c, i) => c + (land[i] - c) * FAR_LAND), fog: FOG };
+    return { ...mood, land, far: mood.haze.map((c, i) => c + (land[i] - c) * FAR_LAND) };
   };
 
   const material = new StandardMaterial("skyMat", scene);
@@ -61,7 +60,7 @@ export function createSky(scene, track) {
   return {
     setMood(name) {
       mood = MOODS[name];
-      scene.clearColor = new Color4(...mood.void, 1);
+      scene.clearColor = new Color4(...look().far, 1);
       scene.fogMode = Scene.FOGMODE_LINEAR;
       scene.fogColor = new Color3(...look().far);
       [scene.fogStart, scene.fogEnd] = FOG;

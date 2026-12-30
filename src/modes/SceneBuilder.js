@@ -249,7 +249,7 @@ export async function buildScene(engine, trackKey, opts = {}) {
   });
   buildSurroundings(scene, camera, currentTrack);
 
-  // The plain past the edge of a track with no perimeter wall.
+  // The plain past the track's edge.
   const outskirtsPlants = new OutskirtsPlants(scene, currentTrack);
   const refreshOutskirts = () => outskirtsPlants.refresh(groundVisuals.refreshOutskirts());
   refreshOutskirts();

@@ -7,9 +7,8 @@ import { TERRAIN_TYPES } from "./terrain.js";
 import { TERRAIN_TYPE_INDEX } from "./terrain-utils.js";
 
 /**
- * What lies beyond the ground mesh on a track with no perimeter wall: patches of
- * the terrain found on the track, in the same proportions, and the same plants,
- * thinning out with distance. A backdrop, so all of it is coarse. Visual only.
+ * What lies beyond the ground mesh, past any perimeter wall: patches of the terrain found on the
+ * track, in the same proportions, and the same plants, thinning out with distance. A backdrop, so all of it is coarse. Visual only.
  */
 
 const REACH = 240;            // metres past the ground that are mapped; border terrain after that
@@ -169,6 +168,9 @@ export function bakeOutskirts(terrainManager, track) {
   return { ...layout, data, terrainNameAt };
 }
 
+/** Whether the land past the wall falls away into the dark, as round a floodlit arena. */
+export const isOutsideDark = (track) => track.stadiumLighting && track.borderWall?.enabled !== false;
+
 // ── Plants ───────────────────────────────────────────────────────────────────
 
 const PLANT_REACH = 130;  // metres past the ground
@@ -183,6 +185,9 @@ const PLANTS = {
   cactus: { gap: 4, weight: 0.7, spacing: 2 },
   rock: { gap: 4, weight: 0.3, spacing: 1.5 },
 };
+// Where trees start past a perimeter wall: beyond where the low chase camera gets to
+// when the truck drives in from the wall.
+const WALLED_TREE_GAP = 36;
 const VARIANTS = Math.min(2, PLANT_VARIANTS); // shapes in use per look
 
 /** Every plant and rock on the track, placed or painted: { kind, preset, color, scale, ground }. */
@@ -207,6 +212,8 @@ function trackPlants(track) {
  * bakeOutskirts()'s. Returns [{ kind, x, z, heading, scale, seed, preset, color }].
  */
 export function placeOutskirtsPlants(track, map) {
+  const walled = track.borderWall?.enabled !== false;
+  if (isOutsideDark(track)) return [];
   const plants = trackPlants(track);
   if (plants.length === 0) return [];
   const { width: groundW, depth: groundD } = track.getGroundLattice();
@@ -249,7 +256,7 @@ export function placeOutskirtsPlants(track, map) {
       const chance = (onGround + anywhere) * PLANT_SPOT ** 2 * clump * (1 - 0.7 * dist / PLANT_REACH);
       if (roll >= chance) continue;
       const source = pick(rng() * (onGround + anywhere) < onGround ? here : all);
-      if (dist < PLANTS[source.kind].gap) continue;
+      if (dist < (walled && source.kind === "tree" ? WALLED_TREE_GAP : PLANTS[source.kind].gap)) continue;
       spots.push({ x, z, source, rank: rng() });
     }
   }

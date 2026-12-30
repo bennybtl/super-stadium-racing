@@ -3,7 +3,7 @@ import { createDecoration } from "../decorations/decorations-registry.js";
 import { placeOutskirtsPlants } from "../world/outskirts-map.js";
 
 /**
- * The plants and rocks dotted over the plain beyond a track with no perimeter wall.
+ * The plants and rocks dotted over the plain beyond the track.
  * Scenery only, like PaintedPlants, and without shadows: the plain shows none.
  */
 export class OutskirtsPlants {
@@ -13,11 +13,11 @@ export class OutskirtsPlants {
     this._visuals = [];
   }
 
-  /** Match the plants to `map`, bakeOutskirts()'s result, or clear them when it's null. */
+  /** Match the plants to `map`, bakeOutskirts()'s result. */
   refresh(map) {
     const before = this._visuals;
     this._visuals = [];
-    for (const { kind, x, z, heading, scale, seed, preset, color } of map ? placeOutskirtsPlants(this._track, map) : []) {
+    for (const { kind, x, z, heading, scale, seed, preset, color } of placeOutskirtsPlants(this._track, map)) {
       const def = decorationLoader.getDecoration(kind);
       const feature = { type: "model", model: kind, x, z, heading, scale, seed, preset, color, detail: "low" };
       const visual = createDecoration(feature, def, 0, this._scene, null); // the plain is flat at y = 0

@@ -828,6 +828,7 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
   // Half-extents of the ground mesh, which the water and wear overlays and the tire
   // marks cover. The same as the grid's, except in the outskirts.
   const vec2 terrainGroundHalf = __TERRAIN_GROUND_HALF__;
+  const float terrainOutsideDarkFade = 45.0; // metres to darkness, see terrainOutsideDark
   const float terrainForcedTypeIndex = __TERRAIN_FORCED_TYPE_INDEX__;
   const float terrainOutsideTypeIndex = __TERRAIN_OUTSIDE_TYPE_INDEX__;
 
@@ -1366,6 +1367,12 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   // Packed snow in the tracks glints less than fresh.
   _terrainRgb += _snowSparkle(vPositionW.xz, viewDirectionW, max(length(_terrainDx), length(_terrainDy))) * _snow * 0.6;
   #endif
+  if (terrainOutsideDark > 0.0) {
+    float _pastWall = length(max(abs(vPositionW.xz) - terrainGroundHalf, vec2(0.0)));
+    float _lit = 1.0 - terrainOutsideDark * 0.93 * smoothstep(0.0, terrainOutsideDarkFade, _pastWall);
+    _terrainRgb *= _lit;
+    _terrainBlendResult.a *= _lit;
+  }
   baseColor = vec4(_terrainRgb, 1.0);
   // Tilt the surface normal by the tiled per-type relief. This block runs after
   // Babylon's bumpFragment, so normalW already carries the baked composite map
@@ -1532,8 +1539,9 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
         { name: "terrainWakeBounds", size: 4, type: "vec4" },
         { name: "terrainBoreBounds", size: 4, type: "vec4" },
         { name: "terrainTime", size: 1, type: "float" }, // seconds, for the rain ripples
+        { name: "terrainOutsideDark", size: 1, type: "float" }, // 1 = the land past the wall fades to black
       ],
-      fragment: "uniform vec4 terrainWakeBounds;\nuniform vec4 terrainBoreBounds;\nuniform float terrainTime;",
+      fragment: "uniform vec4 terrainWakeBounds;\nuniform vec4 terrainBoreBounds;\nuniform float terrainTime;\nuniform float terrainOutsideDark;",
     };
   }
 
@@ -1546,6 +1554,8 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
 
     // Wrapped to keep float precision; the ripples run whole cycles per wrap.
     uniformBuffer.updateFloat("terrainTime", (performance.now() * 0.001) % 600);
+
+    uniformBuffer.updateFloat("terrainOutsideDark", scene.metadata?.outsideDark ? 1 : 0);
 
     const marks = this._usesMarks ? scene.metadata?.tireMarkField : null;
 

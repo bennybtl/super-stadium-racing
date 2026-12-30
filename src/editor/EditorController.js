@@ -1763,6 +1763,7 @@ export class EditorController {
   }
 
   _refreshStadiumLighting() {
+    rebuild.outskirts?.(); // the land past the wall is dark on these tracks
     this.trackLightEditor.setNight(this._nightPreview);
     window.dispatchEvent(new CustomEvent('offroad:display-settings-changed', {
       detail: loadDisplaySettings(),
