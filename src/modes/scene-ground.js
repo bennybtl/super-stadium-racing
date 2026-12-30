@@ -1,6 +1,8 @@
 import { RawTexture, Texture } from "@babylonjs/core";
 import { bakeShoreMask } from "../world/shoreline.js";
+import { resolveBorderWall } from "../objects/BorderWall.js";
 import { OUTSKIRTS_MATERIAL_NAME } from "../objects/Outskirts.js";
+import { bakeOutskirts, outskirtsGrid } from "../world/outskirts-map.js";
 import {
   buildTerrainIdTexturePixelData,
   buildTerrainWearOverlayPixelData,
@@ -96,21 +98,26 @@ export async function createGroundVisuals(scene, track, terrain, { editable = fa
 
   // StandardMaterial handles CSM shadow receiving, lighting, and normal mapping.
   // The TerrainBlendPlugin injects 8-neighbor terrain blending per-fragment.
-  const createMaterial = (options) => createTerrainMaterial(
+  const createMaterial = ({ idTexture, cells, halfWidth, halfDepth, ...options }) => createTerrainMaterial(
     scene,
-    terrainIdTex,
+    idTexture,
     terrainPropertyTex,
     waterDepthOverlayTex,
     terrainWearOverlayTex,
     terrainDetailTex,
     terrainTypePropertyData.width,
-    terrainManager.cellsPerSide,
-    groundWidth / 2,
-    groundDepth / 2,
+    cells,
+    halfWidth,
+    halfDepth,
     { ...options, detailNormalTexture: terrainDetailNormalTex }
   );
 
-  const groundMat = createMaterial();
+  const groundMat = createMaterial({
+    idTexture: terrainIdTex,
+    cells: terrainManager.cellsPerSide,
+    halfWidth: groundWidth / 2,
+    halfDepth: groundDepth / 2,
+  });
   // Night tracks can stack several floodlights plus the player headlight over
   // one patch of ground; raise the per-material light cap above the default 4.
   groundMat.maxSimultaneousLights = 9;
@@ -128,11 +135,29 @@ export async function createGroundVisuals(scene, track, terrain, { editable = fa
   // invisible: identical colour blend, detail tiling and specular. Deliberately
   // no bumpTexture — the composite normal map is a whole-track bake addressed by
   // the ground mesh's own UVs, which would smear across the plain's quads.
-  // The outside-fade type is what the plain settles to once the grid's clamped
-  // edge cells have died out, so the border terrain is the right answer.
+  // Its terrain comes from a wider grid of its own, where the track's stops being
+  // any use. Past that it is all border terrain.
+  const outskirts = outskirtsGrid(terrainManager);
+  const outskirtsIdTex = createDataTexture(scene, {
+    data: new Uint8Array(outskirts.size ** 2 * 4), width: outskirts.size, height: outskirts.size,
+  }, Texture.NEAREST_SAMPLINGMODE);
+  // Rework the plain to match the track. Returns its map, or null while the
+  // perimeter wall is up and there is no plain.
+  const refreshOutskirts = () => {
+    if (resolveBorderWall(track).enabled) return null;
+    const map = bakeOutskirts(terrainManager, track);
+    outskirtsIdTex.update(map.data);
+    return map;
+  };
   const borderTerrainName =
     track.borderTerrainType?.name ?? track.defaultTerrainType?.name ?? 'packed_dirt';
   const outskirtsMaterial = createMaterial({
+    idTexture: outskirtsIdTex,
+    cells: outskirts.size,
+    halfWidth: outskirts.halfWidth,
+    halfDepth: outskirts.halfDepth,
+    groundHalfWidth: groundWidth / 2,
+    groundHalfDepth: groundDepth / 2,
     outsideTerrainTypeIndex: getTerrainTypeIndexByName(borderTerrainName),
   });
   // Named so the editor's in-place perimeter rebuild can find it again — it has
@@ -165,6 +190,7 @@ export async function createGroundVisuals(scene, track, terrain, { editable = fa
     pixelsPerCell: TEX_SIZE / terrainManager.cellsPerSide,
     compositeNormalMap,
     outskirtsMaterial,
+    refreshOutskirts,
     bridgeBlendConfig: {
       pluginClass: TerrainBlendPlugin,
       resolveTerrainTypeIndex: getTerrainTypeIndexByName,

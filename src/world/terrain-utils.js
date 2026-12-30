@@ -14,7 +14,7 @@ const TERRAIN_TYPE_LIST = Object.values(TERRAIN_TYPES);
 // roughness override (see withRoughness in terrain-features.js) hands back a clone of
 // its terrainType, which would otherwise miss an identity-keyed map and bake
 // as index 0 (asphalt).
-const TERRAIN_TYPE_INDEX = new Map(TERRAIN_TYPE_LIST.map((terrainType, index) => [terrainType.name, index]));
+export const TERRAIN_TYPE_INDEX = new Map(TERRAIN_TYPE_LIST.map((terrainType, index) => [terrainType.name, index]));
 
 export const DEFAULT_TERRAIN_WEAR_CONFIG = Object.freeze({
   enabled: true,

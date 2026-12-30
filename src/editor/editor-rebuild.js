@@ -14,6 +14,7 @@ const rebuild = {
   paint: null,
   puddles: null,
   plants: null,
+  outskirts: null,
   normalMap: null,
   water: null,
   polyWall: null,

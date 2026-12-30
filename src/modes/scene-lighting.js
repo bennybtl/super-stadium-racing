@@ -4,12 +4,12 @@ import {
   DirectionalLight,
   PointLight,
   Color3,
-  Color4,
   ClusteredLightContainer,
   SSAO2RenderingPipeline,
   ShadowGenerator,
 } from "@babylonjs/core";
 import { loadDisplaySettings } from "../settingsStorage.js";
+import { createSky } from "../objects/Sky.js";
 import { ShadowCasterGroup } from "./ShadowCasterGroup.js";
 
 // -- Light intensity tuning --
@@ -193,7 +193,7 @@ function createVehicleLights(scene) {
 }
 
 /**
- * Lights, shadows and ambient occlusion for a track scene, kept in step with the
+ * Lights, sky, shadows and ambient occlusion for a track scene, kept in step with the
  * Display settings and scene.metadata's `night` and `weather` (set those first).
  * `terrain` is buildSimTerrain()'s result. Returns the ShadowCasterGroup that
  * every caster registers with.
@@ -223,18 +223,19 @@ export function createSceneLighting(scene, camera, track, terrain) {
 
   const shadows = createShadows(stadiumLights, terrain.ground);
   const ambientOcclusion = createAmbientOcclusion(scene, camera);
+  const sky = createSky(scene, track);
 
   const applyDisplaySettings = (settings) => {
     const shadowDetail = settings?.shadow ?? 'medium';
     const night = scene.metadata?.night === true;
 
-    // Night races: deep blue-black sky, faint cool moonlight fill, and the
-    // placed trackLight poles (TrackLightManager) carrying the illumination.
+    // Night races: faint cool moonlight fill, and the placed trackLight poles
+    // (TrackLightManager) carrying the illumination.
     if (night) {
       sunLight.setEnabled(false);
       sunLight.intensity = 0;
       shadows.removeLight(sunLight);
-      scene.clearColor = new Color4(0.02, 0.03, 0.06, 1);
+      sky.setMood('night');
       // Lifted off pitch-black: a moonlit ambient floor so shadowed faces and
       // undersides still carry some cool skylight instead of crushing to zero.
       ambient.intensity = LIGHT_AMBIENT_NIGHT;
@@ -274,7 +275,7 @@ export function createSceneLighting(scene, camera, track, terrain) {
       sunLight.setEnabled(false);
       sunLight.intensity = 0;
       shadows.removeLight(sunLight);
-      scene.clearColor = new Color4(0.02, 0.03, 0.06, 1);
+      sky.setMood('stadium');
       ambient.intensity = LIGHT_AMBIENT_STADIUM_DAY;
       ambient.diffuse = new Color3(0.8, 0.82, 0.9);
       ambient.groundColor = new Color3(0.25, 0.26, 0.32);
@@ -290,7 +291,7 @@ export function createSceneLighting(scene, camera, track, terrain) {
     // outdoor terrain than lights that only make sense under a roof or at
     // night.
     const weather = scene.metadata?.weather;
-    scene.clearColor = new Color4(...({ winter: [0.62, 0.68, 0.75], rain: [0.3, 0.33, 0.37] }[weather] ?? [0.15, 0.12, 0.1]), 1);
+    sky.setMood({ winter: 'winter', rain: 'rain' }[weather] ?? 'day');
     ambient.intensity = { winter: LIGHT_AMBIENT_WINTER, rain: LIGHT_AMBIENT_RAIN }[weather] ?? LIGHT_AMBIENT_DAY;
     ambient.diffuse = new Color3(...({ winter: [0.85, 0.92, 1.05], rain: [0.88, 0.95, 1.05] }[weather] ?? [1, 1, 1]));
     ambient.groundColor = new Color3(...({ winter: [0.4, 0.43, 0.48], rain: [0.25, 0.27, 0.3] }[weather] ?? [0.1, 0.1, 0.1]));

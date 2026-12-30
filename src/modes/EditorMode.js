@@ -55,6 +55,7 @@ export class EditorMode extends BaseMode {
       decalManager,
       driveSurfaceManager,
       paintedPlants,
+      refreshOutskirts,
     } = await buildScene(engine, trackKey, { editable: true });
 
     // Dispose runtime ObstacleManager stacks – the ObstacleEditor creates
@@ -74,6 +75,7 @@ export class EditorMode extends BaseMode {
     trackLightManager.dispose();
 
     this.scene = scene;
+    scene.fogEnabled = false; // the camera and thumbnails go far enough out to be lost in it
 
     // -- Debug manager (collision geometry + panel in editor mode) --
     const debugManager = new DebugManager(scene);
@@ -221,6 +223,7 @@ export class EditorMode extends BaseMode {
         bakeShoreMask(terrainManager, currentTrack);
         updateTerrainIdTexture(terrainIdTex, terrainManager);
         rebuild.plants('grass'); // takes its color from the terrain
+        rebuild.outskirts();
         // A tunnel floor takes after the ground at its start.
         if (currentTrack.features.some((f) => f.type === 'tunnel')) rebuild.tunnel(null);
       }
@@ -256,6 +259,10 @@ export class EditorMode extends BaseMode {
 
     // Match painted plants of one kind, or all of them, to the track.
     rebuild.plants = (kind) => paintedPlants.refresh(kind);
+
+    // Match the plain past the track's edge to the track.
+    const outskirtsBake = debounced(refreshOutskirts, 300);
+    rebuild.outskirts = () => outskirtsBake.later();
 
     // Rebuild composite normal map from normal map decal features
     const _rebuildNormalMapNow = async () => {

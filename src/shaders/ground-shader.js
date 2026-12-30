@@ -806,11 +806,10 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
   // Matching per-type relief, tiled the same way.
   uniform highp sampler2DArray terrainDetailNormalSampler;
 
-  // How far past the ground mesh the terrain grid's edge value survives before
-  // the surrounding border terrain has fully taken over, in metres. The grid
-  // clamps outside the play area, which is what makes the ground/outskirts join
-  // seamless — but it also extrudes whatever sits on the edge (a mud patch, a
-  // track path) in a straight band to the horizon. This fades those away.
+  // How far past the terrain grid its edge value survives before
+  // the surrounding border terrain has fully taken over, in metres. The outskirts
+  // have a wider grid of their own (outskirts-map.js), so for them this is only
+  // the far edge of that.
   const float terrainOutsideFade = 60.0;
 
   // How hard the tiled per-type relief tilts the surface normal, on top of each
@@ -826,6 +825,9 @@ const _TERRAIN_BLEND_GLSL_DEFS = `
   const float terrainCellCount = __TERRAIN_CELL_COUNT__;
   const float terrainWorldHalfWidth = __TERRAIN_WORLD_HALF_WIDTH__;
   const float terrainWorldHalfDepth = __TERRAIN_WORLD_HALF_DEPTH__;
+  // Half-extents of the ground mesh, which the water and wear overlays and the tire
+  // marks cover. The same as the grid's, except in the outskirts.
+  const vec2 terrainGroundHalf = __TERRAIN_GROUND_HALF__;
   const float terrainForcedTypeIndex = __TERRAIN_FORCED_TYPE_INDEX__;
   const float terrainOutsideTypeIndex = __TERRAIN_OUTSIDE_TYPE_INDEX__;
 
@@ -1208,7 +1210,7 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   );
   vec2 _coord = clamp(_tUV * terrainCellCount, vec2(0.001), vec2((terrainCellCount - 1.0) + 0.999));
   _terrainBlendResult = _computeTerrainBlend(_tUV, vPositionW.xz);
-  // Outside the ground mesh (the outskirt plain), hand over to the track's
+  // Outside the terrain grid, hand over to the track's
   // border terrain so the grid's clamped edge cells don't run to the horizon.
   // Zero everywhere on the ground itself, and skipped for a forced-type surface
   // (bridge decks), which are one type by definition.
@@ -1247,12 +1249,17 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   float _wkZ = texture2D(terrainWakeSampler, _wkUv + vec2(0.0, ${(1 / TERRAIN_WAKE_TEX_SIZE).toFixed(8)})).r;
   _wkWobble = vec2(_wkX - _wk, _wkZ - _wk) * ${TERRAIN_WAKE_WOBBLE_STRENGTH.toFixed(3)};
   #endif
+  // The overlays only cover the ground. Past it there is no wear, and the water's
+  // pattern repeats.
+  vec2 _groundUV = vPositionW.xz / (terrainGroundHalf * 2.0) + 0.5;
+  bool _pastGround = any(greaterThan(abs(vPositionW.xz), terrainGroundHalf + 0.01));
+  vec2 _overlayUV = _pastGround ? fract(_groundUV) : clamp(_groundUV + _wkWobble, vec2(0.0), vec2(1.0));
   vec2 _tUVWobbled = clamp(_tUV + _wkWobble, vec2(0.0), vec2(1.0));
   vec2 _coordWobbled = clamp(_tUVWobbled * terrainCellCount, vec2(0.001), vec2((terrainCellCount - 1.0) + 0.999));
-  vec4 _waterOverlay = texture2D(terrainWaterOverlaySampler, _tUVWobbled);
+  vec4 _waterOverlay = texture2D(terrainWaterOverlaySampler, _overlayUV);
   float _waterCover = _waterCoverage(_coordWobbled);
   _waterOverlay.a *= _waterCover;
-  vec4 _wearOverlay = texture2D(terrainWearOverlaySampler, _tUV);
+  vec4 _wearOverlay = _pastGround ? vec4(0.0) : texture2D(terrainWearOverlaySampler, _groundUV);
   float _wearLighten = _wearOverlay.r;
   float _wearDarken  = _wearOverlay.g;
   vec3 _terrainRgb = mix(_terrainBlendResult.rgb, _waterOverlay.rgb, _waterOverlay.a);
@@ -1326,7 +1333,7 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
   #ifdef TERRAIN_HAS_MARKS
   {
     vec2 _mkSize = vec2(textureSize(terrainMarksSampler, 0));
-    vec2 _mkWorld = 2.0 * vec2(terrainWorldHalfWidth, terrainWorldHalfDepth);
+    vec2 _mkWorld = 2.0 * terrainGroundHalf;
     vec2 _mkUv = vPositionW.xz / _mkWorld + 0.5;
     vec2 _mkPx = 0.75 / _mkSize;
     vec4 _mkL = texture2D(terrainMarksSampler, _mkUv - vec2(_mkPx.x, 0.0));
@@ -1407,6 +1414,8 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
       TERRAIN_CELLCOUNT_KEY: 0,
       TERRAIN_HALFWIDTH_KEY: 0,
       TERRAIN_HALFDEPTH_KEY: 0,
+      TERRAIN_GROUNDWIDTH_KEY: 0,
+      TERRAIN_GROUNDDEPTH_KEY: 0,
       TERRAIN_OUTSIDETYPE_KEY: 0,
       TERRAIN_HAS_WAKE: false,
       TERRAIN_HAS_BORE: false,
@@ -1457,6 +1466,8 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     this._terrainCellCount    = terrainCellCount;
     this._terrainWorldHalfWidth = terrainWorldHalfWidth;
     this._terrainWorldHalfDepth = terrainWorldHalfDepth;
+    this._groundHalfWidth = options?.groundHalfWidth ?? terrainWorldHalfWidth;
+    this._groundHalfDepth = options?.groundHalfDepth ?? terrainWorldHalfDepth;
     this._forcedTerrainTypeIndex = Number.isFinite(options?.forcedTerrainTypeIndex)
       ? Math.max(-1, Math.round(options.forcedTerrainTypeIndex))
       : -1;
@@ -1487,6 +1498,8 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
     defines.TERRAIN_CELLCOUNT_KEY = this._terrainCellCount ?? 0;
     defines.TERRAIN_HALFWIDTH_KEY = this._terrainWorldHalfWidth ?? 0;
     defines.TERRAIN_HALFDEPTH_KEY = this._terrainWorldHalfDepth ?? 0;
+    defines.TERRAIN_GROUNDWIDTH_KEY = this._groundHalfWidth ?? 0;
+    defines.TERRAIN_GROUNDDEPTH_KEY = this._groundHalfDepth ?? 0;
     defines.TERRAIN_OUTSIDETYPE_KEY = this._outsideTerrainTypeIndex ?? 0;
     // The wake and bore fields exist only on tracks with water / tunnels. Their
     // samplers and fetches compile in only then, freeing two texture units (of
@@ -1581,14 +1594,15 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
 
     const terrainTypeCount = Number(this._terrainTypeCount || 1).toFixed(1);
     const terrainCellCount = Number(this._terrainCellCount || 1).toFixed(1);
-    const terrainWorldHalfWidth = Number(this._terrainWorldHalfWidth || 80).toFixed(1);
-    const terrainWorldHalfDepth = Number(this._terrainWorldHalfDepth || 80).toFixed(1);
+    const terrainWorldHalfWidth = Number(this._terrainWorldHalfWidth || 80).toFixed(4);
+    const terrainWorldHalfDepth = Number(this._terrainWorldHalfDepth || 80).toFixed(4);
     const terrainForcedTypeIndex = Number(this._forcedTerrainTypeIndex ?? -1).toFixed(1);
     const defs = _TERRAIN_BLEND_GLSL_DEFS
       .replace("__TERRAIN_TYPE_COUNT__", terrainTypeCount)
       .replace("__TERRAIN_CELL_COUNT__", terrainCellCount)
       .replace("__TERRAIN_WORLD_HALF_WIDTH__", terrainWorldHalfWidth)
       .replace("__TERRAIN_WORLD_HALF_DEPTH__", terrainWorldHalfDepth)
+      .replace("__TERRAIN_GROUND_HALF__", `vec2(${Number(this._groundHalfWidth || 80).toFixed(4)}, ${Number(this._groundHalfDepth || 80).toFixed(4)})`)
       .replace("__TERRAIN_FORCED_TYPE_INDEX__", terrainForcedTypeIndex)
       .replace("__TERRAIN_OUTSIDE_TYPE_INDEX__", Number(this._outsideTerrainTypeIndex ?? 0).toFixed(1))
       .replace("__TERRAIN_DETAIL_PARAMS__", _buildDetailParamsGlsl())
@@ -1623,8 +1637,10 @@ export class TerrainBlendPlugin extends MaterialPluginBase {
  * @param {number}     terrainWorldHalfWidth half of terrain world width (metres)
  * @param {number}     terrainWorldHalfDepth half of terrain world depth (metres)
  * @param {object}     [options]             { outsideTerrainTypeIndex } — the type the
- *                                           terrain fades to beyond the ground mesh
+ *                                           terrain fades to beyond the grid
  *                                           (see setTerrainOutsideType);
+ *                                           { groundHalfWidth, groundHalfDepth } — the
+ *                                           ground mesh, when the grid is wider than it;
  *                                           { detailNormalTexture } — per-type relief
  *                                           array (see createTerrainDetailNormalArray)
  * @returns {StandardMaterial}
@@ -1652,6 +1668,8 @@ export function createTerrainMaterial(scene, terrainIdTex, terrainPropertyTex, t
       {
         outsideTerrainTypeIndex: options?.outsideTerrainTypeIndex,
         detailNormalTexture: options?.detailNormalTexture,
+        groundHalfWidth: options?.groundHalfWidth,
+        groundHalfDepth: options?.groundHalfDepth,
         tireMarks: true,
       }
     );

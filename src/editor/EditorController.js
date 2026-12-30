@@ -1668,8 +1668,8 @@ export class EditorController {
     rebuild.terrainTexture?.(false, { wear: false, normals: false });
     rebuild.normalMap?.();
     this._syncTrackSettingsPanel();
-    // The outskirt plain fades to the border terrain, and that target is a
-    // uniform rather than something the terrain bake carries.
+    // The far end of the outskirt plain is all border terrain, which the terrain
+    // bake doesn't carry.
     this._refreshOutskirtsTerrain(name);
   }
 
@@ -1801,6 +1801,7 @@ export class EditorController {
     if (!this.scene) return;
     buildBorderWalls(this.scene, this.currentTrack);
     buildOutskirts(this.scene, this.currentTrack, this.scene.metadata?.driveSurfaceManager ?? null);
+    rebuild.outskirts?.();
   }
 
   /** Dispose any existing dirt-chunk meshes/materials and regenerate if enabled.

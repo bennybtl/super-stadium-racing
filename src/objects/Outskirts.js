@@ -17,10 +17,10 @@ import { resolveBorderWall } from "./BorderWall.js";
  * Track.getHeightAt), drivable, and cheap (4 boxes, no terrain bake).
  *
  * The slabs render with the SAME terrain material as the ground, which is what
- * makes the join invisible: the terrain shader reads its type/colour from the
- * grid texture by world position and clamps outside the play area, so the plain
- * resolves to exactly the border terrain the ground's outer edge already shows,
- * and the detail texture is tiled in world space on both. An earlier version
+ * makes the join invisible: the terrain types come from a wider grid that lines up
+ * with the ground's (world/outskirts-map.js) and carries on the track's own mix of
+ * terrain, and the detail texture is tiled in world space on both. Its plants are
+ * OutskirtsPlants. An earlier version
  * built a lookalike StandardMaterial here and the seam was plainly visible —
  * same texture, different lighting path.
  *

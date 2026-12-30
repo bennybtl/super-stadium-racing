@@ -41,7 +41,7 @@ const PACK_CELL = 0.25;   // metres
 const PACK_REACH = 2;
 
 /** Smooth 0–1 value noise. */
-function noise(x, z) {
+export function valueNoise(x, z) {
   const hash = (i, j) => {
     let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263);
     h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -52,11 +52,11 @@ function noise(x, z) {
   return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v);
 }
 
-/** Snow cover 0–1 for a cover amount: none at 0, patches between, a blanket at 1. */
-function snowDepth(amount, x, z) {
+/** Snow depth 0–1 for a cover amount: none at 0, patches between, a blanket at 1. */
+export function snowDepth(amount, x, z) {
   if (amount <= 0) return 0;
   const px = x * PATCHES_PER_METER, pz = z * PATCHES_PER_METER;
-  const n = noise(px, pz) * 0.65 + noise(px * 3.7 + 50, pz * 3.7) * 0.35;
+  const n = valueNoise(px, pz) * 0.65 + valueNoise(px * 3.7 + 50, pz * 3.7) * 0.35;
   return clamp(SNOW_EDGE + (n - lerp(1.12, -0.12, amount)) * 2.5, 0, 1);
 }
 

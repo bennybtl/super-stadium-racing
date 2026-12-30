@@ -16,6 +16,7 @@ import { createWaterDepthSampler, createMudDepthSampler } from "../objects/water
 import { scatterDirtChunks } from "../objects/DirtChunks.js";
 import { scatterGrassBlades } from "../objects/GrassBlades.js";
 import { PaintedPlants } from "../objects/PaintedPlants.js";
+import { OutskirtsPlants } from "../objects/OutskirtsPlants.js";
 import { loadDisplaySettings, loadGameplaySettings } from "../settingsStorage.js";
 import { createSceneLighting } from "./scene-lighting.js";
 import { createGroundVisuals } from "./scene-ground.js";
@@ -248,6 +249,11 @@ export async function buildScene(engine, trackKey, opts = {}) {
   });
   buildSurroundings(scene, camera, currentTrack);
 
+  // The plain past the edge of a track with no perimeter wall.
+  const outskirtsPlants = new OutskirtsPlants(scene, currentTrack);
+  const refreshOutskirts = () => outskirtsPlants.refresh(groundVisuals.refreshOutskirts());
+  refreshOutskirts();
+
   return {
     scene,
     camera,
@@ -259,6 +265,7 @@ export async function buildScene(engine, trackKey, opts = {}) {
     ...groundVisuals,
     ...simFeatures,
     ...visualFeatures,
+    refreshOutskirts,
     driveSurfaceManager: simTerrain.driveSurfaceManager,
   };
 }
