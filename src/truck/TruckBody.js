@@ -88,12 +88,14 @@ const LAND = {
  * Ground stop. The physics box may sink into the ground on a hard landing or a steep
  * climb, and the body springs push it further, so the visible body is held up: its
  * axles come no closer to the ground than their travel allows, and its nose, tail and
- * belly stay above it. Each end lifts by itself, so a nose meeting a hill pitches up.
+ * belly stay above it. Each end lifts by itself, so a nose meeting a hill pitches up,
+ * slowly enough that it dips into a steep ramp for a moment rather than kicking up.
  */
 const GROUND_STOP = {
   travel:    0.40, // how far an axle can squat from ride height, × suspensionTravel (m)
   clearance: 0.04, // gap kept under the nose, tail and belly (m)
-  rise:      14,   // fastest an end is lifted, so hitting a steep face isn't a one-frame pop (m/s)
+  rise:      14,   // fastest the whole body is lifted (m/s)
+  tilt:      2,    // fastest one end is lifted on its own (m/s)
   release:   10,   // how fast the body settles back off the stop (s⁻¹)
 };
 const RIDE_GAP = 0.08; // the physics box rides this far above the ground (TerrainPhysics SPRING.rideHeight)
@@ -591,7 +593,12 @@ export class TruckBody {
       if (more > 0) { front += more; rear += more; }
     }
     const ease = Math.exp(-GROUND_STOP.release * dt);
-    const follow = (lift, target) => Math.max(lift * ease, Math.min(target, lift + GROUND_STOP.rise * dt));
+    const level = Math.min(front, rear);
+    const follow = (lift, target) => Math.max(
+      lift * ease,
+      Math.min(level, lift + GROUND_STOP.rise * dt),
+      Math.min(target, lift + GROUND_STOP.tilt * dt),
+    );
     this._stopFront = follow(this._stopFront, front);
     this._stopRear = follow(this._stopRear, rear);
     if (front > 0 || rear > 0) this._dyn.heave.v = Math.max(0, this._dyn.heave.v);

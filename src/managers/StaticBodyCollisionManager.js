@@ -8,7 +8,11 @@ const BOUNCE_COEFFICIENT = 1.5; // > 1.0 creates bounce on perpendicular collisi
 // Slowest into-the-surface speed (m/s) that bounces and locks the controls;
 // below it, nudging or resting against a wall just stops the truck.
 const BOUNCE_MIN_SPEED = 3;
-const BOUNCE_ANGLE_THRESHOLD = Math.cos(30 * Math.PI / 180); // ~0.866 for ±30 degrees
+const BOUNCE_ANGLE_THRESHOLD = Math.cos(40 * Math.PI / 180); // travelling within 40° of straight in
+// Only a truck whose side faces the wall can tip over: one with its nose (or
+// tail) within 55° of straight in never does, and the push grows from
+// there to full when it hits flat on its side.
+const TIP_SIDE_ON = Math.sin(55 * Math.PI / 180);
 
 /**
  * A truck that comes down on a wall top tips off over the nearer edge, turning
@@ -365,9 +369,8 @@ export class StaticBodyCollisionManager {
     const vel = truck.state.velocity;
     const velDot = vel.x * worldNormal.x + vel.y * worldNormal.y + vel.z * worldNormal.z;
     if (velDot >= 0) return;
-    const { x: vx, z: vz } = vel;
 
-    // Check if collision is head-on (within ±30 degrees of perpendicular)
+    // Check if collision is head-on (travelling nearly straight in)
     const velMagnitude = Math.sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z);
     const isHeadOn = allowBounce && -velDot >= BOUNCE_MIN_SPEED && Math.abs(velDot) / velMagnitude >= BOUNCE_ANGLE_THRESHOLD;
 
@@ -387,11 +390,13 @@ export class StaticBodyCollisionManager {
     }
 
     // Slammed sideways into a wall (not landing on something) can tip the truck.
-    // Counted by how side-on it hit, so driving in nose first at an angle doesn't.
+    // Counted by how side-on it hit, so driving in nose first just bounces.
+    // Only the speed the wall stopped counts, not the rebound it adds.
     if (Math.abs(worldNormal.y) < 0.2) {
       const { heading } = truck.state;
       const sideOn = Math.abs(worldNormal.x * Math.cos(heading) - worldNormal.z * Math.sin(heading));
-      truck.terrainPhysics?.knock((vel.x - vx) * sideOn, (vel.z - vz) * sideOn);
+      const push = Math.max(0, (sideOn - TIP_SIDE_ON) / (1 - TIP_SIDE_ON));
+      truck.terrainPhysics?.knock(-worldNormal.x * velDot * push, -worldNormal.z * velDot * push);
     }
 
     if (retain != null && !frame.frictionApplied && Math.abs(worldNormal.y) < 0.2) {

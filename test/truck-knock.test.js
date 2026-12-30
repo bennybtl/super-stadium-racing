@@ -79,8 +79,20 @@ describe("side hits", () => {
     expect(hitWall(9, 3)).toBeGreaterThan(3); // slid right into it: rolls left, away from it
     expect(hitWall(2, 25)).toBe(0);
     expect(hitWall(15, 0, undefined, Math.PI / 2)).toBe(0);
-    expect(hitWall(10, 10, undefined, Math.PI / 4)).toBeLessThan(1.5); // nose first, at 45°: a wobble
+    expect(hitWall(10, 10, undefined, Math.PI / 4)).toBe(0); // nose first, at 45°
     expect(hitWall(0, 0, new Vector3(0, 1, 0))).toBe(0);
+  });
+
+  it("against a wall bounce the truck back upright when it drives in nose first, even at an angle", () => {
+    for (const offStraight of [0, 20, 38]) {
+      const truck = makeTruck();
+      const angle = (offStraight * Math.PI) / 180;
+      truck.state.heading = Math.PI / 2 - angle;
+      truck.state.velocity.set(30 * Math.cos(angle), 0, 30 * Math.sin(angle));
+      new StaticBodyCollisionManager(null)._applyContactResponse(truck, new Vector3(-1, 0, 0), DT, {}, { allowBounce: true, retain: 0.95 });
+      expect(truck.state.velocity.x).toBeLessThan(-5);
+      expect(truck.state.tipping).toBe(0);
+    }
   });
 
   it("are told apart from flips in snapshots", () => {
