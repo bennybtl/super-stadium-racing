@@ -5,9 +5,9 @@
   "mass": 0.8,
   "engineAudio": "turbo_four",
   "modelFile": "coati2.obj",
-  "colorableMeshes": "body.003_Material.001",
+  "colorableMeshes": ["coati_Material"],
   "bodyTransform": {
-    "position": [0, 0.4, 0.0],
+    "position": [0, 0.14, 0.0],
     "rotation": [0, 1.5708, 0],
     "scaling":  [1, 1, 1]
   },
@@ -17,12 +17,13 @@
     "depth": 3.3
   },
   "wheels": {
-    "frontTrackWidth": 2.0,
+    "modelFile": "truck-tire-v3.obj",
+    "frontTrackWidth": 2.1,
     "rearTrackWidth": 2.25,
-    "frontScale": [0.65, 1.0, 1.0],
-    "rearScale": [1.0, 1.2, 1.2],
-    "frontAxle":  1.35,
-    "rearAxle":  -1.6
+    "frontScale": [0.5, 1.0, 1.0],
+    "rearScale": [0.95, 1.15, 1.15],
+    "frontAxle":  1.45,
+    "rearAxle":  -1.5
   },
   "params": {
     "maxSpeed": 29,
