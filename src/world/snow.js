@@ -195,7 +195,7 @@ export class SnowField {
         const depth = line[ci[0]] * cw[0] + line[ci[1]] * cw[1] + line[ci[2]] * cw[2] + line[ci[3]] * cw[3];
         if (depth <= 0.002) continue;
         const x = ((i + 0.5) / this.width - 0.5) * this.worldWidth;
-        const lumps = 0.72 + 0.4 * noise(x * 0.3 + 90, z * 0.3) + 0.16 * noise(x * 0.9, z * 0.9 + 70);
+        const lumps = 0.72 + 0.4 * valueNoise(x * 0.3 + 90, z * 0.3) + 0.16 * valueNoise(x * 0.9, z * 0.9 + 70);
         this.data[j * this.width + i] = Math.round(clamp((depth * lumps) / SNOW_MAX_DEPTH, 0, 1) * 255);
       }
     }
