@@ -298,6 +298,7 @@ export class AiPathEditor {
 
     this.editor.saveSnapshot();
     points.splice(pointIndex + 1, 0, pt);
+    if (pathType === 'main') this._shiftBranchJoins(feature, pointIndex + 1, 1);
 
     this._rebuildHandles(feature);
     this._rebuildLine(feature);
@@ -314,18 +315,33 @@ export class AiPathEditor {
   }
 
   /**
+   * Keep branches joined to the same main points after one was added (`by` 1) or
+   * removed (`by` -1) at `index`. A branch whose own join was removed moves to
+   * the neighbouring point outside it.
+   */
+  _shiftBranchJoins(feature, index, by) {
+    const last = feature.points.length - 1;
+    for (const b of feature.branches ?? []) {
+      if (b.fromMainIndex >= index) b.fromMainIndex = Math.max(0, b.fromMainIndex + by);
+      if (b.toMainIndex >= index && !(by < 0 && b.toMainIndex === index)) b.toMainIndex += by;
+      b.toMainIndex = Math.min(last, Math.max(b.fromMainIndex + 1, b.toMainIndex));
+    }
+  }
+
+  /**
    * Delete the currently selected waypoint.
    * If this was the last point, also removes the aiPath feature entirely.
    */
   deleteSelected() {
     if (!this.selected) return;
     this.editor.saveSnapshot();
-    const { feature, pointIndex, mesh } = this.selected;
+    const { feature, pointIndex, pathType, mesh } = this.selected;
     const points = this._pointsForHandle(this.selected);
 
     mesh.dispose();
     this.handles.splice(this.handles.indexOf(this.selected), 1);
     points.splice(pointIndex, 1);
+    if (pathType === 'main') this._shiftBranchJoins(feature, pointIndex, -1);
     this.selected = null;
     this.editor._rawDragPos = null;
 

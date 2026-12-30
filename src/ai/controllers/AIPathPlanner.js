@@ -268,7 +268,8 @@ export class AIPathPlanner {
       const branch = (d.jokerForced && here.find(b => b.joker)) || this._rollBranch(here);
       if (branch) {
         if (branch.joker) tookJoker = true;
-        branch.points.forEach(pushNode);
+        // Its ends are the main points it joins, which may have moved since it was drawn.
+        branch.points.slice(1, -1).forEach(pushNode);
         i = branch.toMainIndex;
       } else {
         i += 1;
