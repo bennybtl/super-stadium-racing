@@ -41,8 +41,11 @@ export function applyNightMode(scene, night) {
 function resolveTrack(trackKey, opts) {
   let track;
   if (trackKey === "new") {
-    const suffix = Date.now().toString(36);
-    track = new Track(`New Track ${suffix}`);
+    const draft = trackLoader.pendingDraft;
+    trackLoader.pendingDraft = null;
+    track = draft
+      ? Track.fromJSON(JSON.stringify(draft))
+      : new Track(`New Track ${Date.now().toString(36)}`);
   } else {
     track = trackLoader.getTrack(trackKey);
     if (!track) {

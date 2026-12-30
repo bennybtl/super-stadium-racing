@@ -59,6 +59,7 @@ offroad/
     │   ├── terrain-blend-utils.js   #   multi-level surface blend helpers
     │   ├── feature-geometry.js      #   feature footprint / bounds helpers
     │   └── surface-textures.js      #   procedural per-surface texture generation
+    ├── generator/                   # random tracks (docs/TRACK_GENERATOR.md)
     ├── ai/
     │   ├── AIDriver.js              # coordinator: owns the controllers below, per-tick update
     │   ├── setupAIDrivers.js        # spawn N AI trucks + drivers, wire cross-awareness

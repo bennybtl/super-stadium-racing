@@ -32,6 +32,8 @@ export class TrackLoader {
     this.tracks = new Map();
     this.trackList = [];
     this.builtinKeys = new Set();
+    // Generated track JSON the next 'new' editor session starts from (SceneBuilder takes it once).
+    this.pendingDraft = null;
   }
 
   /**

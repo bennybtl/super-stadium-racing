@@ -88,6 +88,9 @@
               <i class="bi bi-plus"></i> New Track</button>
             <button class="menu-button pointer-events-auto px-10 py-2 text-xl" @click="store.startEditor(store.selectedTrack)">Edit Selected</button>
           </div>
+          <button class="menu-button pointer-events-auto mt-2 px-10 py-2 text-xl" @click="showGenerate = true">
+            <i class="bi bi-dice-5"></i> Generate Track</button>
+          <GenerateTrackPanel v-if="showGenerate" @close="showGenerate = false" @create="editGenerated" />
           <hr class="my-2 opacity-60">
           <button class="menu-button menu-button-muted pointer-events-auto mt-1 px-10 py-2 text-xl" @click="store.back('start')">Back</button>
         </template>
@@ -395,6 +398,7 @@ import ConfirmDialog from './ConfirmDialog.vue';
 import SettingsMenu from './SettingsMenu.vue';
 import rebuild from '../editor/editor-rebuild.js';
 import TrackSelectionCarousel from './TrackSelectionCarousel.vue';
+import GenerateTrackPanel from './GenerateTrackPanel.vue';
 import TruckSelection from './TruckSelection.vue';
 import RaceConfig from './RaceConfig.vue';
 import ReverseToggle from './ReverseToggle.vue';
@@ -467,6 +471,15 @@ const slideName = computed(() =>
 // leave begins, so resetting the direction here can't disturb a slide that is
 // still in flight — it only affects the next one.
 function clearNavDirection() { store.setNavDirection('forward'); }
+const showGenerate = ref(false);
+
+/** Open a generated track in the editor as an unsaved new track. */
+function editGenerated(track) {
+  showGenerate.value = false;
+  trackLoader.pendingDraft = track;
+  store.startEditor('new');
+}
+
 const showSaveOverwriteConfirm = ref(false);
 const saveConflictName = ref('');
 const showRetireConfirm = ref(false);
