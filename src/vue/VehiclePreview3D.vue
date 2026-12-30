@@ -1,6 +1,6 @@
 <template>
   <div class="relative h-full w-full">
-    <canvas ref="canvasRef" class="h-full w-full" />
+    <canvas ref="canvasRef" class="truck-canvas h-full w-full" />
 
     <div
       v-if="isLoading"
@@ -67,6 +67,10 @@ function disposeModel() {
   model = null;
 }
 
+function fitCamera() {
+  if (model) fitCameraToMeshes(camera, [...model.bodyMeshes, ...model.wheelMeshes]);
+}
+
 async function loadModel() {
   const vehicle = props.vehicle;
   const myToken = ++activeLoadToken;
@@ -102,7 +106,7 @@ async function loadModel() {
     }
 
     model = loaded;
-    fitCameraToMeshes(camera, [...loaded.bodyMeshes, ...loaded.wheelMeshes]);
+    fitCamera();
   } catch (error) {
     if (myToken === activeLoadToken) {
       console.warn('[VehiclePreview3D] Failed to load vehicle model:', error);
@@ -125,7 +129,9 @@ onMounted(() => {
   });
 
   scene = new Scene(engine);
-  scene.clearColor = new Color4(1, 1, 1, 0);
+  // Black, not white: the canvas is premultiplied, and some browsers show a
+  // white clear as solid white even at zero alpha.
+  scene.clearColor = new Color4(0, 0, 0, 0);
 
   camera = new ArcRotateCamera('previewCamera', -Math.PI / 2, Math.PI / 2.9, 3, new Vector3(0, 0.4, 0), scene);
 
@@ -146,6 +152,7 @@ onMounted(() => {
 
   resizeObserver = new ResizeObserver(() => {
     engine?.resize();
+    fitCamera();
   });
   resizeObserver.observe(canvasRef.value);
 
@@ -184,3 +191,14 @@ watch(
   }
 );
 </script>
+
+<style scoped>
+/* White outline around the truck's silhouette. */
+.truck-canvas {
+  filter:
+    drop-shadow(1px 0 0 #fff)
+    drop-shadow(-1px 0 0 #fff)
+    drop-shadow(0 1px 0 #fff)
+    drop-shadow(0 -1px 0 #fff);
+}
+</style>

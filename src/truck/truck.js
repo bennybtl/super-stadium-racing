@@ -18,7 +18,7 @@ import { Controls } from "./Controls.js";
 import { TruckBody } from "./TruckBody.js";
 import { TRUCK_HEIGHT, TRUCK_WIDTH, TRUCK_DEPTH, TRUCK_COLLISION_STEP_LIFT } from "../constants.js"; // used as fallback defaults only
 import { SPLASH_MIN_DEPTH } from "../constants.js";
-import { UPGRADES } from "../managers/UpgradeStorage.js";
+import { applyUpgradesToState } from "./upgrade-effects.js";
 import { TERRAIN_TYPES, wetTerrain } from "../world/terrain.js";
 import { captureFields, restoreFields } from "../sim/sim-state.js";
 import { flippingFromFlags, tippingFromFlags } from "../sim/snapshot-wire.js";
@@ -221,59 +221,6 @@ export class Truck {
     this.audioController = audioController;
   }
 
-  /**
-   * Apply stored upgrades to the truck's state.
-   * Called during construction and can be called again if upgrades change.
-   */
-  _applyUpgradesToState(state) {
-    for (const upgrade of UPGRADES) {
-      const level = this.upgrades[upgrade.id] ?? 0;
-      if (level === 0) continue;
-      if (upgrade.id === 'suspension') {
-        // Suspension upgrades both spring strength and damping
-        state.springStrength += 10 * level;
-        state.damping        += 1.0 * level;
-        // Half as much against climbing: the full amount costs up to half the
-        // airtime off a ramp, none makes trucks overshoot (Crossfire Canyon).
-        state.climbDamping   += 0.5 * level;
-        state.turnSpeed       += 0.05 * level;
-        state.weightTransfer    -= 0.05 * level;
-        this._reduceLateralBias(state, 0.025 * level); // reduces sliding
-      } else if (upgrade.id === 'tires') {
-        // Tires scale the truck's own grip, so upgraded trucks keep their
-        // relative character instead of converging on one big flat bonus.
-        state.grip *= 1 + upgrade.statScale * level;
-        // Small on purpose: more steering than the added grip can hold slides
-        // the truck, the opposite of what tires are bought for.
-        state.turnSpeed       += 0.05 * level;
-        this._reduceLateralBias(state, 0.025 * level);  // reduces sliding
-      } else if (upgrade.statKey) {
-        state[upgrade.statKey] += upgrade.statDelta * level;
-      }
-    }
-    // Apply persistent nitro pool
-    state.boostCount = this.upgrades.nitroCount ?? state.boostCount;
-    state.maxBoosts  = this.upgrades.nitroCount ?? state.maxBoosts;
-  }
-
-  /**
-   * Plant the truck by lowering the lateralBias handling knob.
-   *
-   * Bias is a high-level knob rather than a raw stat, so it has to be re-expanded
-   * into the drift-grip params it drives. Only the two that
-   * bias drives are written back. `handling` is already resolved on
-   * the state by the time upgrades run (see _buildState).
-   */
-  _reduceLateralBias(state, amount) {
-    const handling = { ...DEFAULT_HANDLING, ...(state.handling ?? {}) };
-    handling.lateralBias = Math.max(-1, Math.min(1, handling.lateralBias - amount));
-    state.handling = handling;
-
-    const resolved = resolveHandling(handling);
-    state.lateralRetention = resolved.lateralRetention;
-    state.gripZoneCorrection = resolved.gripZoneCorrection;
-  }
-
   createMesh() {
     const mesh = MeshBuilder.CreateBox("truck", { width: this.width, height: this.height, depth: this.depth }, this.scene);
     mesh.position.y = this.halfHeight;
@@ -404,7 +351,7 @@ export class Truck {
     base.climbDamping = base.damping;
 
     // Apply upgrades to base stats
-    this._applyUpgradesToState(base);
+    applyUpgradesToState(base, this.upgrades);
 
     return base;
   }

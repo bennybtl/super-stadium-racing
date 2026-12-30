@@ -5,13 +5,14 @@
 
     <section class="flex flex-row gap-4 justify-center">
       <div class="min-w-0 flex-1 basis-0 max-w-64">
-        <div class="flex min-h-[122px] h-full items-center justify-center overflow-hidden rounded-[10px] border-2 border-[#666] bg-[#0d0d0d]">
-          <VehiclePreview3D
-            class="h-[200px] max-w-[200px]"
-            :vehicle="selectedVehicleData"
-            :selectedColor="selectedColor"
-            :colorOptions="colorOptions"
-          />
+        <div class="relative min-h-[200px] h-full overflow-hidden rounded-[10px] border-2 border-[#666] bg-[#0d0d0d]">
+          <div class="absolute inset-0">
+            <VehiclePreview3D
+              :vehicle="selectedVehicleData"
+              :selectedColor="selectedColor"
+              :colorOptions="colorOptions"
+            />
+          </div>
         </div>
       </div>
 
@@ -41,10 +42,12 @@
         <template v-if="selectedVehicleData">
           <p v-if="selectedVehicleData.description" class="mt-3 text-sm text-slate-300">{{ selectedVehicleData.description }}</p>
           <div class="mt-3 flex flex-col gap-1.5">
-            <div v-for="stat in selectedVehicleData.ratings" :key="stat.label" class="flex items-center gap-2">
+            <div v-for="stat in ratings" :key="stat.label" class="flex items-center gap-2">
               <span class="w-24 text-xs uppercase tracking-[0.08em] text-slate-400">{{ stat.label }}</span>
-              <div class="h-2 flex-1 overflow-hidden rounded-full bg-[#2a2a2a]">
-                <div class="h-full rounded-full bg-[#ffe066] transition-[width] duration-200" :style="{ width: `${stat.value * 100}%` }"></div>
+              <div class="relative h-2 flex-1 overflow-hidden rounded-full bg-[#2a2a2a]">
+                <!-- Upgraded value, showing past the end of the stock bar on top of it -->
+                <div class="absolute inset-y-0 left-0 rounded-full bg-[#ffe066]/55 transition-[width] duration-200" :style="{ width: `${stat.upgraded * 100}%` }"></div>
+                <div class="absolute inset-y-0 left-0 rounded-full bg-[#ffe066] transition-[width] duration-200" :style="{ width: `${stat.value * 100}%` }"></div>
               </div>
             </div>
           </div>
@@ -57,6 +60,7 @@
 <script setup>
 import { computed } from 'vue';
 import VehiclePreview3D from './VehiclePreview3D.vue';
+import { vehicleRatings } from '../truck/vehicle-ratings.js';
 
 const props = defineProps({
   vehicles: {
@@ -75,6 +79,11 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  // Upgrade catalog ([{ id, level }]); empty shows the truck stock.
+  upgrades: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 defineEmits(['update:selectedVehicle', 'update:selectedColor']);
@@ -85,6 +94,14 @@ const sortedVehicles = computed(() =>
 
 const selectedVehicleData = computed(() => {
   return props.vehicles.find((vehicle) => vehicle.key === props.selectedVehicle) ?? null;
+});
+
+const ratings = computed(() => {
+  const vehicle = selectedVehicleData.value;
+  if (!vehicle) return [];
+  const levels = Object.fromEntries(props.upgrades.map((u) => [u.id, u.level]));
+  const upgraded = vehicleRatings(vehicle, levels);
+  return vehicleRatings(vehicle).map((stat, i) => ({ ...stat, upgraded: upgraded[i].value }));
 });
 
 function toCssColor(colorValue) {

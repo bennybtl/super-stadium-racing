@@ -338,6 +338,7 @@
               :selectedVehicle="store.selectedVehicle"
               :colorOptions="colorOptions"
               :selectedColor="store.pitData.selectedColorKey"
+              :upgrades="store.upgrades"
               @update:selectedVehicle="store.selectPlayerVehicle($event)"
               @update:selectedColor="store.selectPlayerColor($event)"
             />

@@ -15,4 +15,16 @@ describe("vehicleRatings", () => {
       expect(value).toBeLessThan(1);
     }
   });
+
+  it.each(names)("%s's upgrades each move a bar, and still fit fully upgraded", (n) => {
+    const def = load(n);
+    const stock = vehicleRatings(def);
+    for (const [id, label] of [['topSpeed', 'Speed'], ['acceleration', 'Acceleration'], ['tires', 'Stability'], ['suspension', 'Agility']]) {
+      const i = stock.findIndex((s) => s.label === label);
+      expect(vehicleRatings(def, { [id]: 1 })[i].value).toBeGreaterThan(stock[i].value);
+    }
+    for (const { value } of vehicleRatings(def, { topSpeed: 6, acceleration: 6, tires: 6, suspension: 6 })) {
+      expect(value).toBeLessThan(1);
+    }
+  });
 });

@@ -2,7 +2,7 @@
   <div>
     <h3 class="mb-2 text-xs uppercase italic tracking-[0.14em] text-white text-center">Race Options</h3>
 
-    <div class="mb-6 flex flex-row items-start justify-center gap-8">
+    <div class="mb-6 grid grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] gap-4">
       <div>
         <select
           class="w-full rounded-[10px] flex-grow border-2 border-[#444] bg-[#101010] px-3 py-2.5 text-base font-bold uppercase italic tracking-[0.1em] text-white transition duration-200 hover:scale-[1.01] hover:border-white hover:text-[#ffe066]"
@@ -31,13 +31,13 @@
         </select>
       </div>
       <div v-if="showReverse">
-        <ReverseToggle />
+        <ReverseToggle class="w-full" />
       </div>
       <div v-if="showNight">
-        <NightToggle />
+        <NightToggle class="w-full" />
       </div>
       <div v-if="showWeather">
-        <WeatherSelect :modelValue="store.selectedWeather" @update:modelValue="store.setSelectedWeather($event)" />
+        <WeatherSelect class="w-full" :modelValue="store.selectedWeather" @update:modelValue="store.setSelectedWeather($event)" />
       </div>
     </div>
   </div>

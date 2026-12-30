@@ -1,6 +1,6 @@
 <template>
   <button
-    class="rounded-[10px] border-2 bg-[#101010] px-3 py-2.5 text-base font-bold uppercase italic tracking-[0.1em] text-white transition duration-200 hover:scale-[1.01] hover:border-white hover:text-[#ffe066]"
+    class="whitespace-nowrap rounded-[10px] border-2 bg-[#101010] px-3 py-2.5 text-base font-bold uppercase italic tracking-[0.1em] text-white transition duration-200 hover:scale-[1.01] hover:border-white hover:text-[#ffe066]"
     :class="store.selectedNight ? 'border-[#ffe066] text-[#ffe066]' : 'border-[#444]'"
     @click="store.setSelectedNight(!store.selectedNight)"
   >

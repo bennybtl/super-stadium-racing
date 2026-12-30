@@ -1,5 +1,4 @@
 import { fetchMeshDefaultColors } from "../utils/mtl-parser.js";
-import { vehicleRatings } from "../truck/vehicle-ratings.js";
 
 /**
  * VehicleLoader - Loads vehicle definitions from JSON files in /src/vehicles/
@@ -82,7 +81,8 @@ export class VehicleLoader {
       key,
       name: this.vehicles.get(key)?.name ?? key,
       description: this.vehicles.get(key)?.description ?? '',
-      ratings: vehicleRatings(this.vehicles.get(key)),
+      params: this.vehicles.get(key)?.params,
+      handling: this.vehicles.get(key)?.handling,
       imageUrl: this.vehicles.get(key)?.imageUrl ?? null,
       modelUrl: this.vehicles.get(key)?.modelUrl ?? null,
       defaultColor: this.vehicles.get(key)?.defaultColor ?? null,

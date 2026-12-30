@@ -150,30 +150,40 @@ async function attachWheels(scene, vehicle, root, wheelMeshes, isStale) {
 }
 
 /**
- * Fit an ArcRotateCamera around a set of meshes (front-on, slightly raised).
+ * Fit an ArcRotateCamera around a set of meshes (front-on, slightly raised), so
+ * they stay in view at any canvas shape while spinning about the world Y axis.
  */
 export function fitCameraToMeshes(camera, meshes) {
   if (!camera) return;
   const visible = meshes.filter((m) => m.getTotalVertices && m.getTotalVertices() > 0);
   if (!visible.length) return;
 
-  let min = new Vector3(Infinity, Infinity, Infinity);
-  let max = new Vector3(-Infinity, -Infinity, -Infinity);
+  // The upright cylinder the spinning model sweeps.
+  let minY = Infinity;
+  let maxY = -Infinity;
+  let sweep = 0.5;
   for (const mesh of visible) {
     mesh.computeWorldMatrix(true);
-    const info = mesh.getBoundingInfo();
-    min = Vector3.Minimize(min, info.boundingBox.minimumWorld);
-    max = Vector3.Maximize(max, info.boundingBox.maximumWorld);
+    for (const corner of mesh.getBoundingInfo().boundingBox.vectorsWorld) {
+      minY = Math.min(minY, corner.y);
+      maxY = Math.max(maxY, corner.y);
+      sweep = Math.max(sweep, Math.hypot(corner.x, corner.z));
+    }
   }
 
-  const center = min.add(max).scale(0.45);
-  const extents = max.subtract(min);
-  const diameter = Math.max(extents.x, extents.y, extents.z, 1);
-
-  camera.target.copyFrom(center);
-  camera.radius = diameter * 1.3;
   camera.alpha = -Math.PI / 2;
   camera.beta = Math.PI / 2.9;
+  camera.target.set(0, (minY + maxY) / 2, 0);
+
+  // Distance at which the cylinder's sides, and its near bottom rim, just fit.
+  const halfHeight = (maxY - minY) / 2;
+  const tanV = Math.tan(camera.fov / 2);
+  const tanH = tanV * camera.getEngine().getAspectRatio(camera);
+  const sinB = Math.sin(camera.beta);
+  const cosB = Math.cos(camera.beta);
+  const fitWidth = sweep / Math.sin(Math.atan(tanH));
+  const fitHeight = (halfHeight * sinB + sweep * cosB) / tanV + sweep * sinB - halfHeight * cosB;
+  camera.radius = Math.max(fitWidth, fitHeight) * 1.05;
 }
 
 /**
