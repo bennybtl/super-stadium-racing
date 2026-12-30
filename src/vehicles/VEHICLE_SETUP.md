@@ -16,6 +16,10 @@ If a vehicle's OBJ ships a `mtllib` (an accompanying `.mtl`), each group's baked
 
 `defaultColor` (`[r,g,b]`, 0..1) is the vehicle's baseline driver colour before a player picks one.
 
+## Tires
+
+`wheels.modelFile` names an OBJ in this folder to use for all four wheels. Leave it out for the shared tire (`src/assets/models/truck-tire-v2.obj`). The OBJ needs exactly two groups, tire first and rim second (with `rim` in its name), radius 0.5, axle along X, and the rim facing +X.
+
 ## Description and Weight
 
 - `description`: one line shown on the truck selection screen. The bars beside it are computed from `params` and `handling` (`src/truck/vehicle-ratings.js`).

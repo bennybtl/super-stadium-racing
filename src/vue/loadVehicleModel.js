@@ -87,7 +87,7 @@ function wheelDefsForVehicle(vehicle) {
 
 async function attachWheels(scene, vehicle, root, wheelMeshes, isStale) {
   try {
-    const { rootUrl, fileName } = splitUrl(truckTireUrl);
+    const { rootUrl, fileName } = splitUrl(vehicle?.wheels?.modelUrl ?? truckTireUrl);
     const tireResult = await SceneLoader.ImportMeshAsync('', rootUrl, fileName, scene);
 
     if (isStale()) {

@@ -46,6 +46,10 @@ export class VehicleLoader {
           const meshDefaultColors = await fetchMeshDefaultColors(def.modelUrl, (f) => mtlText[`/src/vehicles/${f}`]);
           if (meshDefaultColors) def.meshDefaultColors = meshDefaultColors;
         }
+        // A vehicle can bring its own tire; without one it gets the shared tire.
+        if (def.wheels?.modelFile) {
+          def.wheels.modelUrl = objUrls[`/src/vehicles/${def.wheels.modelFile}`] ?? null;
+        }
         // Resolve the image URL from the vehicles folder
         if (def.imageFile) {
           def.imageUrl = imgUrls[`/src/vehicles/${def.imageFile}`] ?? null;

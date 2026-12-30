@@ -41,6 +41,13 @@ describe("truck models", () => {
     expect(shown).toHaveLength(100);
   });
 
+  it("uses a vehicle's own tire when it names one", async () => {
+    const [truck] = buildTrucks(scene, 1, { ...def, wheels: { modelUrl: "/vehicles/own-tire.obj" } });
+    await settle();
+    expect(load.mock.calls.map((c) => c[2]).sort()).toEqual(["baja.obj", "own-tire.obj"]);
+    expect(truck._wheels.every((w) => w.mesh)).toBe(true);
+  });
+
   it("darkens only itself in a tunnel, not the shared palette colour", async () => {
     const paint = new Color3(0.8, 0.8, 0.8); // as basicColors.white: props use the same object
     const truck = new TruckBody(MeshBuilder.CreateBox("truck", {}, scene), scene, null, { body: paint }, def);

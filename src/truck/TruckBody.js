@@ -438,7 +438,7 @@ export class TruckBody {
     wheelNode.scaling.z = scale[2];
 
     try {
-      const visualMeshes = await cloneSharedModel(this.scene, truckTireUrl, wheelNode); // [tyre, rim]
+      const visualMeshes = await cloneSharedModel(this.scene, this.vehicleDef?.wheels?.modelUrl ?? truckTireUrl, wheelNode); // [tyre, rim]
       this._styleMesh(visualMeshes[0], this.colors.wheel, {
         specularColor: new Color3(0.02, 0.02, 0.02),
         specularPower: 8,
