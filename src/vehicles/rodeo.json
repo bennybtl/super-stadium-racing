@@ -6,7 +6,7 @@
   "engineAudio": "turbo_four",
   "modelFile": "rodeo.obj",
   "defaultColor": [0.8, 0.2, 0.1],
-  "colorableMeshes": ["rodeo_Material.001"],
+  "colorableMeshes": ["rodeo_Material"],
   "bodyTransform": {
     "position": [0, 0.3, 0.0],
     "rotation": [0, 1.5708, 0],
@@ -18,10 +18,10 @@
     "depth": 3.0
   },
   "wheels": {
-    "frontTrackWidth": 2.0,
-    "rearTrackWidth": 2.0,
-    "frontScale": [0.9, 0.9, 0.9],
-    "rearScale": [0.9, 0.9, 0.9],
+    "modelFile": "truck-tire-v3.obj",
+    "trackWidth": 2.0,
+    "frontScale": [0.8, 1.0, 1.0],
+    "rearScale": [0.8, 1.0, 1.0],
     "frontAxle":  1.2,
     "rearAxle":  -1.0
   },

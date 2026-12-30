@@ -6,9 +6,9 @@
   "engineAudio": "blown_v8",
   "modelFile": "solano2.obj",
   "defaultColor": [0.8, 0.2, 0.1],
-  "colorableMeshes": "solano2_Material.001",
+  "colorableMeshes": ["solano_Material"],
   "bodyTransform": {
-    "position": [0, 0.20, 0.0],
+    "position": [0, 0.14, 0.0],
     "rotation": [0, 1.5708, 0],
     "scaling":  [1, 1, 1]
   },
@@ -18,11 +18,12 @@
     "depth": 2.8
   },
   "wheels": {
-    "trackWidth": 1.9,
+    "modelFile": "truck-tire-v3.obj",
+    "trackWidth": 1.8,
     "frontAxle":  1.4,
     "rearAxle":  -1.15,
-    "frontScale": [0.8,0.8,0.8],
-    "rearScale": [0.8, 0.9, 0.9]
+    "frontScale": [0.72, 0.86, 0.86],
+    "rearScale": [0.72, 0.86, 0.86]
   },
   "params": {
     "maxSpeed": 36,
