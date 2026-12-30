@@ -386,6 +386,28 @@ const dropOnWall = ({ z, v = 0, heading = 0 }) => (truck, world) => {
 };
 const onGround = (r) => r.path[r.path.length - 1].y < HALF_HEIGHT + 0.2;
 
+// A closed wall coming to a sharp point at the origin, and a truck driving past the
+// point, `z` clear of it.
+const drivePastTip = (z) => (truck, world) => {
+  const mesh = M.MeshBuilder.CreateBox('wall', { width: 80, height: 4, depth: 80 }, world.collision.scene);
+  mesh.computeWorldMatrix(true);
+  mesh.metadata = { polylineCollider: {
+    xs: [0, 4, -4], zs: [0, -30, -30], topY: [2, 2, 2], botY: [-2, -2, -2], halfThick: 0.25, closed: true,
+  } };
+  truck.mesh.position.set(-12, truck.halfHeight, z);
+  truck.state.heading = truck.mesh.rotation.y = Math.PI / 2;
+  truck.state.velocity.set(12, 0, 0);
+  world.collision.notifyTeleport(truck);
+};
+
+SCENARIOS.push(...[4, 8].map((z) => ({
+  name: `sharp wall tip: a truck passing ${z} m clear of it isn't pushed`,
+  features: [],
+  seconds: 2,
+  setup: drivePastTip(z),
+  expect: (r) => r.maxPush < 0.01 && r.x > 5,
+})));
+
 SCENARIOS.push(
   ...[['across', 0], ['along', Math.PI / 2]].flatMap(([way, heading]) => [0, 0.1, -0.6].map((z) => ({
     name: `wall top: a truck resting ${way} it, ${z} m off the middle, leans over and falls off`,

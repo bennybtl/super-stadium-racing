@@ -460,8 +460,11 @@ export class StaticBodyCollisionManager {
       !c.closed && ((i === 0 && t <= 0) || (j === n - 1 && t >= 1));
     const prevSide = Math.sign((prevPos.x - cx) * lnx + (prevPos.z - cz) * lnz);
     const curSide = Math.sign(dx * lnx + dz * lnz);
+    // Rounding a sharp corner flips the side too, at any distance, so a truck further
+    // from the wall than it moved since last frame can't have come through it.
+    const moved = Math.hypot(pos.x - prevPos.x, pos.z - prevPos.z);
     const crossed =
-      !atOpenEnd && prevSide !== 0 && curSide !== 0 && prevSide !== curSide;
+      !atOpenEnd && prevSide !== 0 && curSide !== 0 && prevSide !== curSide && d <= moved;
     // One-way walls (`blockFrom`: +1 blocks trucks on the segments' left, −1
     // on their right) let a truck coming from the other side pass.
     if (c.blockFrom && (crossed ? prevSide : curSide) !== c.blockFrom) return;
