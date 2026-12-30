@@ -4,7 +4,7 @@
   "description": "Featherweight sprinter. Best off the line, lowest top speed.",
   "mass": 0.8,
   "engineAudio": "turbo_four",
-  "modelFile": "coati2.obj",
+  "modelFile": "coati.obj",
   "colorableMeshes": ["coati_Material"],
   "bodyTransform": {
     "position": [0, 0.14, 0.0],

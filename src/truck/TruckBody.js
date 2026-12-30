@@ -368,7 +368,8 @@ export class TruckBody {
         mesh.receiveShadows = false; // prevents self-shadowing artifacts
         this._parts.push(mesh);
       }
-      this._measureUnderside(meshes);
+      // Mud flaps bend, so they don't hold the body up.
+      this._measureUnderside(meshes.filter((mesh) => !mesh.name.endsWith("_mud_flap")));
     } catch (err) {
       console.warn('[TruckBody] body mesh load failed — using box fallback:', err);
       this._buildBoxBody();

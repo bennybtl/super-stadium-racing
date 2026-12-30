@@ -16,9 +16,12 @@ Kd 0.950000 0.930000 0.820000
 newmtl red_light
 Kd 0.800007 0.001842 0.000000
 
-newmtl fuel_red
+newmtl mud_flap
 Kd 0.550000 0.030000 0.020000
 
 newmtl metal
 Kd 0.342702 0.342702 0.342702
+
+newmtl fuel_red
+Kd 0.550000 0.030000 0.020000
 

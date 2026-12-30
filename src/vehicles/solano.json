@@ -3,12 +3,12 @@
   "name": "Solano",
   "description": "Fast, powerful drift car. Swings wide if you hold full lock.",
   "mass": 1.0,
-  "engineAudio": "blown_v8",
-  "modelFile": "solano2.obj",
+  "engineAudio": "turbo_six",
+  "modelFile": "solano.obj",
   "defaultColor": [0.8, 0.2, 0.1],
   "colorableMeshes": ["solano_Material"],
   "bodyTransform": {
-    "position": [0, 0.14, 0.0],
+    "position": [0, 0.175, 0.0],
     "rotation": [0, 1.5708, 0],
     "scaling":  [1, 1, 1]
   },

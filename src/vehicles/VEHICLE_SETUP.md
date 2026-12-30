@@ -130,6 +130,7 @@ Use these `handling` knob sets as a fast way to build a new archetype:
 
 ## Notes
 
+- An OBJ group whose name ends in `_mud_flap` may hang close to the ground: it doesn't count when the body is held up off the ground.
 - `turnSpeed`, `grip`, and the `handling` knobs do most of the work for the overall handling personality.
 - `weightTransfer` is one of the highest-value `params` knobs for making a vehicle feel truck-like vs rally-like.
 - The four `handling` knobs replace the old per-vehicle drift params; tune drift feel there, not in `params`.

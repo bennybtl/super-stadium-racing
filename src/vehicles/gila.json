@@ -1,9 +1,9 @@
 {
   "id": "gila",
   "name": "Gila",
-  "description": "High-speed cruiser. Planted in corners, but slow to get going.",
+  "description": "High-speed 4wd Offroad Buggy. Planted in corners, but slow to get going.",
   "mass": 1.1,
-  "engineAudio": "turbo_six",
+  "engineAudio": "blown_v8",
   "modelFile": "gila.obj",
   "defaultColor": [0.8, 0.2, 0.1],
   "colorableMeshes": ["gila_Material"],
