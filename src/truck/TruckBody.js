@@ -84,6 +84,20 @@ const LAND = {
   maxKick:        7.5,   // clamp on the heave-velocity kick
 };
 
+/**
+ * Ground stop. The physics box may sink into the ground on a hard landing or a steep
+ * climb, and the body springs push it further, so the visible body is held up: its
+ * axles come no closer to the ground than their travel allows, and its nose, tail and
+ * belly stay above it. Each end lifts by itself, so a nose meeting a hill pitches up.
+ */
+const GROUND_STOP = {
+  travel:    0.40, // how far an axle can squat from ride height, × suspensionTravel (m)
+  clearance: 0.04, // gap kept under the nose, tail and belly (m)
+  rise:      14,   // fastest an end is lifted, so hitting a steep face isn't a one-frame pop (m/s)
+  release:   10,   // how fast the body settles back off the stop (s⁻¹)
+};
+const RIDE_GAP = 0.08; // the physics box rides this far above the ground (TerrainPhysics SPRING.rideHeight)
+
 // Widest points of the wheels, sides and roof (m, truck-local x/y), for resting
 // a flipping truck on the ground. See _liftFlippedBody.
 const FLIP_OUTLINE = [[1.25, -0.45], [-1.25, -0.45], [1.15, 0.9], [-1.15, 0.9], [0.75, 1.5], [-0.75, 1.5]];
@@ -240,6 +254,10 @@ export class TruckBody {
     this._dynInit = false;   // seed velocity on first frame before deriving accel
     this._airborneVy = 0;    // deepest downward chassis speed seen while airborne (0 = grounded)
     this._flipLift = 0;      // see _liftFlippedBody
+    // See GROUND_STOP: lift at each end, and the body's lowest points (truck-local).
+    this._stopFront = this._stopRear = 0;
+    this._wheelFloorY = [];
+    this._underside = { x: 0.8, nose: { y: 0.5, z: 2 }, tail: { y: 0.5, z: -2 }, belly: 0.5 };
     this._contactShadow = null;
     this._contactShadowMat = null;
     this._contactShadowTex = null;
@@ -350,10 +368,39 @@ export class TruckBody {
         mesh.receiveShadows = false; // prevents self-shadowing artifacts
         this._parts.push(mesh);
       }
+      this._measureUnderside(meshes);
     } catch (err) {
       console.warn('[TruckBody] body mesh load failed — using box fallback:', err);
       this._buildBoxBody();
     }
+  }
+
+  /** Find the lowest points of the loaded body: its front and rear quarters, and between. */
+  _measureUnderside(meshes) {
+    const toTruck = Matrix.Invert(this._bodyDynNode.computeWorldMatrix(true));
+    this._visualRoot.computeWorldMatrix(true);
+    const points = meshes.flatMap((mesh) => {
+      const matrix = mesh.computeWorldMatrix(true).multiply(toTruck);
+      const data = mesh.getVerticesData("position") ?? [];
+      return Array.from({ length: data.length / 3 }, (_, i) =>
+        Vector3.TransformCoordinates(Vector3.FromArray(data, i * 3), matrix));
+    });
+    if (!points.length) return;
+    let x = 0, front = -Infinity, rear = Infinity;
+    for (const p of points) {
+      x = Math.max(x, Math.abs(p.x));
+      front = Math.max(front, p.z);
+      rear = Math.min(rear, p.z);
+    }
+    const quarter = (front - rear) / 4;
+    const lowest = (from, to) =>
+      points.reduce((y, p) => (p.z >= from && p.z <= to ? Math.min(y, p.y) : y), Infinity);
+    this._underside = {
+      x: x * 0.8,
+      nose: { y: lowest(front - quarter, front), z: front - quarter / 4 },
+      tail: { y: lowest(rear, rear + quarter), z: rear + quarter / 4 },
+      belly: lowest(rear + quarter, front - quarter),
+    };
   }
 
   _buildBoxBody() {
@@ -472,7 +519,7 @@ export class TruckBody {
     if (sampleSurfaceY && !state.flipping && !state.tipping && (groundedness >= this._wheelFollowMinGroundedness || nearGround)) {
       const parentY = this.parent.position.y;
       const fromY = parentY + 2;
-      const world = this.parent.getWorldMatrix();
+      const world = this.parent.computeWorldMatrix(true);
 
       // Invert the wheel root's world matrix once so we can convert a desired
       // world-space wheel position back to wheel-root local space.  This
@@ -486,22 +533,73 @@ export class TruckBody {
         Vector3.TransformCoordinatesToRef(this._tmpAnchorLocal, world, this._tmpAnchorWorld);
         const floorY = sampleSurfaceY(this._tmpAnchorWorld.x, this._tmpAnchorWorld.z, fromY, terrainY ?? 0);
 
+        this._wheelFloorY[i] = floorY;
+
         // Desired wheel-centre world position → wheel-root local space.
         this._tmpDesiredWorld.set(this._tmpAnchorWorld.x, floorY + this._wheelRadius, this._tmpAnchorWorld.z);
         Vector3.TransformCoordinatesToRef(this._tmpDesiredWorld, this._tmpInvMatrix, this._tmpDesiredLocal);
 
-        const minBaseY = w.baseLocalY - this._wheelMaxDrop;
-        const maxBaseY = w.baseLocalY + this._wheelMaxRise;
-        this._sampledWheelBaseY[i] = Math.max(minBaseY, Math.min(maxBaseY, this._tmpDesiredLocal.y));
+        this._sampledWheelBaseY[i] = this._tmpDesiredLocal.y;
       }
+      this._applyGroundStop(dt, sampleSurfaceY, fromY, terrainY);
+
+      this._wheels.forEach((w, i) => {
+        // A wheel can rise as far again as its end of the body has been lifted.
+        const maxBaseY = w.baseLocalY + this._wheelMaxRise + (w.isFront ? this._stopFront : this._stopRear);
+        this._sampledWheelBaseY[i] =
+          Math.max(w.baseLocalY - this._wheelMaxDrop, Math.min(maxBaseY, this._sampledWheelBaseY[i]));
+      });
 
       sampledWheelBaseY = this._sampledWheelBaseY;
       this._hasWheelSamples = true;
     } else {
       this._hasWheelSamples = false;
+      this._applyGroundStop(dt);
     }
 
     this._animateWheels(state, speed, dt, input, sampledWheelBaseY);
+  }
+
+  /** Hold the body off the ground (GROUND_STOP). With no sampler, just settle back. */
+  _applyGroundStop(dt, sampleSurfaceY = null, fromY = 0, terrainY = null) {
+    let front = 0, rear = 0;
+    if (sampleSurfaceY) {
+      const m = this.parent.getWorldMatrix().m;
+      const { heave, pitch, roll } = this._dyn;
+      const up = Math.max(0.5, m[5]);
+      // How far a body point is below `floorY` (sampled under it when left out), along the truck's up.
+      const depth = (x, y, z, floorY) => {
+        const ly = y + heave.x - z * pitch.x + x * roll.x;
+        const at = (k) => x * m[k] + ly * m[k + 4] + z * m[k + 8] + m[k + 12];
+        return ((floorY ?? sampleSurfaceY(at(0), at(2), fromY, terrainY ?? 0)) - at(1)) / up;
+      };
+      const axleY = GROUND_STOP.travel * this._suspensionTravel - this._parentHalfHeight - RIDE_GAP;
+      this._wheels.forEach((w, i) => {
+        const d = depth(w.anchorX, axleY, w.anchorZ, this._wheelFloorY[i]);
+        if (w.isFront) front = Math.max(front, d);
+        else rear = Math.max(rear, d);
+      });
+      const { x, nose, tail, belly } = this._underside;
+      const gap = GROUND_STOP.clearance;
+      for (const side of [-x, x]) {
+        front = Math.max(front, depth(side, nose.y - gap, nose.z));
+        rear = Math.max(rear, depth(side, tail.y - gap, tail.z));
+      }
+      // Whatever the ends don't already lift the middle by.
+      const more = terrainY === null ? 0 : depth(0, belly - gap, 0, terrainY) - (front + rear) / 2;
+      if (more > 0) { front += more; rear += more; }
+    }
+    const ease = Math.exp(-GROUND_STOP.release * dt);
+    const follow = (lift, target) => Math.max(lift * ease, Math.min(target, lift + GROUND_STOP.rise * dt));
+    this._stopFront = follow(this._stopFront, front);
+    this._stopRear = follow(this._stopRear, rear);
+    if (front > 0 || rear > 0) this._dyn.heave.v = Math.max(0, this._dyn.heave.v);
+
+    // Turn about the axles, so each end rises by its own lift.
+    const slope = (this._stopFront - this._stopRear) / this._contactWheelbase;
+    const { anchorZ } = this._wheels.find((w) => w.isFront);
+    this._bodyDynNode.position.y += this._stopFront - slope * anchorZ;
+    this._bodyDynNode.rotation.x -= Math.atan(slope);
   }
 
   /**
