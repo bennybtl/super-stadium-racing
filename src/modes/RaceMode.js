@@ -440,8 +440,11 @@ export class RaceMode extends DriveMode {
       r.sim.go();
     });
     const hasJoker = r.checkpointManager.isJokerDone(r.playerTruckData.id) !== null;
-    if (explainJoker && hasJoker && !isJokerIntroHidden()) r.uiManager.showJokerIntro(countDown);
-    else countDown();
+    this.shown.then(() => {
+      if (this.controller.currentMode !== this) return;
+      if (explainJoker && hasJoker && !isJokerIntroHidden()) r.uiManager.showJokerIntro(countDown);
+      else countDown();
+    });
   }
 
   /** Full race reset (pause menu Restart / Exit). */

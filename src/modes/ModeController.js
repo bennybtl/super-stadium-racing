@@ -41,6 +41,31 @@ function shuffle(arr) {
   return a;
 }
 
+const SHOW_TIMEOUT_MS = 10000;
+
+/**
+ * Resolves once everything in view can be drawn. Babylon skips a mesh whose shader
+ * or textures are still loading, so the track would otherwise pop in piece by
+ * piece. Not scene.whenReadyAsync(): that also waits for things out of sight, which
+ * can take seconds more. Gives up after a while rather than block the game.
+ */
+async function whenInViewReady(scene) {
+  const deadline = performance.now() + SHOW_TIMEOUT_MS;
+  const frame = () => new Promise((resolve) => {
+    const timer = setTimeout(resolve, 250); // a hidden tab renders no frames
+    scene.onAfterRenderObservable.addOnce(() => { clearTimeout(timer); resolve(); });
+  });
+  const ready = () => {
+    const active = scene.getActiveMeshes();
+    for (let i = 0; i < active.length; i++) {
+      if (!active.data[i].isReady(true)) return false;
+    }
+    return scene.getWaitingItemsCount() === 0;
+  };
+  do await frame(); while (!scene.isDisposed && !ready() && performance.now() < deadline);
+  await frame(); // the first with all of it in
+}
+
 /** 'southwest_pack_1' -> 'Southwest Pack 1' (also covers the remix sentinel id). */
 function formatPackName(id) {
   return id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -91,11 +116,14 @@ export class ModeController {
 
       if (scene) {
         this.engine.runRenderLoop(() => scene.render());
+        await whenInViewReady(scene);
+        if (this.currentMode !== mode) return; // left while it loaded
         this.menuManager.setLiveBackdrop(mode.hasLiveBackdrop);
       }
     } finally {
-      this.menuManager.hideLoading();
+      if (this.currentMode === mode) this.menuManager.hideLoading();
     }
+    mode.markShown();
   }
 
   goToMenu() {

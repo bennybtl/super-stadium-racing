@@ -21,6 +21,8 @@ export class BaseMode {
     // scene through a scrim rather than sit on solid black. Modes that build a
     // real scene leave this true; MenuMode clears it for its blank fallback.
     this.hasLiveBackdrop = true;
+    /** Resolves when the loading screen comes down (see ModeController.switchTo). */
+    this.shown = new Promise((resolve) => { this.markShown = resolve; });
   }
 
   /**
