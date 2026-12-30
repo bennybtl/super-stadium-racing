@@ -1,0 +1,24 @@
+newmtl Material
+Kd 0.800000 0.800000 0.800000
+
+newmtl trim
+Kd 0.030000 0.030000 0.032000
+
+newmtl windows
+Kd 0.026444 0.026444 0.026444
+
+newmtl black
+Kd 0.000000 0.000000 0.000000
+
+newmtl headlight
+Kd 0.950000 0.930000 0.820000
+
+newmtl amber
+Kd 0.900000 0.320000 0.020000
+
+newmtl metal
+Kd 0.342702 0.342702 0.342702
+
+newmtl red_light
+Kd 0.800007 0.001842 0.000000
+
