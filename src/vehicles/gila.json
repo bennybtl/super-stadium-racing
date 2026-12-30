@@ -6,9 +6,9 @@
   "engineAudio": "turbo_six",
   "modelFile": "gila.obj",
   "defaultColor": [0.8, 0.2, 0.1],
-  "colorableMeshes": ["body.002_Material"],
+  "colorableMeshes": ["gila_Material"],
   "bodyTransform": {
-    "position": [0, 0.3, 0.0],
+    "position": [0, 0.14, 0.0],
     "rotation": [0, 1.5708, 0],
     "scaling":  [1.0, 1.0, 1.0]
   },
@@ -18,12 +18,12 @@
     "depth": 3.3
   },
   "wheels": {
-    "frontTrackWidth": 2.2,
-    "rearTrackWidth": 2.3,
-    "frontScale": [0.75, 1.0, 1.0],
-    "rearScale": [1.0, 1.1, 1.1],
-    "frontAxle":  1.4,
-    "rearAxle":  -1.4
+    "modelFile": "truck-tire-v3.obj",
+    "trackWidth": 2.28,
+    "frontScale": [0.72, 1.1, 1.1],
+    "rearScale": [0.72, 1.3, 1.3],
+    "frontAxle":  1.5,
+    "rearAxle":  -1.42
   },
   "params": {
     "maxSpeed": 36,
