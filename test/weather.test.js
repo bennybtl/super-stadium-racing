@@ -50,7 +50,7 @@ describe("winter", () => {
         }
       }
     }
-  });
+  }, 30000); // builds every track
 
   it("puts no ice ledge across a racing line", () => {
     const dir = new URL("../src/tracks/", import.meta.url);

@@ -1,5 +1,7 @@
 import { Mesh, VertexData } from "@babylonjs/core";
+import { collectAiPathPolylines } from "../objects/scatter-utils.js";
 import { traceContours, simplifyPolyline } from "../world/contours.js";
+import { bridgeDeckHeightAt } from "../world/feature-geometry.js";
 
 const DEFAULTS = {
   enabled: true,
@@ -27,6 +29,11 @@ const RIM_RISE = 0.3;
 // truck drives over, not a cliff.
 const MIN_FACE_RISE = 1;
 const FACE_PROBE = 4;
+// Where the racing line climbs (or drops) more steeply than this along its own
+// direction, the track means trucks to drive over that face: no walls within
+// ROUTE_GAP of there.
+const ROUTE_CLIMB_DEG = 45;
+const ROUTE_GAP = 10;
 
 /**
  * Invisible one-way walls along the foot of every slope steeper than
@@ -40,7 +47,8 @@ const FACE_PROBE = 4;
  * `wallAbove` over it. They block only from outside the steep area, so a truck
  * driving off the top of a cliff falls past them. Rims (the top edge of a
  * steep face, where the ground outside is higher) get no wall, nor do steep
- * lips less than MIN_FACE_RISE tall.
+ * lips less than MIN_FACE_RISE tall. Faces the racing line itself runs over (the
+ * back of a jump ramp when racing in reverse, say) are left open around it.
  *
  * (Replaced merged axis-aligned boxes on a 3 m grid, whose corners stuck out
  * over flat ground beside diagonal faces and snagged passing trucks.)
@@ -101,6 +109,7 @@ export class SteepSlopeColliderManager {
 
     const bore = this.scene?.metadata?.tunnelBore ?? null;
     const { wallBelow } = this.options;
+    const climbs = this._routeClimbs(bore);
     const walls = [];
     for (const loop of traceContours(slope, nx, nz, this.options.maxSlopeDeg)) {
       const pts = loop.map((p) => {
@@ -122,6 +131,9 @@ export class SteepSlopeColliderManager {
         let top = -Infinity;
         for (let d = 0.5; d <= FACE_PROBE; d += 0.5) top = Math.max(top, track.getHeightAt(p.x - rx * d, p.z - rz * d));
         if (top - p.low < MIN_FACE_RISE) return false;
+        // Only faces the route runs into, not a cliff that happens to be beside it.
+        if (climbs.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < ROUTE_GAP
+          && Math.abs(c.dx * rx + c.dz * rz) > 0.5)) return false;
         const b0 = bore?.sample(p.x, p.z);
         return !(b0 && p.low - wallBelow < b0.ceilingY);
       });
@@ -133,6 +145,33 @@ export class SteepSlopeColliderManager {
       }
     }
     return walls;
+  }
+
+  /**
+   * Where the racing line (branches included) goes over a steep face, as
+   * `{ x, z, dx, dz }` with its direction there. Not where it's on a bridge or
+   * in a tunnel: the ground above or below isn't what's driven on.
+   */
+  _routeClimbs(bore) {
+    const { track } = this;
+    const decks = track.features.filter((f) => f.type === "bridgeMesh" || f.type === "driveBox");
+    const minRise = Math.tan(ROUTE_CLIMB_DEG * Math.PI / 180);
+    const climbs = [];
+    for (const line of collectAiPathPolylines(track)) {
+      for (let i = 0; i < line.length - 1; i++) {
+        const a = line[i], b = line[i + 1];
+        const len = Math.hypot(b.x - a.x, b.z - a.z);
+        const dx = (b.x - a.x) / len, dz = (b.z - a.z) / len;
+        for (let d = 0; d < len; d++) {
+          const x = a.x + dx * d, z = a.z + dz * d;
+          const rise = track.getHeightAt(x + dx / 2, z + dz / 2) - track.getHeightAt(x - dx / 2, z - dz / 2);
+          if (Math.abs(rise) < minRise || bore?.sample(x, z)) continue;
+          if (decks.some((deck) => bridgeDeckHeightAt(deck, x, z) !== null)) continue;
+          climbs.push({ x, z, dx, dz });
+        }
+      }
+    }
+    return climbs;
   }
 
   _createWall({ points }) {
