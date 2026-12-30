@@ -9,6 +9,7 @@ import {
 } from "@babylonjs/core";
 import { ParticleEffects } from "./ParticleEffects.js";
 import { TireMarkWriter } from "./TireMarks.js";
+import { SnowTracks } from "./SnowTracks.js";
 import { WakeRibbon } from "./WakeRibbon.js";
 import { TerrainPhysics } from "./TerrainPhysics.js";
 import { TerrainQuery } from "../managers/TerrainQuery.js";
@@ -19,7 +20,7 @@ import { TruckBody } from "./TruckBody.js";
 import { TRUCK_HEIGHT, TRUCK_WIDTH, TRUCK_DEPTH, TRUCK_COLLISION_STEP_LIFT } from "../constants.js"; // used as fallback defaults only
 import { SPLASH_MIN_DEPTH } from "../constants.js";
 import { applyUpgradesToState } from "./upgrade-effects.js";
-import { TERRAIN_TYPES, wetTerrain } from "../world/terrain.js";
+import { POWDER_DRAG, TERRAIN_TYPES, wetTerrain } from "../world/terrain.js";
 import { captureFields, restoreFields } from "../sim/sim-state.js";
 import { flippingFromFlags, tippingFromFlags } from "../sim/snapshot-wire.js";
 
@@ -43,7 +44,6 @@ const AI_TERRAIN_LOW_DETAIL_DIST = 75; // metres
 // reading as a drift. 0 restores center-pivot rotation.
 const YAW_PIVOT_FORWARD = 1.5; // ≈ front axle (TruckBody frontAxle)
 // Forward speed above which stamping on the brakes starts laying rubber (m/s).
-const SNOW_TRACK_STRENGTH = 0.8;
 const TIRE_MARK_BRAKE_SPEED = 7;
 // Fixed wiring on the sim subsystems — never part of a captured state.
 const SIM_STATE_SKIP = new Set(["state", "random", "_terrainQuery", "_continuityOptions"]);
@@ -95,6 +95,13 @@ export class Truck {
     this.chassisBox = {
       halfHeight: this.halfHeight - TRUCK_COLLISION_STEP_LIFT / 2,
       offsetY:    TRUCK_COLLISION_STEP_LIFT / 2,
+    };
+
+    const wheels = vehicleDef?.wheels ?? {};
+    this._wheelLayout = {
+      front: wheels.frontAxle ?? 1.5,
+      rear: wheels.rearAxle ?? -1.2,
+      halfTrack: (wheels.rearTrackWidth ?? wheels.trackWidth ?? 2.4) / 2,
     };
 
     // Create mesh and physics
@@ -212,6 +219,7 @@ export class Truck {
       halfTrack: rearWheels.halfTrack,
       rearOffset: -rearWheels.axleZ,
     });
+    this.snowTracks = new SnowTracks(this.body.wheelHubs, this.width / 2);
     // The wake V, laid from the same rear point as the marks — a wake trails
     // from where the truck displaces water, not from its centre.
     this.wakeRibbon = new WakeRibbon(scene, { rearOffset: -rearWheels.axleZ });
@@ -585,6 +593,9 @@ export class Truck {
       terrainDragMultiplier = terrain.dragMultiplier;
       terrainRoughness = terrain.roughness ?? 0;
     });
+    const snow = onNaturalGround ? terrainManager?.snow : null;
+    this.state.snowPowder = snow && isGrounded && !this.state.flipping ? this._ploughSnow(snow) : 0;
+    terrainDragMultiplier += this.state.snowPowder * POWDER_DRAG;
 
     // `terrain` is already null while airborne; drop it too when riding a built
     // surface, otherwise crossing a bridge — or launching off a ramp at a
@@ -794,8 +805,14 @@ export class Truck {
         const brakeMark = (input.back || this.state.handbrake > 0) && fwdSpeed > TIRE_MARK_BRAKE_SPEED
           ? Math.min(1, (fwdSpeed - TIRE_MARK_BRAKE_SPEED) / 8)
           : 0;
-        // Rolling is enough to leave a track in snow.
-        const snowTrack = onNaturalGround && terrain?.snow && hSpeed > 0.5 ? SNOW_TRACK_STRENGTH : 0;
+        // In snow every wheel leaves a track just by rolling, however far off
+        // the truck is.
+        if (terrainManager?.snow) {
+          this.snowTracks.update(
+            track?._sharedTireMarks?.field, terrainManager.snow, this.mesh.position, this.state.heading,
+            onNaturalGround && isGrounded && !this.state.flipping,
+          );
+        }
         // Water leaves no rubber; bridge decks do, so this checks the painted
         // terrain only where the truck is actually on it.
         const onWater = onNaturalGround && (terrain?.name === 'water' || terrain?.puddle);
@@ -805,12 +822,12 @@ export class Truck {
         // then draws the mark onto whatever terrain sits under the truck's XZ,
         // even mid-arc over a ramp face it never touched. isGrounded is the same
         // instant, unlagged check used above for water spray — reuse it here.
-        const canMark = !this.state.flipping && groundedness > 0.35 && isGrounded && !onWater && effectScaleOverride > 0.05;
+        const canMark = !this.state.flipping && groundedness > 0.35 && isGrounded && !onWater && !terrain?.snow && effectScaleOverride > 0.05;
 
         this.tireMarks.update(track?._sharedTireMarks, {
           position: this.mesh.position,
           heading: this.state.heading,
-          strength: canMark ? Math.max(driftMark, brakeMark, snowTrack) : 0,
+          strength: canMark ? Math.max(driftMark, brakeMark) : 0,
         });
       });
 
@@ -844,6 +861,25 @@ export class Truck {
         });
       });
     }
+  }
+
+  /**
+   * Depth of loose snow the leading wheels are pushing through, metres, packing
+   * it behind the trailing ones. In that order, a truck never feels its own track.
+   */
+  _ploughSnow(snow) {
+    const { x, z } = this.mesh.position;
+    const { front, rear, halfTrack } = this._wheelLayout;
+    const fx = Math.sin(this.state.heading), fz = Math.cos(this.state.heading);
+    const forwards = this.state.velocity.x * fx + this.state.velocity.z * fz >= 0;
+    const lead = forwards ? front + 0.4 : rear - 0.4;
+    const trail = forwards ? rear : front;
+    let powder = 0;
+    for (const side of [-halfTrack, halfTrack]) {
+      powder += snow.powderAt(x + fx * lead + fz * side, z + fz * lead - fx * side) / 2;
+      snow.pack(x + fx * trail + fz * side, z + fz * trail - fx * side);
+    }
+    return powder;
   }
 
   syncPhysicsBody() {

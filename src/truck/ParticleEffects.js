@@ -469,9 +469,9 @@ export class ParticleEffects {
       for (const p of this.mudSplashParticles) p.emitRate = 0;
     }
 
-    // Snow sprays harder the more the truck is sliding.
+    // Snow sprays harder the more the truck is sliding, and the deeper it ploughs.
     const snowRate = terrain?.snow && isGrounded && speed > 1
-      ? Math.min(speed, 25) * 28 * (1 + Math.min(1, state.slipAngle * 2)) * effectiveScale
+      ? Math.min(speed, 25) * 28 * (1 + Math.min(1, state.slipAngle * 2)) * (0.5 + Math.min(1.5, (state.snowPowder ?? 0) * 4)) * effectiveScale
       : 0;
     for (const p of this.snowSprayParticles) p.emitRate = snowRate;
 

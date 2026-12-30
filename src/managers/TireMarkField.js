@@ -32,8 +32,13 @@ const MARK_RESPONSE = {
   water: { relief: 0, dark: 0, gloss: 0 },
   ice: { relief: 0, dark: 0.2, gloss: 0.3 },
 };
-// The shader deepens grooves in snow and wears through to the ground.
-const SNOW_RESPONSE = { relief: 1, dark: 0.35, gloss: 0 };
+/**
+ * Groove depth at which snow is pressed flat. Short of 1, so a track's edge falls
+ * on the slope of its wall, where the texture is smooth, not on the rounded foot.
+ */
+export const SNOW_PRESSED_AT = 0.7;
+// Pressed right down to the ground (snow-shader.js, SnowTracks.js).
+export const SNOW_RESPONSE = { relief: 1, dark: 0.35, gloss: 0 };
 
 export function markResponseForTerrain(terrain) {
   if (terrain?.snow) return SNOW_RESPONSE;
@@ -78,10 +83,13 @@ export class TireMarkField {
   /**
    * Press one stretch of a mark. `a` and `b` are its ends, `{ x, z, strength,
    * response }`, with strength 0–1 and response from markResponseForTerrain.
+   * `flat` is how much of the half-width is groove floor, and `lip` whether the
+   * sides are pushed up.
    * Pass `upload: false` when stamping in bulk, then call uploadAll().
    */
-  stampSegment(a, b, halfWidth, { upload = true } = {}) {
-    const reach = halfWidth * REACH;
+  stampSegment(a, b, halfWidth, { upload = true, flat = GROOVE_FLAT, lip = true } = {}) {
+    const maxU = lip ? REACH : 1;
+    const reach = halfWidth * maxU;
     const toI = (x) => (x + this._halfW) * this._perX;
     const toJ = (z) => (z + this._halfD) * this._perZ;
     const i0 = Math.max(0, Math.floor(toI(Math.min(a.x, b.x) - reach)));
@@ -102,7 +110,7 @@ export class TireMarkField {
         const along = ((x - a.x) * dx + (z - a.z) * dz) / len2;
         const t = Math.min(1, Math.max(0, along));
         const u = Math.hypot(x - a.x - dx * t, z - a.z - dz * t) / halfWidth;
-        if (u >= REACH) continue;
+        if (u >= maxU) continue;
 
         const strength = lerp(a.strength, b.strength, t);
         const relief = strength * lerp(a.response.relief, b.response.relief, t);
@@ -111,7 +119,7 @@ export class TireMarkField {
         if (u < 1) {
           // The rounded ends overlap the neighbouring stretch, which keeps the
           // groove unbroken round a bend.
-          const w = Math.min(1, Math.max(0, (1 - u) / (1 - GROOVE_FLAT)));
+          const w = Math.min(1, Math.max(0, (1 - u) / (1 - flat)));
           const press = w * w * (3 - 2 * w);
           // Max, not add: driving the same line again must not saturate it.
           data[k] = Math.max(data[k], press * relief * 255);
@@ -122,7 +130,7 @@ export class TireMarkField {
         }
         // Lips run along the sides only; round the ends they would leave a bar
         // across the groove at every node.
-        if (along >= 0 && along <= 1) {
+        if (lip && along >= 0 && along <= 1) {
           const d = (u - LIP_CENTER) / LIP_HALF;
           if (d > -1 && d < 1) {
             data[k + 1] = Math.max(data[k + 1], (1 - d * d) * (1 - d * d) * relief * 255);

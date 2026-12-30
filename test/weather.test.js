@@ -87,15 +87,32 @@ describe("winter", () => {
     return track;
   };
 
-  it("clears patchy snow along the racing line, including its closing segment", () => {
-    const terrain = snowOn(loop(), TERRAIN_TYPES.PACKED_DIRT);
-    for (let d = -40; d <= 40; d++) {
-      expect(terrain.getTerrainAt({ x: d, z: -40 }).snow).toBeUndefined();
-      expect(terrain.getTerrainAt({ x: -40, z: d }).snow).toBeUndefined();
+  it("lies thin on the racing line, including its closing segment, deep away from it and deepest by walls", () => {
+    const track = loop();
+    track.features.push({ type: "polyWall", points: [{ x: -15, z: 0 }, { x: 15, z: 0 }] });
+    const { snow } = snowOn(track, TERRAIN_TYPES.PACKED_DIRT);
+    const mean = (at) => {
+      let sum = 0;
+      for (let d = -14; d <= 14; d++) sum += snow.depthAt(...at(d)) / 29;
+      return sum;
+    };
+    const line = mean((d) => [d, -40]), closing = mean((d) => [-40, d]);
+    const open = mean((d) => [d, 14]), wall = mean((d) => [d, 1]);
+    for (const depth of [line, closing]) {
+      expect(depth).toBeGreaterThan(0.02);
+      expect(depth).toBeLessThan(0.15);
     }
-    const share = terrain.grid.filter((t) => t.snow).length / terrain.grid.length;
-    expect(share).toBeGreaterThan(0.3);
-    expect(share).toBeLessThan(0.8);
+    expect(open).toBeGreaterThan(line * 2);
+    expect(wall).toBeGreaterThan(open * 1.4);
+  });
+
+  it("packs flat under a tire and nowhere else", () => {
+    const { snow } = snowOn(loop(), TERRAIN_TYPES.GRASS);
+    expect(snow.powderAt(0, 0)).toBeGreaterThan(0.2);
+    snow.pack(0, 0);
+    expect(snow.powderAt(0, 0)).toBe(0);
+    expect(snow.powderAt(0.45, 0)).toBe(0); // a wheel slightly off the old track
+    expect(snow.powderAt(1, 0)).toBeGreaterThan(0.2);
   });
 
   it("blankets grass, racing line and all, and agrees with what is drawn", () => {

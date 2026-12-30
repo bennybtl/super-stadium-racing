@@ -276,6 +276,11 @@ export class TruckBody {
     if (!this._ghost) this._createContactShadow();
   }
 
+  /** Wheel hubs in truck space: `{ x, z, isFront }`. */
+  get wheelHubs() {
+    return this._wheelDefs;
+  }
+
   /**
    * Rear wheel placement in truck-local metres, resolved from the vehicle def
    * with the same fallbacks the wheel meshes use. `axleZ` is negative (behind

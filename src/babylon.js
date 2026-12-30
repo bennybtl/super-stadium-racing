@@ -52,6 +52,7 @@ export { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector";
 export { Plane } from "@babylonjs/core/Maths/math.plane";
 export { Frustum } from "@babylonjs/core/Maths/math.frustum";
 export { Mesh } from "@babylonjs/core/Meshes/mesh";
+export { RenderingGroup } from "@babylonjs/core/Rendering/renderingGroup";
 export { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 export { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 export { SubMesh } from "@babylonjs/core/Meshes/subMesh";

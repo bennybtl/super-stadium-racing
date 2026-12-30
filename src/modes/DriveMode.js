@@ -175,7 +175,7 @@ export class DriveMode extends BaseMode {
     this.cameraController = null;
 
     if (this.debugManager) {
-      this.debugManager.hide();
+      this.debugManager.dispose();
       this.debugManager = null;
     }
     this.minimap?.dispose();

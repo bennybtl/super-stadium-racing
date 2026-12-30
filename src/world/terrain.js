@@ -3,7 +3,7 @@ import { TERRAIN_COLORS } from "../constants";
 
 // Terrain types with their properties.
 // `snowCover` is winter mode's snow: 1 is a full blanket, anything less is
-// patches (cleared along the racing line), missing is none.
+// patches (closing up away from the racing line), missing is none.
 // Where a type meets another (ground-shader.js): `edgeCrumbs` breaks its edge into
 // bits, `edgeDust` spreads a film of it over its neighbour, and `edgeShade` darkens
 // the neighbour beside it, for types that stand up like grass. All 0–1.
@@ -222,10 +222,14 @@ export function wetTerrain(type, puddle = false) {
 }
 
 // Lying snow. The cap is because what is buried stops mattering: asphalt under
-// snow is no grippier than dirt under snow.
-const SNOW_GRIP = 0.7;
-const SNOW_MAX_GRIP = 1.2;
-const SNOW_DRAG = 0.6;
+// snow is no grippier than dirt under snow. The floor keeps grass, slick already,
+// climbable.
+const SNOW_GRIP = 0.6;
+const SNOW_MAX_GRIP = 1.0;
+const SNOW_MIN_GRIP = 0.12;
+const SNOW_DRAG = 0.1;           // packed flat
+/** Drag added per metre of loose snow the wheels plough through (SnowField.powderAt). */
+export const POWDER_DRAG = 7;
 const SNOW_SPRAY_COLOR = new Color3(0.92, 0.95, 1.0);
 
 const _snowTerrains = new WeakMap();
@@ -235,7 +239,7 @@ export function snowTerrain(type) {
   if (type === TERRAIN_TYPES.ICE) return type;
   let snowy = _snowTerrains.get(type);
   if (!snowy) {
-    const gripMultiplier = Math.min(type.gripMultiplier * SNOW_GRIP, SNOW_MAX_GRIP);
+    const gripMultiplier = Math.max(SNOW_MIN_GRIP, Math.min(type.gripMultiplier * SNOW_GRIP, SNOW_MAX_GRIP));
     snowy = {
       ...type,
       gripMultiplier,

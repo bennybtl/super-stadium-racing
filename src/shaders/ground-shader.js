@@ -12,6 +12,7 @@ import { _smoothstep, _getTerrainSlopeDegAt as _getTerrainSlopeDeg } from "../wo
 import { bakeAiPathWear } from "../world/terrain-utils.js";
 import { resampleWrapped } from "../world/terrain-blend-utils.js";
 import { PUDDLE_EDGE } from "../world/puddles.js";
+import { SNOW_SPARKLE_GLSL } from "./snow-sparkle.js";
 import { SNOW_EDGE } from "../world/snow.js";
 import { TUNNEL_BORE_DISCARD_ABOVE } from "../world/tunnel-geometry.js";
 
@@ -951,6 +952,7 @@ __TERRAIN_DETAIL_VARIANTS__
       if (amount <= 0.0) return 0.0;
       return clamp(${SNOW_EDGE.toFixed(3)} + (_winterNoise(worldXZ, 0.22) - mix(1.12, -0.12, amount)) * 2.5, 0.0, 1.0);
   }
+${SNOW_SPARKLE_GLSL}
   // Ice: cloudy blue, crossed by pale cracks along the borders of warped
   // Voronoi plates.
   vec3 _iceColor(vec3 base, vec2 worldXZ) {
@@ -1352,6 +1354,10 @@ const _TERRAIN_BLEND_UPDATE_DIFFUSE = `
     _terrainRgb *= 1.0 - _mk.b * terrainMarkDarken;
     _terrainBlendResult.a = clamp(_terrainBlendResult.a + _mk.a * terrainMarkGloss, 0.0, 1.0);
   }
+  #endif
+  #ifdef TERRAIN_WINTER
+  // Packed snow in the tracks glints less than fresh.
+  _terrainRgb += _snowSparkle(vPositionW.xz, viewDirectionW, max(length(_terrainDx), length(_terrainDy))) * _snow * 0.6;
   #endif
   baseColor = vec4(_terrainRgb, 1.0);
   // Tilt the surface normal by the tiled per-type relief. This block runs after

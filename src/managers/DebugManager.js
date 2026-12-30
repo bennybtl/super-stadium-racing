@@ -75,6 +75,12 @@ export class DebugManager {
     this._destroyVisuals();
   }
 
+  /** Hide for good; the store outlives the scene and would keep it in memory. */
+  dispose() {
+    this.hide();
+    this._store.setBridge(null);
+  }
+
   setBridgeDriveSurfaceDebug(enabled) {
     this._bridgeDriveDebugEnabled = enabled === true;
     if (!this._bridgeDriveDebugEnabled) {

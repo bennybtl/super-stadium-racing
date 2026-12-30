@@ -10,6 +10,7 @@ import { DecalManager } from "../managers/DecalManager.js";
 import { buildWaterBodies } from "../objects/Water.js";
 import { createPrecipitation } from "../objects/Precipitation.js";
 import { randomSeed } from "../sim/rng.js";
+import { createSnowSurface } from "../objects/SnowSurface.js";
 import { createWakeField } from "../managers/WakeFieldManager.js";
 import { createWaterDepthSampler, createMudDepthSampler } from "../objects/water-field.js";
 import { scatterDirtChunks } from "../objects/DirtChunks.js";
@@ -227,8 +228,15 @@ export async function buildScene(engine, trackKey, opts = {}) {
     worldWidth: simTerrain.groundWidth,
     worldDepth: simTerrain.groundDepth,
   });
+  // The track outlives the scene, and through the marks would keep all of it in memory.
+  const marks = currentTrack._sharedTireMarks;
+  scene.onDisposeObservable.addOnce(() => {
+    if (currentTrack._sharedTireMarks === marks) currentTrack._sharedTireMarks = null;
+  });
   // Saved marks load from IndexedDB; have them replayed before the race starts.
   await currentTrack._sharedTireMarks.ready;
+  // Drawn from the same field, and kept out from under those decks.
+  createSnowSurface(scene, currentTrack, simTerrain);
 
   const visualFeatures = buildVisualFeatures(scene, currentTrack, {
     shadows,
