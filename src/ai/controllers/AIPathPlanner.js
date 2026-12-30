@@ -163,13 +163,13 @@ export class AIPathPlanner {
     // Collapse alternative gates to one representative per step so the rest of
     // the AI (which indexes this list by step number) stays valid. Branch-aware
     // choices (e.g. respawn) query the CheckpointManager for the step's gates.
-    // Joker gates hang off the representative as `jokers`; a joker lap swaps
-    // one in (see _pickJokerGates).
+    // The step's other gates hang off the representative as `alternatives`; a
+    // route that runs through one of those swaps it in (see _pickGates).
     const byStep = new Map();
     for (const cp of checkpoints) {
       const rep = byStep.get(cp.index);
       if (!rep) byStep.set(cp.index, cp);
-      else if (cp.jokerLap) (rep.jokers ??= []).push(cp);
+      else (rep.alternatives ??= []).push(cp);
     }
     return [...byStep.values()];
   }
@@ -179,7 +179,7 @@ export class AIPathPlanner {
     const d = this.driver;
     const aiPath = d.track.features?.find(f => f.type === "aiPath");
     return Boolean(aiPath?.branches?.some(b => b?.joker))
-      && d.checkpoints.some(cp => cp.jokers?.length);
+      && d.checkpoints.some(cp => cp.alternatives?.some(alt => alt.jokerLap));
   }
 
   /**
@@ -204,7 +204,7 @@ export class AIPathPlanner {
 
   calculateFullPath(startPosition = null) {
     const d = this.driver;
-    // Restore the normal gate for each step; a joker lap re-picks below.
+    // Restore the first gate for each step; the route re-picks below.
     d.checkpoints = this.getCheckpointPositions();
     if (d.checkpoints.length === 0) return;
 
@@ -217,7 +217,7 @@ export class AIPathPlanner {
     this.planSpeeds();
 
     d.jokerMode = authored?.tookJoker ?? false;
-    if (d.jokerMode) this._pickJokerGates();
+    this._pickGates();
     // Look-ahead targeting uses this to cap the aim point at the next required
     // gate so the truck can't steer straight across a tight loop and skip the
     // checkpoint inside it.
@@ -471,17 +471,20 @@ export class AIPathPlanner {
   }
 
   /**
-   * On a lap that takes the Joker branch, a step's gate is whichever of its
-   * gates (normal or joker) the racing line actually runs closest to.
+   * Aim for the gates this lap's route runs through: of a step's alternatives,
+   * whichever the racing line passes closest to. Joker gates only count on a lap
+   * that takes the Joker branch.
    */
-  _pickJokerGates() {
+  _pickGates() {
     const d = this.driver;
     d.checkpoints = d.checkpoints.map(cp => {
+      if (!cp.alternatives) return cp;
       let best = cp;
-      let bestDistSq = cp.jokers?.length ? this._nearestWaypoint(cp).distSq : 0;
-      for (const joker of cp.jokers ?? []) {
-        const { distSq } = this._nearestWaypoint(joker);
-        if (distSq < bestDistSq) { best = joker; bestDistSq = distSq; }
+      let bestDistSq = this._nearestWaypoint(cp).distSq;
+      for (const alt of cp.alternatives) {
+        if (alt.jokerLap && !d.jokerMode) continue;
+        const { distSq } = this._nearestWaypoint(alt);
+        if (distSq < bestDistSq) { best = alt; bestDistSq = distSq; }
       }
       return best;
     });
