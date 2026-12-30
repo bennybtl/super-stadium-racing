@@ -20,7 +20,7 @@
     ]
   },
   "name": "Leapin' Lizards",
-  "image": "leapin_lizards.png",
+  "image": "leapin_lizards.jpg",
   "width": 160,
   "depth": 160,
   "defaultTerrainType": "packed_dirt",
@@ -45,9 +45,13 @@
         {
           "boostStrength": 1.8,
           "boostDuration": 1.5
+        },
+        {
+          "boostStrength": 1.3,
+          "boostDuration": 1.5
         }
       ],
-      "cells": "eJzt0MEJAlEUBEF//kmrICi6rh7mzYJWRdD0CQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOtY6uuAvrIujG37f9bLR026XjZ5132z0nMfLRk95umz0jNfNRudtXfY5bfuy0WFvNxsdtHPZ6Jj9y0aHfNxsdMIXm41OMLrE6BKbS2wusbnE5hKXO2wusbnE5RKbS2wucbnE5hKbS2wucbnEZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEg6A3q1AqI="
+      "cells": "eJzt0NsJgDAUBUFJ/0WrIIiPHyH3BMxMBcsuAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAftNEBU2ib0Q3/t182utpx2ehS52Wj61wuG13lvtnoCs/LRpcwOuP1s9H9+Zxhc4jLITZn2Jxhc4jNGS6HuJxhc4jLAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD0sQJ35gIV"
     }
   },
   "features": [
@@ -336,7 +340,7 @@
       "transition": 6.5,
       "terrainType": "loose_dirt",
       "heightAtMin": -0.5,
-      "heightAtMax": 5.5,
+      "heightAtMax": 4,
       "blendWidth": 5
     },
     {
@@ -346,8 +350,8 @@
       "radiusX": 6,
       "radiusZ": 6,
       "angle": 0,
-      "height": 5,
-      "waterLevelOffset": 2,
+      "height": 2.4,
+      "waterLevelOffset": 0,
       "terrainType": "loose_dirt",
       "blendWidth": 2.5
     },
@@ -358,8 +362,8 @@
       "radiusX": 6,
       "radiusZ": 6,
       "angle": 0,
-      "height": 5,
-      "waterLevelOffset": 2,
+      "height": 3,
+      "waterLevelOffset": 0,
       "terrainType": "loose_dirt",
       "blendWidth": 2.5
     },
@@ -382,8 +386,8 @@
       "radiusX": 6,
       "radiusZ": 6,
       "angle": 0,
-      "height": 5,
-      "waterLevelOffset": 2,
+      "height": 3.4,
+      "waterLevelOffset": 0,
       "terrainType": "loose_dirt",
       "blendWidth": 2.5
     },
@@ -405,7 +409,9 @@
       "centerZ": -23,
       "heading": 0.6108652381980153,
       "width": 27,
-      "checkpointNumber": 1
+      "checkpointNumber": 1,
+      "_altIndex": 0,
+      "_altCount": 1
     },
     {
       "type": "flag",
@@ -436,7 +442,7 @@
       "x": -11,
       "z": -17,
       "heading": 0.6457718232379019,
-      "width": 38,
+      "width": 35,
       "poleHeight": 11
     },
     {
@@ -481,20 +487,23 @@
       "primaryColor": "red",
       "scale": 1.6,
       "heightOffset": 2.3,
-      "width": 14.5
+      "width": 14.5,
+      "logoScale": 1
     },
     {
       "type": "squareHill",
       "centerX": 4,
       "centerZ": 5,
       "width": 20,
-      "depth": 34,
+      "depth": 44.5,
       "angle": 58,
-      "height": -2,
-      "waterLevelOffset": 2,
+      "height": -1.6,
+      "waterLevelOffset": 1,
       "transition": 4,
       "terrainType": "water",
-      "blendWidth": 3.5
+      "blendWidth": 5.5,
+      "jitter": 0.31,
+      "jitterSeed": 8090
     },
     {
       "type": "polyHill",
@@ -525,11 +534,14 @@
           "radius": 10
         }
       ],
-      "height": -1.6,
+      "height": -0.8,
       "width": 5,
       "terrainType": "water",
       "closed": true,
-      "filled": true
+      "filled": true,
+      "waterLevelOffset": 1.6,
+      "jitter": 0.38,
+      "jitterSeed": 288
     },
     {
       "type": "hill",
@@ -538,7 +550,7 @@
       "radiusX": 3,
       "radiusZ": 3,
       "angle": 0,
-      "height": 3,
+      "height": 1.6,
       "waterLevelOffset": 0,
       "terrainType": "loose_dirt"
     },
@@ -549,7 +561,7 @@
       "radiusX": 3,
       "radiusZ": 3,
       "angle": 0,
-      "height": 3,
+      "height": 1.2,
       "waterLevelOffset": 0,
       "terrainType": "loose_dirt"
     },
@@ -560,7 +572,7 @@
       "radiusX": 3,
       "radiusZ": 5.5,
       "angle": 22,
-      "height": 3,
+      "height": 1.6,
       "waterLevelOffset": 0,
       "terrainType": "loose_dirt"
     },
@@ -581,7 +593,9 @@
       "centerZ": 67,
       "heading": -1.4835298641951802,
       "width": 22,
-      "checkpointNumber": 2
+      "checkpointNumber": 2,
+      "_altIndex": 0,
+      "_altCount": 1
     },
     {
       "type": "checkpoint",
@@ -589,7 +603,9 @@
       "centerZ": -65,
       "heading": -1.5707963267948966,
       "width": 18,
-      "checkpointNumber": 3
+      "checkpointNumber": 3,
+      "_altIndex": 0,
+      "_altCount": 1
     },
     {
       "type": "polyHill",
@@ -803,7 +819,8 @@
       "primaryColor": "red",
       "scale": 2.5,
       "heightOffset": 1.7,
-      "width": 10
+      "width": 10,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -817,7 +834,8 @@
       "primaryColor": "red",
       "scale": 2.5,
       "heightOffset": 1.7,
-      "width": 10
+      "width": 10,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -831,7 +849,8 @@
       "primaryColor": "red",
       "scale": 2.5,
       "heightOffset": 1.1,
-      "width": 10
+      "width": 10,
+      "logoScale": 1
     },
     {
       "type": "hill",
@@ -854,6 +873,39 @@
       "height": -3.5,
       "waterLevelOffset": 1.5,
       "terrainType": null
+    },
+    {
+      "type": "decal",
+      "position": [
+        -20.397018945590133,
+        4.653582253393111,
+        -30.652564154958874
+      ],
+      "normal": [
+        -0.1395169520300905,
+        0.979396847183056,
+        -0.14600286238332202
+      ],
+      "rotation": -124,
+      "shape": "chevron",
+      "color": "white",
+      "count": 3,
+      "outline": false,
+      "brand": "energizer-racing.png",
+      "width": 11,
+      "height": 11,
+      "opacity": 1,
+      "reverseOverride": {
+        "rotation": 60
+      }
+    },
+    {
+      "type": "bannerString",
+      "x": 21,
+      "z": 25,
+      "heading": 0.6457718232379019,
+      "width": 35,
+      "poleHeight": 11
     }
   ]
 }

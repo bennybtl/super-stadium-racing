@@ -9,7 +9,7 @@
   "allowReverse": true,
   "stadiumLighting": false,
   "borderWall": {
-    "enabled": true,
+    "enabled": false,
     "thickness": 3,
     "height": 10,
     "style": "stadium",

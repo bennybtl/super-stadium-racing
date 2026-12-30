@@ -9,10 +9,10 @@
   "allowReverse": true,
   "stadiumLighting": false,
   "borderWall": {
-    "enabled": true,
+    "enabled": false,
     "thickness": 2.5,
     "height": 8,
-    "style": "plain",
+    "style": "stadium",
     "colors": [
       "red",
       "white",
@@ -222,11 +222,11 @@
     },
     {
       "type": "driveBox",
-      "centerX": -1.3621602082947426,
-      "centerZ": -39.25622862421542,
+      "centerX": -6.362160208294743,
+      "centerZ": -32.75622862421542,
       "width": 10,
       "depth": 8,
-      "rotation": 0,
+      "rotation": 351,
       "solidBase": false,
       "thickness": 0.6,
       "layerId": 0,
@@ -406,8 +406,8 @@
       "type": "polyWall",
       "points": [
         {
-          "x": -46.33624623198561,
-          "z": 31.013340555980953,
+          "x": -45.33624623198561,
+          "z": 35.01334055598095,
           "radius": 10
         },
         {
@@ -467,7 +467,7 @@
         }
       ],
       "height": 2,
-      "collisionHeight": 2,
+      "collisionHeight": 6,
       "thickness": 0.5,
       "friction": 0.05,
       "closed": false,
@@ -487,7 +487,7 @@
           "radius": 10
         },
         {
-          "x": 22.331411982776725,
+          "x": 22.831411982776725,
           "z": -25.713294031982137,
           "radius": 10
         },
@@ -502,7 +502,7 @@
           "radius": 10
         }
       ],
-      "height": -2.4,
+      "height": -1.8,
       "width": 15.5,
       "terrainType": "mud",
       "closed": true,
@@ -624,8 +624,8 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 11.64770624671279,
-      "centerZ": -39.17474061446476,
+      "centerX": 8.14770624671279,
+      "centerZ": -39.67474061446476,
       "heading": 1.5707963267948966,
       "width": 19.5,
       "checkpointNumber": 2,
@@ -635,8 +635,8 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 21.01531948558043,
-      "centerZ": -18.416981513572708,
+      "centerX": 26.01531948558043,
+      "centerZ": -16.416981513572708,
       "heading": 0.920796326794896,
       "width": 19.5,
       "checkpointNumber": 2,
@@ -1311,18 +1311,6 @@
     },
     {
       "type": "model",
-      "model": "rock",
-      "color": "brown",
-      "scale": 2.1,
-      "seed": 10,
-      "radius": 0.6,
-      "collider": false,
-      "x": -15.368192439682993,
-      "z": -17.814996339941835,
-      "heading": 2.0245819323134224
-    },
-    {
-      "type": "model",
       "model": "tree",
       "x": -40.18085120056616,
       "z": 15.740775708051245,
@@ -1442,18 +1430,6 @@
       "z": 12.947974611750322
     },
     {
-      "type": "model",
-      "model": "rock",
-      "x": -17.428517722063525,
-      "z": 10.586642288031214,
-      "color": "gray",
-      "scale": 2.1,
-      "seed": 4,
-      "radius": 0.6,
-      "collider": false,
-      "heading": 3.8920842319473548
-    },
-    {
       "type": "trackLight",
       "x": -5.538875182445667,
       "z": -76.01073367466537,
@@ -1520,30 +1496,6 @@
       "reverseOnly": true
     },
     {
-      "type": "model",
-      "model": "rock",
-      "color": "brown",
-      "scale": 2.1,
-      "seed": 14,
-      "radius": 0.6,
-      "collider": false,
-      "x": -12.868192439682993,
-      "z": -19.314996339941835,
-      "heading": 2.0245819323134224
-    },
-    {
-      "type": "model",
-      "model": "rock",
-      "color": "brown",
-      "scale": 1.7,
-      "seed": 28,
-      "radius": 0.6,
-      "collider": false,
-      "x": -16.488547681577124,
-      "z": -22.85028498644567,
-      "heading": 2.0245819323134224
-    },
-    {
       "type": "obstacle",
       "obstacleType": "tireStack",
       "x": -17.662810637504244,
@@ -1584,13 +1536,13 @@
           "radius": 10
         },
         {
-          "x": -28.31,
-          "z": -12.2,
+          "x": -25.81,
+          "z": -13.7,
           "radius": 10
         },
         {
-          "x": -12.27099691549512,
-          "z": -14.171915004407195,
+          "x": -21.770996915495118,
+          "z": -12.671915004407195,
           "radius": 10
         }
       ],
@@ -1617,18 +1569,18 @@
     },
     {
       "type": "squareHill",
-      "centerX": 21.057528168688886,
-      "centerZ": -18.633008022964887,
+      "centerX": 25.557528168688886,
+      "centerZ": -16.133008022964887,
       "width": 18,
       "depth": 18,
       "angle": 354,
-      "height": 3,
-      "waterLevelOffset": 1,
+      "height": 2.4,
+      "waterLevelOffset": 0,
       "transition": 3.5,
       "terrainType": null,
       "edgeShape": 1.4,
-      "jitter": 0.14,
-      "jitterSeed": 5115
+      "jitter": 0.41,
+      "jitterSeed": 3996
     }
   ]
 }

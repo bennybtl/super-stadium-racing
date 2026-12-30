@@ -12,15 +12,13 @@
     "enabled": true,
     "thickness": 2,
     "height": 12,
-    "style": "plain",
+    "style": "stadium",
     "colors": [
-      "red",
-      "white",
-      "blue"
+      "red"
     ]
   },
   "name": "Cut-off Pass",
-  "image": "cut_off_pass.png",
+  "image": "cut_off_pass.jpg",
   "width": 160,
   "depth": 180,
   "defaultTerrainType": "packed_dirt",
@@ -38,6 +36,40 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.04,
     "seed": 1337
+  },
+  "paint": {
+    "cactus": {
+      "palette": [
+        {
+          "preset": "saguaro",
+          "color": "green",
+          "density": 0.3,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        },
+        {
+          "preset": "saguaro",
+          "color": "green",
+          "density": 0.15,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        },
+        {
+          "preset": "saguaro",
+          "color": "green",
+          "density": 0.1,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        }
+      ],
+      "cells": "eJzt3AlugzAURVGa7H/PHQCVQJCwaz8k95wVfN0gYswwAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAME3P590T/APPxd1zjG2trHRX28xC9/PaWegudpF17uEYWegO3mfWubGTzDq3dZZZ56ZOM+vclM4ZOmfInKFzhswZMmeonCFyiMwhQocInaFzhn/CCCuODJ0zdM7QOUPnEJkzdA6ROUTnEJVDZAYAAE65UujJ9kKEfZwE+78Z7htFHDIfQivfwJvMc+s1uCO8ibPOziRt6Zyhc4bMGTpnyJwhc4jMGTKHyBwic4rKOeoCAAAAAAA09TG7e4zBfSd+fFG6q6XyXPruYcb1W/mn9N3jDOsls9BdrGfmrbtnGs+8yNh3dkC39jazA7o5nTN0ztA5p6Kz36JGYefHY3kQVepCZZk9UF2rpPM2s9CFajMLXeZ6Z69i/E3FyVnoGteWdDpneIcrQ+c/WG7BXtkN1bnaWvlSaJ1rbTJXhe4+4BheMl8IrXOdXefi0P0nHMI+c2nn/hOO4dC5LHT/AQdR0dmXECpUdfaN0mKVnSmkc4bMITpnyByic4jMKSrHiAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADBNn105E6g="
+    }
   },
   "features": [
     {
@@ -228,7 +260,7 @@
       "type": "polyWall",
       "points": [
         {
-          "x": 43.274644050665195,
+          "x": 42.274644050665195,
           "z": -67.11030412063232,
           "radius": 4
         },
@@ -239,7 +271,7 @@
         },
         {
           "x": -46.006952403702336,
-          "z": -65.64220809835165,
+          "z": -65.14220809835165,
           "radius": 0
         },
         {
@@ -248,7 +280,7 @@
           "radius": 6
         },
         {
-          "x": 11.372146609663542,
+          "x": 12.372146609663542,
           "z": -17.608274338390757,
           "radius": 7.5
         },
@@ -291,7 +323,7 @@
           "radius": 5
         },
         {
-          "x": 43.71106108951295,
+          "x": 42.71106108951295,
           "z": -62.92604261384395,
           "radius": 5
         }
@@ -346,9 +378,14 @@
       "type": "polyWall",
       "points": [
         {
-          "x": -79.38393235993915,
-          "z": -67.83730542930098,
+          "x": -81.12136148251831,
+          "z": 77.1916589156577,
           "radius": 8
+        },
+        {
+          "x": -80.0641819566362,
+          "z": -72.60161072274867,
+          "radius": 10
         },
         {
           "x": -63.43037868986083,
@@ -376,7 +413,7 @@
           "radius": 8
         },
         {
-          "x": -79.34474437507636,
+          "x": -70.84474437507636,
           "z": 88.40870939009812,
           "radius": 10
         }
@@ -385,7 +422,7 @@
       "collisionHeight": 4,
       "thickness": 0.5,
       "friction": 0.05,
-      "closed": true
+      "closed": false
     },
     {
       "type": "checkpoint",
@@ -400,7 +437,7 @@
     },
     {
       "type": "squareHill",
-      "centerX": -1.0639878301523416,
+      "centerX": -3.5639878301523416,
       "centerZ": -39.409169537270934,
       "width": 26.5,
       "depth": 42.5,
@@ -409,7 +446,9 @@
       "waterLevelOffset": 1,
       "transition": 6.5,
       "terrainType": "water",
-      "blendWidth": 3.5
+      "blendWidth": 3.5,
+      "jitter": 0.17,
+      "jitterSeed": 2163
     },
     {
       "type": "squareHill",
@@ -422,7 +461,9 @@
       "waterLevelOffset": 1,
       "transition": 6,
       "terrainType": "water",
-      "blendWidth": 4.5
+      "blendWidth": 4.5,
+      "jitter": 0.26,
+      "jitterSeed": 8669
     },
     {
       "type": "squareHill",
@@ -446,12 +487,12 @@
           "radius": 10
         },
         {
-          "x": 39.65480027859513,
+          "x": 37.65480027859513,
           "z": -31.51022974146841,
           "radius": 10
         },
         {
-          "x": 42.141666375366114,
+          "x": 39.641666375366114,
           "z": -32.0215729181467,
           "radius": 10
         },
@@ -481,10 +522,10 @@
     },
     {
       "type": "squareHill",
-      "centerX": -69.68407351866718,
+      "centerX": -71.18407351866718,
       "centerZ": -25.737601940851327,
-      "width": 19,
-      "depth": 18,
+      "width": 20.5,
+      "depth": 22.5,
       "angle": 90,
       "waterLevelOffset": 0,
       "transition": 4,
@@ -494,10 +535,10 @@
     },
     {
       "type": "squareHill",
-      "centerX": -70.56961679243184,
+      "centerX": -71.56961679243184,
       "centerZ": 2.9835720866956237,
       "width": 19.5,
-      "depth": 18,
+      "depth": 21.5,
       "angle": 90,
       "waterLevelOffset": 0,
       "transition": 4,
@@ -507,10 +548,10 @@
     },
     {
       "type": "squareHill",
-      "centerX": -70.40133705920958,
+      "centerX": -71.40133705920958,
       "centerZ": 33.69418969666332,
       "width": 19.5,
-      "depth": 17.5,
+      "depth": 21.5,
       "angle": 90,
       "waterLevelOffset": 0,
       "transition": 4,
@@ -591,19 +632,19 @@
             },
             {
               "x": -43.27889028075765,
-              "z": -60.76151211419645
+              "z": -58.76151211419645
             },
             {
               "x": -18.338239955512528,
-              "z": -60.601041531868745
+              "z": -57.101041531868745
             },
             {
-              "x": 1.1706779996602141,
-              "z": -41.00329329776328
+              "x": 3.170677999660214,
+              "z": -38.50329329776328
             },
             {
-              "x": -11.452773766421386,
-              "z": -27.9301555686082
+              "x": -8.452773766421386,
+              "z": -25.9301555686082
             },
             {
               "x": -31.79,
@@ -669,7 +710,8 @@
       "primaryColor": "red",
       "scale": 1.5,
       "heightOffset": 1.5,
-      "width": 14.5
+      "width": 14.5,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -683,7 +725,8 @@
       "primaryColor": "red",
       "scale": 1.15,
       "heightOffset": 1.1,
-      "width": 12
+      "width": 12,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -697,7 +740,8 @@
       "primaryColor": "red",
       "scale": 1.15,
       "heightOffset": 1.1,
-      "width": 12
+      "width": 12,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -711,7 +755,8 @@
       "primaryColor": "red",
       "scale": 1.15,
       "heightOffset": 1.1,
-      "width": 12
+      "width": 12,
+      "logoScale": 1
     },
     {
       "type": "hill",
@@ -761,14 +806,15 @@
     {
       "type": "squareHill",
       "centerX": 64.82684085436692,
-      "centerZ": 1.111077624670678,
+      "centerZ": 3.111077624670678,
       "width": 11.5,
       "depth": 27.5,
-      "angle": 90,
+      "angle": -90,
       "waterLevelOffset": 0,
       "transition": 5.5,
       "terrainType": "loose_dirt",
-      "height": 2
+      "heightAtMin": 0.5,
+      "heightAtMax": 4.5
     },
     {
       "type": "squareHill",
@@ -780,23 +826,25 @@
       "waterLevelOffset": 0,
       "transition": 5.5,
       "terrainType": "loose_dirt",
-      "height": 2
+      "heightAtMin": 3,
+      "heightAtMax": 0
     },
     {
       "type": "squareHill",
       "centerX": 61.542841970901364,
-      "centerZ": -37.826912249175024,
-      "width": 13,
-      "depth": 27.5,
+      "centerZ": -34.826912249175024,
+      "width": 22.5,
+      "depth": 28.5,
       "angle": 75,
       "waterLevelOffset": 0,
       "transition": 5.5,
       "terrainType": "loose_dirt",
-      "height": 5
+      "heightAtMin": 2.5,
+      "heightAtMax": -2.5
     },
     {
       "type": "checkpoint",
-      "centerX": 0.1555499809549694,
+      "centerX": 1.1555499809549694,
       "centerZ": -39.45710004545124,
       "heading": 0,
       "width": 16.5,
@@ -832,7 +880,7 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 54.77563696183694,
+      "centerX": 53.27563696183694,
       "centerZ": -64.10493226925988,
       "heading": -3.141592653589793,
       "width": 20.5,
@@ -904,7 +952,7 @@
       "shape": "circle",
       "x": 53.22123056902779,
       "z": -52.56134154713736,
-      "radius": 15
+      "radius": 12
     },
     {
       "type": "actionZone",
@@ -933,11 +981,11 @@
     {
       "type": "squareHill",
       "centerX": -23.5,
-      "centerZ": -79.00070435099914,
+      "centerZ": -78.50070435099914,
       "width": 5.5,
       "depth": 24.5,
       "angle": 0,
-      "height": 2,
+      "height": 0.4,
       "waterLevelOffset": 0,
       "transition": 2.5,
       "terrainType": "loose_dirt"
@@ -945,11 +993,11 @@
     {
       "type": "squareHill",
       "centerX": -34,
-      "centerZ": -76.00070435099914,
+      "centerZ": -77.00070435099914,
       "width": 5.5,
       "depth": 24.5,
       "angle": 0,
-      "height": 2,
+      "height": 0.6,
       "waterLevelOffset": 0,
       "transition": 2.5,
       "terrainType": "loose_dirt"
@@ -961,7 +1009,7 @@
       "width": 5.5,
       "depth": 24.5,
       "angle": 0,
-      "height": 2,
+      "height": 0.8,
       "waterLevelOffset": 0,
       "transition": 2.5,
       "terrainType": "loose_dirt"

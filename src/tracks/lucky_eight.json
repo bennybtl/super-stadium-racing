@@ -622,8 +622,8 @@
     {
       "type": "model",
       "model": "bannerString",
-      "x": 22.497947862170715,
-      "z": 4.887030649010331,
+      "x": 20.997947862170715,
+      "z": 6.887030649010331,
       "heading": 0.08726646259971647,
       "width": 26,
       "poleHeight": 10
@@ -635,11 +635,13 @@
       "width": 30,
       "depth": 20,
       "angle": -70,
-      "height": -3,
+      "height": -1.2,
       "waterLevelOffset": 1,
       "transition": 10,
       "terrainType": "mud",
-      "blendWidth": 4.5
+      "blendWidth": 4.5,
+      "jitter": 0.32,
+      "jitterSeed": 5214
     },
     {
       "type": "squareHill",
@@ -648,11 +650,13 @@
       "width": 30,
       "depth": 21.5,
       "angle": -60,
-      "height": -3,
+      "height": -1.8,
       "waterLevelOffset": 1,
       "transition": 10,
       "terrainType": "mud",
-      "blendWidth": 4.5
+      "blendWidth": 4.5,
+      "jitter": 0.35,
+      "jitterSeed": 3625
     },
     {
       "type": "hill",
@@ -1477,8 +1481,8 @@
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": 9.655473713106323,
-      "z": 5.971222505902899,
+      "x": 8.155473713106323,
+      "z": 7.971222505902899,
       "angle": 0,
       "scale": 1,
       "count": 4,
@@ -1488,8 +1492,8 @@
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": 35.48568091249757,
-      "z": 3.695333478750695,
+      "x": 33.98568091249757,
+      "z": 5.695333478750695,
       "angle": 0,
       "scale": 1,
       "count": 4,

@@ -41,13 +41,60 @@
     "seed": 1337
   },
   "paint": {
+    "terrain": {
+      "palette": [
+        "mud"
+      ],
+      "cells": "eJzt1sEJgDAUBUHtv2kPCnryIn+FMFNBWB5JNgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHizn/4+xvKuzlLPujOLPUrohs4ZoTsyR4SuKB0RuuExzEjd8MGrCB0x6YrQDYuuCB0x6YrODYOu6Bwx6YjXMPIMLfUknSM6N3SO6BwRuuHmiOjc0Dmic0TniM4NnRs6R3RuyByRGQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA+OgAvwABpw=="
+    },
     "slowZone": {
       "palette": [
         {
           "slowStrength": 3
         }
       ],
-      "cells": "eJzt0IkJw0AQwMCk/6ZTQM4PeC1jmKlA6AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMCh7zVP57/Fxc1On3T9s9EnDGw2+tjIZqMPDX02et/UZqN3zW02es/kZ6c3zW42esP0ZqPX5j8bvXDDZp8XfE7csdnnP7ds9nnB54jPEZ8jPld8jvgc8Tnic8XniM8RnyM+V3yO+JyyueVzy+eYzy2fMz43fI743PC54XPD54bPDZ8jPjd8bvjc8Lnhc8PniM8Nnxs+N3xu+NzwOeJzw+eGzw2fGz43fI743PA5YnPF5orLFZsrNgMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwCN+ggAMWA=="
+      "cells": "eJzt1FFSwkAQAFG5/6X9UksNIbuBJoH3TjDTNTUfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG/u8uwB3sHly7MHeXHfnYV+pJ/MSj+W0BGhp/z6BH8IfR9rjddCCj1gQ+QNpduZz2dr5Wsthd5kJLPQs8Yq3/gd7einMtx59aTj4c9jIrPQ46Yyr4WO5z+JycxCD5muvJxT5yv2dF4KqvOifZmvhc7XOLy9nRdD51sc3u7Mi6HzNY7uDpld7yZCR4SOCB0RuqJzZH9opTcROiJ0ReiIzhGdI0JX/qXSOSV0TeiQzhGdK0JHdI4I3dA5onPDQTd0jujc0LnhcUR0bujc0Dmic0Pnhs4NnSM6N3Ru6NzQOaJzQ+aGzg2dGzpHdI7o3NA5InNE54bMEZkzIgMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC/sExghChc="
+    },
+    "tree": {
+      "palette": [
+        {
+          "preset": "pine_medium",
+          "color": "green",
+          "density": 0.5,
+          "scale": [
+            0.8,
+            1.2
+          ]
+        },
+        {
+          "preset": "pine_medium",
+          "color": "green",
+          "density": 0.75,
+          "scale": [
+            0.8,
+            1.2
+          ]
+        },
+        {
+          "preset": "pine_medium",
+          "color": "green",
+          "density": 0.4,
+          "scale": [
+            0.8,
+            1.2
+          ]
+        },
+        {
+          "preset": "pine_small",
+          "color": "green",
+          "density": 0.4,
+          "scale": [
+            0.8,
+            1.2
+          ]
+        }
+      ],
+      "cells": "eJzt3dFy2jAQQNGmzf9/c0vASbAlI6r1CivnvIWZ4PUd1wibhl8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABzlbTF6kKl9Vpb6QPeVhT7I29ufD0KHeb+6e+xW+b70mPFmccu8WPJ++1HoAKvMBV+hR896Yo8zCx2hpfP7u86d2jK/Lwf06HFPq7HzckCPHve0WjvfQo8e97R0TvJc6NHTnpfOSZ7pPHrWU9M5i855WjqPnnEiOqf5vCSq87GKof9d4Rg913QKoS9X+0ePNZ9N6I+7KqOnms/l7uD2VtboqSa03O2+M3qoGZVCj55pRv9WcTpn2IYePdGkLtczdM5wH3r0NFP7Cj16kunJDAAAAAAAAAAAAAAAAAAAAAAAAADE8w0wCXw/dgZf+Z7El+unETqJxklkzrHJLPkxNkezg/sQOudwds6hcw6dU2xXdaof4WFnR3uEwtuU9U9Cdytd2thUV7rD+lrdUrJQXegem9CXlpXs3x7gWYXQu0bPe1pCZxE6jdBJhM6icxahswidRecsQqfROZPQSRo7y97tcWgHeIz90E4lYfY6O2cH2jt3CB1I6CQ659A5idA5dM6icxKdQxQylT73pXOXyge/3ACItypV+JiuzjE214fcZjnE5gKRzsf4ilWKJnOY3Woyh+nuLHSTvWxNmYVuspOtMbPOLarhWisL3eKJmkJ30DlFTGahyz6zRGXWuewaJqyyzhWrSr+vdA5XqNxVevT+vKxS5Ueld8404fN9DBP+rAOUM++F3julBw/3NU7wE49QzPygc6106GD3A4U+9Rilzr83p4el/95aMHKq9UCRzz1IIfM69GaHszPPELrc+fPeyvp4v/6Szk+rda69Sl5/Kznz+UMXM19eCW8tK3uc+CI4fefKaqQUOmGk0E3k2+tcXowse9yXufRSenuuKTvXzs+3dru73HEwVzNX/g1N3vmgQ2u38t7LwokN6Pw4c3Wdc16VzMM7r0P3bnS49M5tmVehu3dzvHrmQzq3Zr4P3b2XL6B0uS6p8376mSJf1DI/WNf9n/rfmKh07tvcS9lcfD7wLXD57U09dOfmXsvt2NkWiF9ePdm5f4Mv5fvefX88fnFVebf+QzpX/6R2+Iv+c51DNnkKIzuHbPAsgtewOteFLrB0zvHEemPQhJNo7jxovmm0vh8cNuAs1iFlPkrDJyNHjziLWl+Z49X/U+ioiX4IlQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAzuQvgcwiUg=="
     }
   },
   "features": [
@@ -420,8 +467,8 @@
     },
     {
       "type": "checkpoint",
-      "centerX": -57.39412867483776,
-      "centerZ": -15.12883940893839,
+      "centerX": -59.89412867483776,
+      "centerZ": -25.12883940893839,
       "heading": 0.2,
       "width": 18.5,
       "checkpointNumber": 1,
@@ -431,9 +478,9 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 38.08460447747972,
-      "centerZ": 47.15299253830981,
-      "heading": 1.6580627893946132,
+      "centerX": 7.584604477479722,
+      "centerZ": 31.65299253830981,
+      "heading": 0.2080627893946122,
       "width": 19,
       "checkpointNumber": 2,
       "passedBy": {},
@@ -442,8 +489,8 @@
     },
     {
       "type": "checkpoint",
-      "centerX": 57.19981237941486,
-      "centerZ": -30.516280127405807,
+      "centerX": 60.69981237941486,
+      "centerZ": 6.483719872594193,
       "heading": -3.0415926535897935,
       "width": 18.5,
       "checkpointNumber": 3,
@@ -596,7 +643,10 @@
       "height": 4,
       "width": 12.5,
       "closed": false,
-      "terrainType": "grass"
+      "terrainType": "grass",
+      "jitter": 0.07,
+      "jitterSeed": 7078,
+      "edgeShape": 1.2
     },
     {
       "type": "terrain",
@@ -730,9 +780,9 @@
       "brandImage": "energizer-racing.png",
       "background": "black",
       "scale": 1.65,
-      "heightOffset": 2.3,
+      "heightOffset": 3.6,
       "width": 11.5,
-      "primaryColor": "red",
+      "primaryColor": "white",
       "logoScale": 1
     },
     {
@@ -1066,7 +1116,7 @@
       "model": "tent",
       "x": 11.984936491389435,
       "z": -73.23235500134084,
-      "color": "white",
+      "color": "yellow",
       "scale": 1,
       "heading": 0.06981317007977318
     },
@@ -1075,7 +1125,7 @@
       "model": "tent",
       "x": 17.984936491389433,
       "z": -73.73235500134084,
-      "color": "white",
+      "color": "yellow",
       "scale": 1,
       "heading": 0.10471975511965977
     },
@@ -1187,8 +1237,8 @@
     },
     {
       "type": "trackLight",
-      "x": 33.75517855625649,
-      "z": -27.57777575725579,
+      "x": 31.25517855625649,
+      "z": -26.57777575725579,
       "height": 20,
       "spread": 122,
       "intensity": 8,

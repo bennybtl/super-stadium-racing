@@ -9,7 +9,7 @@
   "allowReverse": true,
   "stadiumLighting": false,
   "borderWall": {
-    "enabled": true,
+    "enabled": false,
     "thickness": 3,
     "height": 11,
     "style": "stadium",
@@ -409,8 +409,8 @@
       "type": "polyHill",
       "points": [
         {
-          "x": -86.68196653875866,
-          "z": -59.864786347653634,
+          "x": -90,
+          "z": -61.364786347653634,
           "radius": 10
         },
         {
@@ -434,12 +434,12 @@
           "radius": 10
         },
         {
-          "x": 82.27059719419715,
-          "z": -22.091925267389136,
+          "x": 90,
+          "z": -26.091925267389136,
           "radius": 10
         },
         {
-          "x": 87.36618223663343,
+          "x": 90,
           "z": -9.915815198233087,
           "radius": 10
         },
@@ -464,7 +464,7 @@
           "radius": 10
         },
         {
-          "x": -87.28465743998632,
+          "x": -90,
           "z": -53.365331437211935,
           "radius": 10
         }
@@ -633,7 +633,7 @@
       "radiusX": 13,
       "radiusZ": 4.5,
       "angle": 344,
-      "height": -2.6,
+      "height": -1.4,
       "waterLevelOffset": 0.2,
       "terrainType": "mud",
       "jitter": 0.24,
@@ -1007,8 +1007,8 @@
       "type": "actionZone",
       "zoneType": "pickupSpawn",
       "shape": "circle",
-      "x": -34.52405533799252,
-      "z": -23.816172815184245,
+      "x": -28.73351262166508,
+      "z": -22.803230058782816,
       "radius": 7.5
     },
     {
@@ -1997,6 +1997,78 @@
       "color": "warm",
       "tilt": 28,
       "rotation": 33
+    },
+    {
+      "type": "polyWall",
+      "points": [
+        {
+          "x": 68.67,
+          "z": -68.8,
+          "radius": 10
+        },
+        {
+          "x": 78.03940583826223,
+          "z": -55.42691217581489,
+          "radius": 10
+        },
+        {
+          "x": 85.23,
+          "z": -26.55,
+          "radius": 10
+        },
+        {
+          "x": 87.95,
+          "z": 2.5,
+          "radius": 10
+        },
+        {
+          "x": 90,
+          "z": 6.5,
+          "radius": 10
+        }
+      ],
+      "height": 0.5,
+      "collisionHeight": 5,
+      "thickness": 0.5,
+      "friction": 0.05,
+      "closed": false,
+      "fence": true,
+      "colors": [
+        "gray"
+      ]
+    },
+    {
+      "type": "polyHill",
+      "points": [
+        {
+          "x": 58.553485051039814,
+          "z": -91.53295796378852,
+          "radius": 10
+        },
+        {
+          "x": 77.18346782057758,
+          "z": -91.51459044659278,
+          "radius": 10
+        },
+        {
+          "x": 86.55348505103981,
+          "z": -66.03295796378852,
+          "radius": 10
+        },
+        {
+          "x": 66.55348505103981,
+          "z": -79.03295796378852,
+          "radius": 10
+        }
+      ],
+      "height": -0.6,
+      "width": 5,
+      "terrainType": "water",
+      "closed": true,
+      "filled": true,
+      "endTaper": false,
+      "jitter": 0.16,
+      "jitterSeed": 4658
     }
   ]
 }

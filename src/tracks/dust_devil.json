@@ -1522,8 +1522,8 @@
       "branches": [
         {
           "id": "branch_1",
-          "fromMainIndex": 14,
-          "toMainIndex": 19,
+          "fromMainIndex": 13,
+          "toMainIndex": 18,
           "weight": 1,
           "points": [
             {

@@ -842,8 +842,8 @@
       "branches": [
         {
           "id": "branch_3",
-          "fromMainIndex": 9,
-          "toMainIndex": 12,
+          "fromMainIndex": 10,
+          "toMainIndex": 13,
           "weight": 1,
           "points": [
             {
@@ -870,8 +870,8 @@
         },
         {
           "id": "branch_4",
-          "fromMainIndex": 14,
-          "toMainIndex": 20,
+          "fromMainIndex": 15,
+          "toMainIndex": 21,
           "weight": 1,
           "points": [
             {
@@ -907,7 +907,7 @@
         {
           "id": "branch_5",
           "fromMainIndex": 0,
-          "toMainIndex": 9,
+          "toMainIndex": 10,
           "weight": 1,
           "points": [
             {

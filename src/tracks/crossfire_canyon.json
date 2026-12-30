@@ -12,11 +12,11 @@
     "enabled": true,
     "thickness": 2,
     "height": 12,
-    "style": "plain",
+    "style": "stadium",
     "colors": [
       "red",
       "white",
-      "blue"
+      "yellow"
     ]
   },
   "name": "Crossfire Canyon",
@@ -45,6 +45,12 @@
         "loose_dirt"
       ],
       "cells": "eJzt0LEJACEQAMG//pt+0EREjTwEnalg2Q8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICliNMFb4jidMX16mavszWfvU7UffY6yeCz1/tNNju92fyz0fl8BgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB41w+MCwCH"
+    },
+    "water": {
+      "palette": [
+        true
+      ],
+      "cells": "eJzt1lsKgCAURdGa/6R7GUr0+MhrVGuB/7I5iB0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAvFk/evoO3zdVFjpYiix0rCKz1IE2nYUOctZZ9yrmiMedDbyOFPGqs9Q35YJrzuX4iNRV9Msxi6o6ByqrpsQyR9hfr0234fFoQ+ZGZAYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAvxkA+SAAyw=="
     },
     "roughness": {
       "palette": [
@@ -270,11 +276,11 @@
     },
     {
       "type": "driveBox",
-      "centerX": 67.45878791068117,
-      "centerZ": 11.99267743447722,
-      "width": 12,
-      "depth": 15.5,
-      "rotation": 274,
+      "centerX": 75.45878791068117,
+      "centerZ": 11.49267743447722,
+      "width": 9.5,
+      "depth": 9,
+      "rotation": 267,
       "solidBase": true,
       "thickness": 0.4,
       "layerId": 0,
@@ -284,7 +290,8 @@
       "sideColor": "#b3342e",
       "reverseOverride": {
         "rotation": 94
-      }
+      },
+      "curve": 0.7
     },
     {
       "type": "squareHill",
@@ -368,13 +375,8 @@
       "type": "polyWall",
       "points": [
         {
-          "x": 79.52678381194139,
-          "z": 48.67474020992631,
-          "radius": 5.5
-        },
-        {
-          "x": 79.10439511418404,
-          "z": -8.612059767759355,
+          "x": 84.2086737929881,
+          "z": -53.11781781132294,
           "radius": 10
         },
         {
@@ -729,19 +731,19 @@
     {
       "type": "model",
       "model": "bannerString",
-      "x": 67.87862545213432,
+      "x": 70.37862545213432,
       "z": -9.862428812113306,
       "heading": 0,
-      "width": 20,
+      "width": 25,
       "poleHeight": 8
     },
     {
       "type": "model",
       "model": "bannerString",
-      "x": 67.1216800446285,
+      "x": 70.6216800446285,
       "z": 11.331446146473917,
       "heading": 0,
-      "width": 22,
+      "width": 24,
       "poleHeight": 7
     },
     {
@@ -932,25 +934,25 @@
       "type": "actionZone",
       "zoneType": "pickupSpawn",
       "shape": "polygon",
-      "x": 67.84865553206039,
-      "z": -19.15439129131665,
+      "x": 75.42613124262715,
+      "z": 13.280518820218905,
       "radius": 15,
       "points": [
         {
-          "x": 58.89595251038131,
-          "z": -29.300605307586373
+          "x": 70.62077035148255,
+          "z": 5.663412155447354
         },
         {
-          "x": 76.8096298191912,
-          "z": -28.40294154726643
+          "x": 79.50453180171911,
+          "z": 5.2014586028784535
         },
         {
-          "x": 75.21937756892736,
-          "z": -9.13395801594136
+          "x": 79.4272614097286,
+          "z": 21.127492501335254
         },
         {
-          "x": 60.46966222974168,
-          "z": -9.780060294472428
+          "x": 72.15196140757833,
+          "z": 21.12971202121456
         }
       ]
     },
@@ -1045,7 +1047,7 @@
           "radius": 10
         },
         {
-          "x": 33.09256656661805,
+          "x": 32.59256656661805,
           "z": -64.33147611639097,
           "radius": 10
         },
@@ -1065,14 +1067,14 @@
           "radius": 10
         }
       ],
-      "height": -1.7,
+      "height": -0.6,
       "width": 5,
       "terrainType": "water",
       "closed": true,
       "filled": true,
       "waterLevelOffset": 1.7,
       "blendWidth": 4,
-      "jitter": 0.07,
+      "jitter": 0.2,
       "jitterSeed": 3274
     },
     {
@@ -1366,7 +1368,7 @@
       "type": "model",
       "model": "bleachers",
       "x": 39.2054897159347,
-      "z": 58.42293194047383,
+      "z": 60.92293194047383,
       "color": "yellow",
       "scale": 1,
       "heading": 3.298672286269281,
@@ -1587,10 +1589,10 @@
       "type": "model",
       "model": "bleachers",
       "x": 63.85860775115589,
-      "z": 58.19882107987115,
+      "z": 57.69882107987115,
       "color": "yellow",
       "scale": 1,
-      "heading": 3.298672286269281,
+      "heading": 3.2114058236695655,
       "width": 11,
       "height": 3
     },
@@ -1855,6 +1857,32 @@
       "seed": 25,
       "collider": false,
       "heading": 5.505723707932328
+    },
+    {
+      "type": "polyWall",
+      "points": [
+        {
+          "x": 81.25,
+          "z": -33.85,
+          "radius": 10
+        },
+        {
+          "x": 81.09,
+          "z": -8.88,
+          "radius": 10
+        },
+        {
+          "x": 80.78918924433583,
+          "z": 44.41619616437956,
+          "radius": 10
+        }
+      ],
+      "height": 2,
+      "collisionHeight": 2,
+      "thickness": 0.5,
+      "friction": 0.05,
+      "closed": false,
+      "fence": false
     }
   ]
 }

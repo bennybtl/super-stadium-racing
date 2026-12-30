@@ -20,7 +20,7 @@
     ]
   },
   "name": "Pig Bog",
-  "image": "pig_bog.png",
+  "image": "pig_bog.jpg",
   "width": 160,
   "depth": 160,
   "defaultTerrainType": "loose_dirt",
@@ -38,6 +38,91 @@
     "secondaryPathStrength": 0.8,
     "secondaryPathSpacing": 0.07,
     "seed": 1337
+  },
+  "paint": {
+    "water": {
+      "palette": [
+        true
+      ],
+      "cells": "eJzt3NlymzAAhtH6/V+67aSLiUELkn7G+JyrbJ5RPhMZhOIfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADc0+Nx9Qg+wkPnhF+ZdV7vd2ah1/vqLPRqfzoLvdbfzEqv9dRZ6JV0nqgQ0QE9USHjc2ehxxQzbkKrPaBc8LWz0KdUCwo9QUtAnYc1BhR6kM4ZjQF1HuR4TtE5pa2fzsOaw8mcojMAADDMZUWCBYkIKz8RltgirBmf11PL4vxpPc2+Zxa6WVez185CN+qKpvNZfdV0Pqszms4ndTarHdDSH+g9NHU+Z7zz5mHmkiO9M205dG3L8/Bw31b3C9pO6P+PrW/iHx/xm+o+cdgL/e/Rm892noGPDz2wyHHUeecbm2/OGPw76f+Na6H3nsDtT3599IGx+xRDH/yhbH7ShU6bhgvD718+6Cx0Ua3z0Tnf87yhc4NK6KOLxadzEZmbdHe2Q+EcKx0ptQn6ijHdUmXaEHqiQmaxZzo8qdN5Mfe2MnTO0DlD5hCVY1TmTThOA8wHCV7dFnOqNt/herLOM5WXOmWepHpvVeYZqvf8dJ6huAQk8zQNmzKuGNbt7HR+2sl11ahu5/VYdgivcLR1/LoR3VTPv0JwXnlXHLPsn2NcMZLP4nDO0DlD5wyZU2QGJjCVJHhpXM2t2Az3vCOK97SYRuYMmSNkztA5ROYMmYc0h5N5SHs6mQd0v+3l4vHcVddsIPN5nW8wunQst2bajXAWkaFyhs4RZo0MmUN0DpEZAAAu4lw8wrVlhMWSDJ0zbPEIETpF5wydM3TO0DlD5xCZM3QGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgGc/AXSoB20="
+    },
+    "bush": {
+      "palette": [
+        {
+          "preset": "bush_1",
+          "color": "green",
+          "density": 0.4,
+          "scale": [
+            0.7,
+            1.2
+          ]
+        }
+      ],
+      "cells": "eJzt3EuOAkEMRMGZ+18aCQnEx9WrrEQNESew3sZe+Q8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAICO/5tPD/LV7pWV3uipstC7vGYWeo/3zkJvMGTWOW/KLHSezh1zZ6HDFpl1DtO5Q+cOnTt0LtG5Q+cOmUt07pC5ROYSmUtkblG5RmQAAAAAAAAAAAAAAAAAAAAAAADg53mB1+ClY4UXpRVe7lZ4IV0xZBY6b8ys84NMlLmz0DepKjofimXR+UisyyKzzle5MDofCJbR+YDOFdE0Oi/p3FHoHJ33rBadk6Gj857V/s7RcU8rfCPIvJBeXTLP4ieCzKMNp5jMky23mMZvnGIlMnfoXCJzi8wlKteIDAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQMAFehAFUA=="
+    },
+    "rock": {
+      "palette": [
+        {
+          "preset": "boulder",
+          "color": "gray",
+          "density": 0.3,
+          "scale": [
+            0.6,
+            1.6
+          ]
+        },
+        {
+          "preset": "boulder",
+          "color": "gray",
+          "density": 0.05,
+          "scale": [
+            0.6,
+            1.6
+          ]
+        }
+      ],
+      "cells": "eJzt3VtuwzAMRcG2+1900zQPy3ZsBKBISJlZwcUBIX/6CwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPsX3RfWG6f1F/le9ZGbPykp31GYWupN1ZqG72GYWuoO9zDrH2+0sdLT9zDpH0znHi85CB9M5h845dM6hcw6Zk+icQ+ccMieROYnOSWROonIWlQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACYnb/6J7hEvqleMrNnZaE7ajIr3cs6s9Chfu507uhRebd09bpZNJWF7mWdeRu6euEELhW3ndehq0eO7hpxJ/M6dPXOwb3O7KDj3BLud3bQUe4Jde7rOHPbuXrrwE7OWecYj4Q6d/VW5+qxA9M5xzPieefqrQNbVDztXL11ZKedZQ6xfH2PO1cvHdxJZ5WDHB+0vlGWnTehZY7ThG5Lyxyo7bwI7VGOtQp9be3T18Gmc/WgWcmcROYsKgMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwGf5BUGvB4o="
+    },
+    "grass": {
+      "palette": [
+        {
+          "density": 0.4,
+          "scale": [
+            0.5,
+            1
+          ]
+        },
+        {
+          "density": 0.1,
+          "scale": [
+            0.5,
+            1
+          ]
+        },
+        {
+          "density": 0.2,
+          "scale": [
+            0.5,
+            1
+          ]
+        },
+        {
+          "density": 0.15,
+          "scale": [
+            0.5,
+            1
+          ]
+        },
+        {
+          "density": 0.05,
+          "scale": [
+            0.5,
+            1
+          ]
+        }
+      ],
+      "cells": "eJzt3duaojgUgNH5umbe/5XHA5YCSdhISLSz1l0B2uZvGjl2/QMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEDGf1e9P8R3+ZkkZyVfcYt8d+on+5s8Kq9KZybPKgsd9Fp5VjQz+WKe+Rla9rxF5mfR3PR15imtNbxglfkRNDc9lfka1qakKNH5FjQ3/SLVOb2G85DKeQ2amXwVyiz03K7O99DBzkK/SOf8yU6/inYW+inTM+f6knBmnZ92dr6GjncW+pfObejchs5t7Nzf8EX4plP363R+0rmNXM5CZwcq79jT+fEamd+QyVnIHA3dZzwfK5Oz0PnnZ1lU5oDgGj1bfllU54DIqf7V0tlrVjIXbKzS22v/snTzEXyH0rde6DrXPHSrj/1tSntxoesvNypvKe4uhzuzIV4vvaTQMeF6mQV1jtG5lj8PqZnxejoX/VZOl9a5jlnmR+jnj390rmKR+VZ69qPONawz//ntpXM1icyvhUqhE+8mc06x8lT66HHKY+7AB92bma+hd6ylkfNI7Ub3ObYz51bozBuGroI3G97HCHTOhM68YezmmXYD/BCBzGn5t1z9Jbmc8n7n5AH69Jar/ZXE1cHRQr+XOXMi5Pcd5/vfqcw6RypH/z7uiyc7Dxb63c3zDunMOut8hm6dBwvdr/Ngpz36dR43dOPOQjfqPGzohp1v83qPvLUOoe/zeg+8velYWudGGnWe5vUebTdnbDrymYcNfc5GWueF2fdhxeLZzGN2np9VqrlmZyrrXH0/L1l5zMxbN82coPeIu0hkPrt07yF3ke58ZujeI+4j03lqfUby3iNu4/erafq50Pmcdbvn4JuZ7WrdpgQ6Vw3dd/yNLI4crpMinSuW7hygjdWR8GXaocyP+as/SeZl6EOdQ3/sWJEz/+PLsQ107yF9JJ2bSGYOhtY5Ln+HkM41Fe7E0rmiTOcjoTuP6DOVby3UuZbtWzjvxxuJypepMkftuVN2fYinc9TBO5JlDjp657fMQYfvsFc5pMKDDCpHDP+8SCs6N2F9bsKDZm206jz4V2V6t652aPt+TTo7lGnS2TFjk87OgWyfFq1Qxjm9i3LnGmlSmYV+7Vynjc43+c6V4qQ7Dxc627lSnExmnXU+x47M79TReaJzIzsyv5FH51+xnQ2dDwvsO1ffcFQewndYHwqe3bnu5/8eyxMbOrdRcbMqc0HNr6/nq/99qPxpv1jNf+7Lyko/Vex8qbrKLPSkUudFXKFXzs4s9OR45mJloR/Ozqzz5MyNhtCv5pn33XBwT3l/ZEjnV6mOs8i77u14Vs6mrvrpv0S54/67aOaVhb7b6LjzdqX0U+I6b3VcXQkohn5dbmONPm9EH2mj43p2KfR8uXLoc4f1abY6pubnQq8XLIQ+f2gfZaNjcnbVzmM8rLHVMT0/nSW1YD706jXnD7ajrY47OqeXzHUe7NfFbnTMzK7UeZwnvbY67uicWTLTebBnRM/v/BJ6M/PfG7pT5+EeEt3seEbnSv8nxTfp0bnpQ6KfomHnyOqs85u7dTrfbQ72aOdM5tE6b3cMt9C5aGusB84ivXZenj/SeTXUaIk9mcfrHDjLEA2RzZw66zxc50jHYIYdmcc6TnmoNc7gRmPYztWU1uadV8woW+zPXaZkLgfqfFz219W8krkRmRtRuRWVAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAnf4H5BqcGw=="
+    }
   },
   "features": [
     {
@@ -362,13 +447,15 @@
           "radius": 10
         }
       ],
-      "height": -1.3,
+      "height": -0.2,
       "width": 5,
       "terrainType": "water",
       "closed": true,
       "filled": true,
       "waterLevelOffset": 0.5,
-      "blendWidth": 5
+      "blendWidth": 5,
+      "jitter": 0.22,
+      "jitterSeed": 9568
     },
     {
       "type": "polyHill",
@@ -409,13 +496,15 @@
           "radius": 8
         }
       ],
-      "height": -1,
+      "height": -0.8,
       "width": 5,
       "terrainType": "water",
       "closed": true,
       "filled": true,
       "waterLevelOffset": 0.5,
-      "blendWidth": 4.5
+      "blendWidth": 4.5,
+      "jitter": 0.26,
+      "jitterSeed": 7976
     },
     {
       "type": "polyHill",
@@ -509,7 +598,9 @@
       "closed": true,
       "filled": true,
       "waterLevelOffset": 0.5,
-      "blendWidth": 5
+      "blendWidth": 5,
+      "jitter": 0.14,
+      "jitterSeed": 1831
     },
     {
       "type": "aiPath",
@@ -695,7 +786,7 @@
         },
         {
           "x": -36.633087359328265,
-          "z": -10.53395376539801,
+          "z": -15.53395376539801,
           "radius": 10
         },
         {
@@ -709,13 +800,15 @@
           "radius": 10
         }
       ],
-      "height": -1,
+      "height": -0.4,
       "width": 5,
       "terrainType": "water",
       "closed": true,
       "filled": true,
       "waterLevelOffset": 0.6,
-      "blendWidth": 3
+      "blendWidth": 3,
+      "jitter": 0.21,
+      "jitterSeed": 5791
     },
     {
       "type": "polyHill",
@@ -783,7 +876,7 @@
           "radius": 10
         }
       ],
-      "height": -1.1,
+      "height": -0.4,
       "width": 5,
       "terrainType": "water",
       "closed": true,
@@ -803,7 +896,8 @@
       "primaryColor": "red",
       "scale": 1.5,
       "heightOffset": 3.9,
-      "width": 8.5
+      "width": 8.5,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -817,7 +911,8 @@
       "primaryColor": "red",
       "scale": 1.45,
       "heightOffset": 3.8,
-      "width": 10
+      "width": 10,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -831,7 +926,8 @@
       "primaryColor": "yellow",
       "scale": 1.45,
       "heightOffset": 3.8,
-      "width": 10
+      "width": 10,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -845,7 +941,8 @@
       "primaryColor": "yellow",
       "scale": 1.45,
       "heightOffset": 3.8,
-      "width": 10
+      "width": 10,
+      "logoScale": 1
     },
     {
       "type": "polyHill",
@@ -876,7 +973,7 @@
           "radius": 10
         }
       ],
-      "height": -1,
+      "height": -0.6,
       "width": 5,
       "terrainType": "water",
       "closed": true,
@@ -918,7 +1015,7 @@
           "radius": 10
         }
       ],
-      "height": -1,
+      "height": -0.4,
       "width": 6,
       "terrainType": "water",
       "closed": true,
@@ -1012,7 +1109,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1022,7 +1120,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1032,7 +1131,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1042,7 +1142,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1052,7 +1153,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1062,7 +1164,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1072,7 +1175,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1082,7 +1186,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1092,7 +1197,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1102,7 +1208,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1112,7 +1219,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1122,7 +1230,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1132,7 +1241,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1142,7 +1252,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1152,7 +1263,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1162,7 +1274,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1172,7 +1285,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "trackSign",
@@ -1186,7 +1300,8 @@
       "primaryColor": "white",
       "scale": 1.45,
       "heightOffset": 0,
-      "width": 7
+      "width": 7,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -1200,7 +1315,8 @@
       "primaryColor": "white",
       "scale": 1.45,
       "heightOffset": 0,
-      "width": 7
+      "width": 7,
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -1214,7 +1330,8 @@
       "primaryColor": "white",
       "scale": 1.45,
       "heightOffset": 0,
-      "width": 7
+      "width": 7,
+      "logoScale": 1
     }
   ]
 }
