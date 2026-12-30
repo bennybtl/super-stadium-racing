@@ -103,7 +103,7 @@ export class ShadowCasterGroup {
   addLight(light, { mapSize = 512, refreshRate } = {}) {
     if (!light || this._extra.has(light)) return this._extra.get(light) ?? null;
     // Every shadow map is a fragment sampler, and the terrain material already
-    // spends ~9 of the GPU's 16 on its own textures. Past the budget the shader
+    // spends most of the GPU's 16 (see _extraBudget). Past the budget the shader
     // fails to compile and the ground vanishes, so extra lights beyond it just
     // go without shadows (they still light).
     if (this._extra.size >= this._extraBudget()) {
@@ -149,9 +149,12 @@ export class ShadowCasterGroup {
   }
 
   _extraBudget() {
-    const TERRAIN_SAMPLERS = 9;
-    const units = this._lights[0]?.getScene?.().getEngine?.().getCaps?.().maxTextureImageUnits ?? 16;
-    return Math.max(0, units - TERRAIN_SAMPLERS - this._activeCount - 1);
+    const TERRAIN_SAMPLERS = 9;   // ground-shader.js on a track with water, bump map included
+    const HEADLIGHT_SAMPLERS = 2; // the clustered vehicle headlights
+    const scene = this._lights[0]?.getScene?.();
+    const units = scene?.getEngine?.().getCaps?.().maxTexturesImageUnits ?? 16;
+    const bore = scene?.metadata?.tunnelBore ? 1 : 0; // one more on tracks with tunnels
+    return Math.max(0, Math.min(units, 16) - TERRAIN_SAMPLERS - HEADLIGHT_SAMPLERS - bore);
   }
 
   /** Detach and dispose an extra light's generator (see addLight). */

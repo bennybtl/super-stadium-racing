@@ -19,7 +19,7 @@ const KINDS = {
     velocity: [[-0.2, -1.6, -0.6], [1.2, -2.8, 0.6]], // metres per second
     size: [0.08, 0.22],
     color: [1, 1, 1, 0.9],
-    nightDim: 0.5,
+    nightColor: [0.5, 0.5, 0.5, 0.9],
   },
   // Fast thin streaks, slightly slanted.
   rain: {
@@ -29,7 +29,7 @@ const KINDS = {
     size: [1, 1],
     streak: { width: [0.025, 0.045], length: [0.9, 1.6] },
     color: [0.78, 0.84, 0.92, 0.4],
-    nightDim: 0.45,
+    nightColor: [0.9, 0.95, 1, 0.75], // thin streaks are lost in the dark otherwise
   },
 };
 
@@ -69,11 +69,10 @@ export function createPrecipitation(scene, camera, weather, { night = false } = 
   ps.minEmitBox = new Vector3(-hx, -hy, -hz);
   ps.maxEmitBox = new Vector3(hx, hy, hz);
 
-  // Particles are unlit, so they are dimmed by hand at night.
-  const dim = night ? kind.nightDim : 1;
-  const [r, g, b, a] = kind.color;
+  // Particles are unlit, so night has its own colour.
+  const [r, g, b, a] = night ? kind.nightColor : kind.color;
   for (const [t, alpha] of [[0, 0], [0.2, a], [0.8, a], [1, 0]]) {
-    ps.addColorGradient(t, new Color4(r * dim, g * dim, b * dim, alpha));
+    ps.addColorGradient(t, new Color4(r, g, b, alpha));
   }
 
   [ps.minSize, ps.maxSize] = kind.size;
