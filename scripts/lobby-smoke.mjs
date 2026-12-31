@@ -60,26 +60,32 @@ function client(p, { quietAfterMs = Infinity } = {}) {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}`);
   let sendTimer = null;
   const startedAt = Date.now();
+  // Stamp inputs with our estimate of the server tick (+4 lead, mid-window).
+  // Counts from the first snapshot, not the welcome: the server's clock only
+  // starts once everyone has joined, and inputs over 8 ticks early are dropped.
+  const startSending = (tick0) => {
+    const t0 = Date.now();
+    sendTimer = setInterval(() => {
+      if (Date.now() - startedAt > quietAfterMs) return;
+      const t = tick0 + Math.floor(((Date.now() - t0) / 1000) * state.welcome.tickRate) + 4;
+      const s = Math.sin(t / 40);
+      ws.send(JSON.stringify({ type: 'input', t, s, g: 1, b: t % 300 === 0, r: false }));
+      state.sent++;
+    }, 1000 / 60);
+  };
   ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', token: p.token })));
   ws.on('message', (data) => {
     const msg = JSON.parse(data);
     if (msg.type === 'welcome') {
       state.welcome = msg;
-      // Stamp inputs with our estimate of the server tick (+2 lead), like a
-      // real client would; this one just counts from the welcome tick.
-      const t0 = Date.now();
-      sendTimer = setInterval(() => {
-        if (Date.now() - startedAt > quietAfterMs) return;
-        const t = msg.tick + Math.floor(((Date.now() - t0) / 1000) * msg.tickRate) + 2;
-        const s = Math.sin(t / 40);
-        ws.send(JSON.stringify({ type: 'input', t, s, g: 1, b: t % 300 === 0, r: false }));
-        state.sent++;
-      }, 1000 / 60);
       // Junk the server must shrug off.
       ws.send(JSON.stringify({ type: 'input', t: 'soon', s: 'left' }));
       ws.send('not json');
     } else if (msg.type === 'countdown') state.goTick = msg.goTick;
-    else if (msg.type === 'snapshot') state.snapshots.push(msg);
+    else if (msg.type === 'snapshot') {
+      state.snapshots.push(msg);
+      if (!sendTimer) startSending(msg.t);
+    }
     else if (msg.type === 'event') state.events.push(msg);
     else if (msg.type === 'results') state.results = msg;
   });
