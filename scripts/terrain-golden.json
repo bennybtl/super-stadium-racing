@@ -1,6 +1,6 @@
 {
   "apple_river": {
-    "hash": "56ee37a433505c3d",
+    "hash": "474a7f912ba74fee",
     "spots": [
       "0,0 h=-2.549062 t=loamy_dirt",
       "-30,-30 h=-0.274349 t=loamy_dirt",
@@ -9,14 +9,54 @@
       "48,-52 h=-3.536603 t=loamy_dirt"
     ]
   },
+  "big_dukes": {
+    "hash": "1c7bc141d0864e77",
+    "spots": [
+      "0,0 h=3.979087 t=water",
+      "-30,-30 h=0.005293 t=packed_dirt",
+      "30,30 h=-0.089672 t=mud",
+      "-55,40 h=0.000000 t=packed_dirt",
+      "48,-52 h=0.000000 t=packed_dirt"
+    ]
+  },
+  "blaster": {
+    "hash": "0b91971d18deafa6",
+    "spots": [
+      "0,0 h=0.050530 t=packed_dirt",
+      "-30,-30 h=0.000000 t=packed_dirt",
+      "30,30 h=0.000000 t=loose_dirt",
+      "-55,40 h=1.080197 t=loose_dirt",
+      "48,-52 h=0.000000 t=packed_dirt"
+    ]
+  },
+  "boulder_hill": {
+    "hash": "50afb9d9164de46c",
+    "spots": [
+      "0,0 h=9.291724 t=loose_dirt",
+      "-30,-30 h=5.938984 t=loose_dirt",
+      "30,30 h=17.500000 t=loose_dirt",
+      "-55,40 h=10.000000 t=loose_dirt",
+      "48,-52 h=6.260784 t=loose_dirt"
+    ]
+  },
   "chihuahua_flats": {
-    "hash": "18e6eba2e6df65d7",
+    "hash": "cf552b982830090f",
     "spots": [
       "0,0 h=-2.537349 t=loose_dirt",
       "-30,-30 h=-0.306542 t=loose_dirt",
       "30,30 h=6.152457 t=loose_dirt",
       "-55,40 h=2.001767 t=packed_dirt",
       "48,-52 h=0.377974 t=loose_dirt"
+    ]
+  },
+  "cliff_hanger": {
+    "hash": "a830381c7f069963",
+    "spots": [
+      "0,0 h=6.000000 t=packed_dirt",
+      "-30,-30 h=8.287268 t=loose_dirt",
+      "30,30 h=11.188477 t=packed_dirt",
+      "-55,40 h=19.416327 t=packed_dirt",
+      "48,-52 h=0.273376 t=packed_dirt"
     ]
   },
   "cranville_rush": {
@@ -40,13 +80,23 @@
     ]
   },
   "crossfire_canyon": {
-    "hash": "0f59313d371d9145",
+    "hash": "7e436ea5a0d092c1",
     "spots": [
       "0,0 h=6.850746 t=packed_dirt",
       "-30,-30 h=-0.003112 t=packed_dirt",
       "30,30 h=1.363002 t=packed_dirt",
       "-55,40 h=2.937500 t=packed_dirt",
       "48,-52 h=0.236666 t=packed_dirt"
+    ]
+  },
+  "cut_off_pass": {
+    "hash": "10174e78da06f1d7",
+    "spots": [
+      "0,0 h=4.551200 t=loose_dirt",
+      "-30,-30 h=11.216667 t=packed_dirt",
+      "30,30 h=1.637973 t=packed_dirt",
+      "-55,40 h=10.125000 t=packed_dirt",
+      "48,-52 h=0.000000 t=packed_dirt"
     ]
   },
   "desert_doublecross": {
@@ -69,12 +119,22 @@
       "48,-52 h=3.188092 t=packed_dirt"
     ]
   },
+  "fandango": {
+    "hash": "582a9cb7f27f9196",
+    "spots": [
+      "0,0 h=10.000000 t=packed_dirt",
+      "-30,-30 h=3.972656 t=packed_dirt",
+      "30,30 h=14.526563 t=packed_dirt",
+      "-55,40 h=17.712500 t=packed_dirt",
+      "48,-52 h=0.946867 t=packed_dirt"
+    ]
+  },
   "green_horn": {
-    "hash": "4a822ea55da86025",
+    "hash": "2e7d51b1038cbc05",
     "spots": [
       "0,0 h=0.000000 t=asphalt",
-      "-30,-30 h=2.584156 t=grass",
-      "30,30 h=0.259285 t=grass",
+      "-30,-30 h=2.084593 t=grass",
+      "30,30 h=0.069092 t=grass",
       "-55,40 h=2.917969 t=grass",
       "48,-52 h=1.964192 t=asphalt"
     ]
@@ -99,10 +159,40 @@
       "48,-52 h=0.007884 t=grass"
     ]
   },
-  "lucky_eight": {
-    "hash": "49fd07fee72d4c28",
+  "huevos_grande": {
+    "hash": "4c0e3cdd1f86e708",
     "spots": [
-      "0,0 h=-5.000000 t=packed_dirt",
+      "0,0 h=15.000000 t=packed_dirt",
+      "-30,-30 h=10.806250 t=packed_dirt",
+      "30,30 h=18.360937 t=packed_dirt",
+      "-55,40 h=19.178125 t=packed_dirt",
+      "48,-52 h=-4.936913 t=mud"
+    ]
+  },
+  "hurricane_gultch": {
+    "hash": "9d0c06ed34f913fa",
+    "spots": [
+      "0,0 h=0.178871 t=loose_dirt",
+      "-30,-30 h=0.162705 t=packed_dirt",
+      "30,30 h=4.197994 t=packed_dirt",
+      "-55,40 h=6.552734 t=packed_dirt",
+      "48,-52 h=4.924303 t=packed_dirt"
+    ]
+  },
+  "leapin_lizards": {
+    "hash": "5396798120a7ddb7",
+    "spots": [
+      "0,0 h=-4.100000 t=water",
+      "-30,-30 h=4.019156 t=packed_dirt",
+      "30,30 h=8.529534 t=packed_dirt",
+      "-55,40 h=-0.765922 t=loose_dirt",
+      "48,-52 h=2.705159 t=loose_dirt"
+    ]
+  },
+  "lucky_eight": {
+    "hash": "0e0bddd1d9108d1b",
+    "spots": [
+      "0,0 h=-5.000000 t=mud",
       "-30,-30 h=-0.306698 t=packed_dirt",
       "30,30 h=-0.307568 t=grass",
       "-55,40 h=-2.163838 t=water",
@@ -110,7 +200,7 @@
     ]
   },
   "mesa_madness": {
-    "hash": "a248fa53df079855",
+    "hash": "5a18d7aa2e162282",
     "spots": [
       "0,0 h=6.600000 t=packed_dirt",
       "-30,-30 h=-2.726048 t=loose_dirt",
@@ -149,8 +239,18 @@
       "48,-52 h=4.366799 t=loamy_dirt"
     ]
   },
+  "pig_bog": {
+    "hash": "963f83b8ed231291",
+    "spots": [
+      "0,0 h=-0.983317 t=water",
+      "-30,-30 h=0.406250 t=loose_dirt",
+      "30,30 h=1.250000 t=mud",
+      "-55,40 h=1.171875 t=loose_dirt",
+      "48,-52 h=2.250000 t=loose_dirt"
+    ]
+  },
   "prairie_rumble": {
-    "hash": "6d03a885cd49fded",
+    "hash": "7e0b9ab85dc74124",
     "spots": [
       "0,0 h=-7.258825 t=weedy_grass",
       "-30,-30 h=-9.967803 t=grass",
@@ -179,6 +279,26 @@
       "48,-52 h=5.504634 t=packed_dirt"
     ]
   },
+  "redoubt_about": {
+    "hash": "a4020a47ca1f7dbf",
+    "spots": [
+      "0,0 h=1.170183 t=loose_dirt",
+      "-30,-30 h=0.000000 t=packed_dirt",
+      "30,30 h=0.746293 t=loose_dirt",
+      "-55,40 h=5.962193 t=loose_dirt",
+      "48,-52 h=4.226249 t=loose_dirt"
+    ]
+  },
+  "rio_trio": {
+    "hash": "6b187faf1a7f7c8a",
+    "spots": [
+      "0,0 h=-1.500000 t=mud",
+      "-30,-30 h=-0.250000 t=loose_dirt",
+      "30,30 h=2.000000 t=mud",
+      "-55,40 h=-0.600000 t=water",
+      "48,-52 h=-1.080000 t=mud"
+    ]
+  },
   "rock_ridge": {
     "hash": "09462f77ac3ffa32",
     "spots": [
@@ -187,6 +307,26 @@
       "30,30 h=0.000000 t=grass",
       "-55,40 h=0.000000 t=asphalt",
       "48,-52 h=0.000000 t=asphalt"
+    ]
+  },
+  "shortcut": {
+    "hash": "538c1bafb7424c23",
+    "spots": [
+      "0,0 h=0.000000 t=packed_dirt",
+      "-30,-30 h=0.000000 t=packed_dirt",
+      "30,30 h=0.000000 t=packed_dirt",
+      "-55,40 h=0.000000 t=packed_dirt",
+      "48,-52 h=0.000000 t=packed_dirt"
+    ]
+  },
+  "sidewinder": {
+    "hash": "c82eb45926bc81a1",
+    "spots": [
+      "0,0 h=0.000000 t=packed_dirt",
+      "-30,-30 h=16.184082 t=packed_dirt",
+      "30,30 h=0.316036 t=packed_dirt",
+      "-55,40 h=20.645760 t=packed_dirt",
+      "48,-52 h=0.274752 t=packed_dirt"
     ]
   },
   "slingshot_speedway": {
@@ -237,6 +377,26 @@
       "30,30 h=-0.067010 t=loose_dirt",
       "-55,40 h=1.804660 t=packed_dirt",
       "48,-52 h=-1.165299 t=packed_dirt"
+    ]
+  },
+  "volcano_valley": {
+    "hash": "538c1bafb7424c23",
+    "spots": [
+      "0,0 h=0.000000 t=packed_dirt",
+      "-30,-30 h=0.000000 t=packed_dirt",
+      "30,30 h=0.000000 t=packed_dirt",
+      "-55,40 h=0.000000 t=packed_dirt",
+      "48,-52 h=0.000000 t=packed_dirt"
+    ]
+  },
+  "wipeout": {
+    "hash": "5af06cecdef41ac9",
+    "spots": [
+      "0,0 h=-2.500000 t=water",
+      "-30,-30 h=0.701119 t=loose_dirt",
+      "30,30 h=11.821538 t=packed_dirt",
+      "-55,40 h=4.590250 t=packed_dirt",
+      "48,-52 h=0.000000 t=packed_dirt"
     ]
   }
 }

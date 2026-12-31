@@ -12,7 +12,7 @@
     "enabled": true,
     "thickness": 2,
     "height": 12,
-    "style": "plain",
+    "style": "stadium",
     "colors": [
       "red",
       "white",
@@ -281,7 +281,11 @@
       "collisionHeight": 2,
       "thickness": 0.5,
       "friction": 0.1,
-      "closed": true
+      "closed": true,
+      "colors": [
+        "blue",
+        "white"
+      ]
     },
     {
       "type": "polyWall",
@@ -312,19 +316,25 @@
       "collisionHeight": 4,
       "thickness": 0.5,
       "friction": 0.1,
-      "closed": true
+      "closed": true,
+      "colors": [
+        "blue",
+        "white"
+      ]
     },
     {
       "type": "hill",
       "centerX": -60,
       "centerZ": 22.289914757934966,
-      "height": -2.5,
+      "height": -1.4,
       "terrainType": "water",
       "radiusX": 13.5,
       "radiusZ": 13.5,
       "angle": 0,
       "blendWidth": 2.5,
-      "waterLevelOffset": 1.8
+      "waterLevelOffset": 1.4,
+      "jitter": 0.24,
+      "jitterSeed": 557
     },
     {
       "type": "squareHill",
@@ -455,7 +465,8 @@
       "scale": 1.65,
       "heightOffset": 3,
       "width": 16.5,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1
     },
     {
       "type": "hill",
@@ -470,11 +481,11 @@
     },
     {
       "type": "squareHill",
-      "centerX": -35.5,
+      "centerX": -38.5,
       "centerZ": -27.000463061688222,
       "width": 21.5,
       "depth": 1.5,
-      "height": 1.5,
+      "height": 0.6,
       "waterLevelOffset": 0,
       "transition": 0.5,
       "terrainType": "loose_dirt",
@@ -482,11 +493,11 @@
     },
     {
       "type": "squareHill",
-      "centerX": -31.5,
+      "centerX": -35,
       "centerZ": -24.500463061688222,
       "width": 23,
       "depth": 1.5,
-      "height": 2.5,
+      "height": 0.8,
       "waterLevelOffset": 0,
       "transition": 0.5,
       "terrainType": "loose_dirt",
@@ -494,11 +505,11 @@
     },
     {
       "type": "squareHill",
-      "centerX": -28.5,
-      "centerZ": -22.500463061688222,
+      "centerX": -31,
+      "centerZ": -21.000463061688222,
       "width": 24,
       "depth": 1.5,
-      "height": 1,
+      "height": 0.6,
       "waterLevelOffset": 0,
       "transition": 0.5,
       "terrainType": null,
@@ -506,11 +517,11 @@
     },
     {
       "type": "squareHill",
-      "centerX": -39.5,
-      "centerZ": -29.000463061688222,
+      "centerX": -43,
+      "centerZ": -29.500463061688222,
       "width": 21.5,
       "depth": 1.5,
-      "height": 1.5,
+      "height": 0.6,
       "waterLevelOffset": 0,
       "transition": 0.5,
       "terrainType": "loose_dirt",
@@ -529,9 +540,9 @@
     {
       "type": "checkpoint",
       "centerX": -29.5,
-      "centerZ": -20.00130756578561,
+      "centerZ": -19.00130756578561,
       "heading": 0.7853981633974483,
-      "width": 26,
+      "width": 27,
       "checkpointNumber": 1,
       "_altIndex": 0,
       "_altCount": 1
@@ -595,7 +606,8 @@
       "angle": -1.0297442586766543,
       "scale": 1,
       "weight": 80,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 1
     },
     {
       "type": "obstacle",
@@ -605,7 +617,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 80,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 1
     },
     {
       "type": "obstacle",
@@ -615,7 +628,8 @@
       "angle": -1.1693705988362006,
       "scale": 1,
       "weight": 80,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 1
     },
     {
       "type": "obstacle",
@@ -625,7 +639,8 @@
       "angle": 0.9075712110370514,
       "scale": 1,
       "weight": 80,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 1
     },
     {
       "type": "obstacle",
@@ -635,7 +650,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -645,7 +661,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -655,7 +672,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -665,7 +683,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -675,7 +694,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -685,7 +705,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -695,7 +716,8 @@
       "angle": 1.0122909661567112,
       "scale": 1,
       "weight": 40,
-      "color": "yellow"
+      "color": "yellow",
+      "count": 4
     },
     {
       "type": "hill",
@@ -707,7 +729,9 @@
       "height": -1.5,
       "waterLevelOffset": 0.5,
       "terrainType": "water",
-      "blendWidth": 1.5
+      "blendWidth": 1.5,
+      "jitter": 0.21,
+      "jitterSeed": 5694
     },
     {
       "type": "hill",
@@ -719,7 +743,9 @@
       "height": -1.5,
       "waterLevelOffset": 0.5,
       "terrainType": "water",
-      "blendWidth": 1
+      "blendWidth": 1,
+      "jitter": 0.34,
+      "jitterSeed": 7004
     },
     {
       "type": "actionZone",
@@ -800,7 +826,8 @@
       "scale": 2.5,
       "heightOffset": 2,
       "width": 10,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -814,7 +841,8 @@
       "scale": 2.5,
       "heightOffset": 2,
       "width": 6,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1
     },
     {
       "type": "trackSign",
@@ -828,7 +856,8 @@
       "scale": 2.5,
       "heightOffset": 2,
       "width": 6,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1.35
     },
     {
       "type": "trackSign",
@@ -842,7 +871,8 @@
       "scale": 2.5,
       "heightOffset": 2,
       "width": 6,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1.35
     },
     {
       "type": "trackSign",
@@ -851,12 +881,13 @@
       "name": "Track Name",
       "rotation": 0.5410520681182421,
       "contentType": "brand",
-      "brandImage": "luck-dice.png",
+      "brandImage": "energizer-racing.png",
       "background": "white",
       "scale": 2,
       "heightOffset": 2,
       "width": 7.5,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1.25
     },
     {
       "type": "trackSign",
@@ -865,12 +896,13 @@
       "name": "Track Name",
       "rotation": 5.602506898901797,
       "contentType": "brand",
-      "brandImage": "luck-dice.png",
+      "brandImage": "energizer-racing.png",
       "background": "white",
       "scale": 2,
       "heightOffset": 2,
       "width": 7.5,
-      "primaryColor": "red"
+      "primaryColor": "red",
+      "logoScale": 1.25
     },
     {
       "type": "flag",
@@ -979,32 +1011,35 @@
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -7.4430600064345,
+      "x": -8.4430600064345,
       "z": -54.0730662245959,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -10.853171126616141,
+      "x": -11.353171126616141,
       "z": -53.95853142955473,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -14.000682939290574,
+      "x": -14.500682939290574,
       "z": -53.8271563897127,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1014,7 +1049,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1024,7 +1060,8 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
@@ -1034,157 +1071,173 @@
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -26.047573689142233,
-      "z": -44.67026081948075,
+      "x": -52.97052497497682,
+      "z": -71.19277480438443,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -21.887710183012736,
-      "z": -44.653246931434595,
+      "x": -58.31358491495519,
+      "z": -68.8505950509216,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -24.24012086276072,
-      "z": -40.264715411822195,
+      "x": -61.9513423269348,
+      "z": -64.58569825418985,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -20.296687499841646,
-      "z": -40.17428709179911,
+      "x": -66.91344240698501,
+      "z": -37.49336113438316,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": 8.401209216871182,
-      "z": -40.122868327247744,
+      "x": -33.9579995882061,
+      "z": -5.417018618246864,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "blue"
+      "color": "blue",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": 9.96756781963304,
-      "z": -39.93320564200245,
+      "x": -0.8489157279031101,
+      "z": -54.44135126579375,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -24.944586001493803,
-      "z": -44.31548034376578,
+      "x": -54.672232589945125,
+      "z": -70.71695347700842,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -22.959384207774356,
-      "z": -40.031538459695156,
+      "x": -68.70897840830442,
+      "z": -36.6689958244821,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -19.314096407429155,
-      "z": -40.02116864118127,
+      "x": -38.101716054296865,
+      "z": -7.034418476222257,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -20.7906093607563,
-      "z": -44.64302147418665,
+      "x": -59.732595055250876,
+      "z": -67.5076849745846,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "red"
+      "color": "red",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": 11.721292587926765,
-      "z": -39.57335815935334,
+      "x": -5.995962552161663,
+      "z": -54.34243363168254,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "white"
+      "color": "white",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -17.75667882937721,
-      "z": -39.684295883368826,
+      "x": -36.03647065454115,
+      "z": -6.410269553907327,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "white"
+      "color": "white",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -21.795033871611146,
-      "z": -39.82944952684136,
+      "x": -67.00277114654331,
+      "z": -35.71483161659544,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "white"
+      "color": "white",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -23.89225655910778,
-      "z": -44.131204422852555,
+      "x": -56.69959954564037,
+      "z": -69.92958171467085,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "white"
+      "color": "white",
+      "count": 4
     },
     {
       "type": "obstacle",
       "obstacleType": "tireStack",
-      "x": -19.67380899710282,
-      "z": -44.57833956738529,
+      "x": -60.95017207688297,
+      "z": -66.27936820042447,
       "angle": 0,
       "scale": 1,
       "weight": 40,
-      "color": "white"
+      "color": "white",
+      "count": 4
     }
   ]
 }
