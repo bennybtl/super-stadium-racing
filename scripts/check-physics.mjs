@@ -493,13 +493,20 @@ if (!existsSync(goldenPath)) {
 }
 const golden = JSON.parse(readFileSync(goldenPath, 'utf8'));
 const TOL = 1e-3;
+// Knife-edge scenarios: last-digit rounding, which differs between CPUs and
+// Node versions, grows into a visible change here. Tolerances are just above
+// the most that rounding-sized noise moved each number over 32 runs.
+const LOOSE = {
+  solano_maxed_flat: { stopDistance: 0.2 },
+  solano_maxed_jump_shoulder: { airtime: 0.04, endX: 0.02, endSpeed: 0.02 }, // airtime: 2 steps
+};
 for (const [scenario, metrics] of Object.entries(results)) {
   const g = golden[scenario];
   if (!g) { fail(`${scenario}: no golden entry — run with --update`); continue; }
   const diffs = [];
   for (const [k, v] of Object.entries(metrics)) {
     const gv = g[k];
-    const same = v === gv || (typeof v === 'number' && typeof gv === 'number' && Math.abs(v - gv) <= TOL);
+    const same = v === gv || (typeof v === 'number' && typeof gv === 'number' && Math.abs(v - gv) <= (LOOSE[scenario]?.[k] ?? TOL));
     if (!same) diffs.push(`${k}: ${gv} → ${v}`);
   }
   if (diffs.length) fail(`${scenario}\n        ${diffs.join('\n        ')}`);
