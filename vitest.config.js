@@ -9,5 +9,8 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["test/**/*.test.js"],
+    // CI runners are 4-5x slower than a dev machine; the default 5 s is too tight
+    // for the tests that generate or build whole tracks.
+    testTimeout: 20_000,
   },
 });
